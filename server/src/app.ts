@@ -193,6 +193,8 @@ export function createApp(db: Db, opts: Options) {
     ),
     deleteGameEntries: db.prepare('delete from game_entries where game_id = ?'),
     deleteGame: db.prepare('delete from games where id = ?'),
+    // A cancelled game's request no longer points at it, so a repeated accept can't hand out a deleted game.
+    unlinkCancelledGame: db.prepare("update buddy_requests set answer_kind = 'declined', game_id = null where game_id = ?"),
     // reads for the app
     members: db.prepare('select court_id as courtId, user_id as userId, joined_at as joinedAt from memberships'),
     checkIns: db.prepare(
@@ -655,10 +657,11 @@ export function createApp(db: Db, opts: Options) {
       if (game.result_kind !== 'open' || entries.length > 0 || game.decider_of || game.decider_id) {
         throw new HttpError(409, 'has-result');
       }
+      q.unlinkCancelledGame.run(game.id);
       q.deleteGame.run(game.id);
       return true;
     });
-    if (changed) broadcast('games');
+    if (changed) broadcast('games', 'buddyRequests');
     return { ok: true };
   });
 

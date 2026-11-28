@@ -474,6 +474,8 @@ describe('buddy requests and 1v1 games', () => {
     assert.equal((await call('POST', '/games/game-cancel/cancel', c.token)).status, 403);
     assert.equal((await call('POST', '/games/game-cancel/cancel', b.token)).status, 200);
     assert.ok(!(await gameIds()).includes('game-cancel'));
+    // Its request no longer hands out the deleted game.
+    assert.equal((await call('POST', '/buddy-requests/req-cancel/accept', a.token, { gameId: 'game-again' })).status, 409);
     // Cancelling again (the other phone, a retry) is fine.
     assert.equal((await call('POST', '/games/game-cancel/cancel', a.token)).status, 200);
 

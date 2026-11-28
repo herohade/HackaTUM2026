@@ -72,6 +72,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const save = async () => {
+    if (saving) return;
     const checked = checkName(name);
     if (!checked.ok) {
       setError(NAME_ERROR[checked.reason]);
