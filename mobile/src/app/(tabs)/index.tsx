@@ -1,9 +1,10 @@
-// Design "2 Home" (Home.dc.html): greeting, bell and coins; sport cards; your home spot; this week's quests.
+// Design "10 Home" (Home.dc.html): greeting, bell and coins; sport cards; your home spot; this week's quests.
 // The map moved to (tabs)/map.tsx.
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { AccountGate } from '@/components/auth/account-gate';
+import { ActivePlayCard } from '@/components/home-notifications/active-play-card';
 import { Toast } from '@/components/banner';
 import { HomeHeader } from '@/components/home-notifications/home-header';
 import { HomeSpotCard } from '@/components/home-notifications/home-spot-card';
@@ -37,6 +38,7 @@ function HomeScreen() {
           What would you like to play today?
         </Text>
         <SportCards />
+        <ActivePlayCard onMessage={setMessage} />
         <HomeSpotCard onMessage={setMessage} />
         <QuestList />
         <PlannedMatchesRow />

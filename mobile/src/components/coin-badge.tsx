@@ -34,24 +34,33 @@ export function Coin({ size = 26, star = true, ringColor }: CoinProps) {
   );
 }
 
-type BadgeProps = { amount: number };
+type BadgeSize = 'md' | 'lg';
+
+/** md: rows and sheets. lg: Home's header pill (design "10 Home"), as tall as the bell beside it. */
+const BADGE_SIZES: Record<BadgeSize, { height: number; radius: number; paddingLeft: number; paddingRight: number }> = {
+  md: { height: 36, radius: radius.lg, paddingLeft: space.cozy, paddingRight: 5 },
+  lg: { height: 44, radius: radius.xxl, paddingLeft: space.lg, paddingRight: 9 },
+};
+
+type BadgeProps = { amount: number; size?: BadgeSize };
 
 /** Your coin balance: purple pill with a coin ("602"). */
-export function CoinBadge({ amount }: BadgeProps) {
+export function CoinBadge({ amount, size = 'md' }: BadgeProps) {
   const label = new Intl.NumberFormat('en-GB').format(amount);
+  const dims = BADGE_SIZES[size];
   return (
     <View
       accessible
       accessibilityRole="text"
       accessibilityLabel={`${label} coins`}
       style={{
-        height: 36,
+        height: dims.height,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        paddingLeft: space.cozy,
-        paddingRight: 5,
-        borderRadius: radius.lg,
+        paddingLeft: dims.paddingLeft,
+        paddingRight: dims.paddingRight,
+        borderRadius: dims.radius,
         backgroundColor: colors.primary,
       }}
     >
