@@ -1,0 +1,13 @@
+# Weekly update PRs for the image's base images, the workflow's actions and
+# the server's npm packages, so security fixes don't wait for someone to notice.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /server
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly }
