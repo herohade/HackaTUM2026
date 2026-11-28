@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CourtMap } from '@/components/court-map';
 import { tap } from '@/components/ui';
 import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
-import type { Court, Sport } from '@/features/courts/osm';
+import { courtTitle, formatDistance } from '@/features/courts/format';
+import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
 import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
@@ -36,6 +37,7 @@ export default function CourtsScreen() {
   const [sports, setSports] = useState<Set<Sport>>(() => new Set());
   const [mineOnly, setMineOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
 
   const filtered = sports.size > 0 || mineOnly;
@@ -56,7 +58,15 @@ export default function CourtsScreen() {
     return m;
   }, [courts]);
 
-  const playingNow = [...liveCounts.values()].reduce((a, b) => a + b, 0);
+  // Where people are playing right now (respects the sport filter): busiest first, then nearest.
+  const liveCourts = useMemo(() => {
+    const from = location ?? { lat: 48.1374, lon: 11.5755 };
+    return shown
+      .filter((c) => (liveCounts.get(c.id) ?? 0) > 0)
+      .map((c) => ({ court: c, people: liveCounts.get(c.id) ?? 0, distance: distanceMeters(from.lat, from.lon, c.lat, c.lon) }))
+      .sort((a, b) => b.people - a.people || a.distance - b.distance);
+  }, [shown, liveCounts, location]);
+  const playingNow = liveCourts.reduce((sum, l) => sum + l.people, 0);
 
   const openCourt = (court: Court) => router.push({ pathname: '/court/[id]', params: { id: court.id } });
   const floating = { boxShadow: '0 4px 12px rgba(20, 24, 28, 0.16)' };
@@ -80,6 +90,7 @@ export default function CourtsScreen() {
           accessibilityLabel={`Filter: ${filterLabel(sports, mineOnly)}`}
           onPress={() => {
             tap();
+            setLiveOpen(false);
             setMenuOpen((o) => !o);
           }}
           style={{
@@ -141,14 +152,68 @@ export default function CourtsScreen() {
         }}
       >
         {playingNow > 0 ? (
-          // A legend for the heat glow, not a button.
-          <View
-            accessibilityRole="text"
-            style={{ backgroundColor: t.live, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: space.lg, ...floating }}
-          >
-            <Text style={[type.label, { color: t.onLive, fontVariant: ['tabular-nums'] }]}>
-              🔥 {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
-            </Text>
+          <View style={{ flex: 1, marginRight: space.md, gap: space.sm }}>
+            {liveOpen && (
+              <View style={{ backgroundColor: t.card, borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: space.xs, ...floating }}>
+                <Text style={[type.label, { color: t.muted, paddingHorizontal: space.lg, paddingVertical: space.sm }]}>
+                  Where people are playing now
+                </Text>
+                <ScrollView style={{ maxHeight: 300 }}>
+                  {liveCourts.map(({ court, people, distance }) => (
+                    <Pressable
+                      key={court.id}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        tap();
+                        setLiveOpen(false);
+                        openCourt(court);
+                      }}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.md,
+                        paddingVertical: space.sm + 2,
+                        paddingHorizontal: space.lg,
+                        backgroundColor: pressed ? t.bg : 'transparent',
+                      })}
+                    >
+                      <Text style={{ fontSize: 18 }}>{SPORTS[court.sport].emoji}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[type.label, { color: t.text }]} numberOfLines={1}>
+                          {courtTitle(court)}
+                        </Text>
+                        <Text style={[type.small, { color: t.muted }]}>{formatDistance(distance)}</Text>
+                      </View>
+                      <Text style={[type.label, { color: t.text, fontVariant: ['tabular-nums'] }]}>🔥 {people}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+            {/* Opens the list of courts where people are playing right now. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: liveOpen }}
+              accessibilityHint="Shows where people are playing right now"
+              onPress={() => {
+                tap();
+                setMenuOpen(false);
+                setLiveOpen((o) => !o);
+              }}
+              style={({ pressed }) => ({
+                alignSelf: 'flex-start',
+                backgroundColor: t.live,
+                borderRadius: radius.pill,
+                paddingVertical: 10,
+                paddingHorizontal: space.lg,
+                opacity: pressed ? 0.8 : 1,
+                ...floating,
+              })}
+            >
+              <Text style={[type.label, { color: t.onLive, fontVariant: ['tabular-nums'] }]}>
+                🔥 {playingNow} playing now {liveOpen ? '▾' : '▴'}
+              </Text>
+            </Pressable>
           </View>
         ) : (
           <View />
