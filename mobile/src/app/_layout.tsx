@@ -43,6 +43,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="new-match" options={{ presentation: 'modal', title: 'New match' }} />
+        <Stack.Screen name="dev-settings" options={{ presentation: 'modal', title: 'Developer settings' }} />
       </Stack>
     </QueryClientProvider>
   );

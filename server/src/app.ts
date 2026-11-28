@@ -8,7 +8,9 @@
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 import { tx, type Db } from './db.ts';
@@ -20,11 +22,12 @@ const SPORTS = new Set(['table_tennis', 'basketball', 'soccer', 'beachvolleyball
 const LEVELS = new Set(['casual', 'intermediate', 'competitive']);
 const VOTE_VALUES = /^(public|restricted|private|24\/7|dusk|after-school|[0-2][0-9]-[0-2][0-9])$/;
 const ACCESS_VALUES = new Set(['public', 'restricted', 'private']);
-const TABLES = ['members', 'checkIns', 'matches', 'votes'] as const;
+const TABLES = ['members', 'checkIns', 'matches', 'votes', 'photos'] as const;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 type Table = (typeof TABLES)[number];
 
 type User = { id: string; name: string };
-type Options = { pushUrl?: string; log?: boolean };
+type Options = { pushUrl?: string; log?: boolean; /** Where uploaded court photos are stored. */ photosDir: string };
 
 class HttpError extends Error {
   status: number;
@@ -53,12 +56,12 @@ function str(v: unknown, field: string, max: number, min = 1): string {
   return v.trim();
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJson(req: IncomingMessage, maxBytes = 64 * 1024): Promise<Record<string, unknown>> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > 64 * 1024) throw new HttpError(413, 'Body too large');
+    if (size > maxBytes) throw new HttpError(413, 'Body too large');
     chunks.push(chunk as Buffer);
   }
   if (chunks.length === 0) return {};
@@ -69,6 +72,13 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   } catch {
     throw bad('Body must be a JSON object');
   }
+}
+
+/** JPEG or PNG, by their first bytes (never trust a declared type). */
+function imageType(buf: Buffer): 'image/jpeg' | 'image/png' | null {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  return null;
 }
 
 /** Simple fixed-window limit per IP, e.g. for creating accounts. */
@@ -84,8 +94,11 @@ function rateLimit(max: number, windowMs: number) {
 
 // ---------- server ----------
 
-export function createApp(db: Db, opts: Options = {}) {
+export function createApp(db: Db, opts: Options) {
   const limitSignups = rateLimit(30, 3600000);
+  const limitPhotos = rateLimit(10, 3600000);
+  mkdirSync(opts.photosDir, { recursive: true });
+  const photoFile = (id: string, mime: string) => join(opts.photosDir, `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`);
 
   const q = {
     userByToken: db.prepare('select id, name from users where token_hash = ?'),
@@ -127,6 +140,13 @@ export function createApp(db: Db, opts: Options = {}) {
       'select p.match_id as matchId, p.user_id as id, u.name from match_players p join users u on u.id = p.user_id join matches m on m.id = p.match_id where m.starts_at >= ? order by p.joined_at',
     ),
     votes: db.prepare('select court_id as courtId, topic, value, user_id as userId from votes'),
+    isMember: db.prepare('select 1 as yes from memberships where court_id = ? and user_id = ?'),
+    insertPhoto: db.prepare('insert into court_photos (id, court_id, user_id, mime, bytes, created_at) values (?, ?, ?, ?, ?, ?)'),
+    photo: db.prepare('select * from court_photos where id = ?'),
+    deletePhoto: db.prepare('delete from court_photos where id = ?'),
+    photos: db.prepare(
+      'select p.id, p.court_id as courtId, p.user_id as userId, u.name, p.created_at as createdAt from court_photos p join users u on u.id = p.user_id order by p.created_at desc',
+    ),
   };
 
   const readers: Record<Table, () => unknown> = {
@@ -162,6 +182,8 @@ export function createApp(db: Db, opts: Options = {}) {
       }));
     },
     votes: () => q.votes.all(),
+    photos: () =>
+      q.photos.all().map((r) => ({ id: r.id, courtId: r.courtId, user: { id: r.userId, name: r.name }, createdAt: r.createdAt })),
   };
 
   // ----- realtime -----
@@ -182,9 +204,9 @@ export function createApp(db: Db, opts: Options = {}) {
   // ----- routes -----
   type Ctx = { user: User; body: Record<string, unknown>; params: string[]; url: URL };
   type Handler = (ctx: Ctx) => unknown;
-  const routes: { method: string; pattern: RegExp; handler: Handler }[] = [];
-  const route = (method: string, path: string, handler: Handler) =>
-    routes.push({ method, pattern: new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), handler });
+  const routes: { method: string; pattern: RegExp; handler: Handler; maxBody?: number }[] = [];
+  const route = (method: string, path: string, handler: Handler, maxBody?: number) =>
+    routes.push({ method, pattern: new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), handler, maxBody });
 
   route('GET', '/me', ({ user }) => user);
 
@@ -318,6 +340,38 @@ export function createApp(db: Db, opts: Options = {}) {
     return { ok: true };
   });
 
+  /** Members add photos of their court. Body: { data: base64 JPEG/PNG }. */
+  route(
+    'POST',
+    '/courts/:id/photos',
+    ({ user, body, params }) => {
+      const court = needCourt(params[0]);
+      if (!q.isMember.get(court.id, user.id)) throw new HttpError(403, 'Join this court to add photos');
+      if (typeof body.data !== 'string') throw bad('data (base64 image) required');
+      const buf = Buffer.from(body.data, 'base64');
+      if (buf.length > MAX_PHOTO_BYTES) throw new HttpError(413, 'Photo too large (max 2 MB)');
+      const mime = imageType(buf);
+      if (!mime) throw bad('Only JPEG or PNG photos');
+      limitPhotos(user.id);
+      const id = randomUUID();
+      writeFileSync(photoFile(id, mime), buf);
+      q.insertPhoto.run(id, court.id, user.id, mime, buf.length, Date.now());
+      broadcast('photos');
+      return { id };
+    },
+    4 * 1024 * 1024, // base64 of a 2 MB photo
+  );
+
+  route('DELETE', '/photos/:id', ({ user, params }) => {
+    const photo = q.photo.get(params[0]) as { id: string; user_id: string; mime: string } | undefined;
+    if (!photo) throw new HttpError(404, 'Unknown photo');
+    if (photo.user_id !== user.id) throw new HttpError(403, 'You can only remove your own photos');
+    q.deletePhoto.run(photo.id);
+    rmSync(photoFile(photo.id, photo.mime), { force: true });
+    broadcast('photos');
+    return { ok: true };
+  });
+
   function notifyMembers(court: { id: string; sport: string; name: string | null }, who: User) {
     const tokens = (q.memberTokens.all(court.id, who.id) as { token: string }[]).map((t) => t.token);
     if (tokens.length === 0) return;
@@ -340,6 +394,17 @@ export function createApp(db: Db, opts: Options = {}) {
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { ok: true });
 
+      // Photo files are public by their unguessable id, so <Image> can load them without headers.
+      const photoMatch = req.method === 'GET' ? /^\/photos\/([0-9a-f-]{36})$/.exec(url.pathname) : null;
+      if (photoMatch) {
+        const photo = q.photo.get(photoMatch[1]) as { id: string; mime: string } | undefined;
+        if (!photo) throw new HttpError(404, 'Unknown photo');
+        res.writeHead(200, { 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.end(readFileSync(photoFile(photo.id, photo.mime)));
+        if (opts.log) console.log(`GET /photos/… 200 ${Date.now() - started}ms`);
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/auth/anonymous') {
         limitSignups(req.socket.remoteAddress ?? '?');
         const token = randomBytes(32).toString('hex');
@@ -354,7 +419,7 @@ export function createApp(db: Db, opts: Options = {}) {
       const r = routes.find((x) => x.method === req.method && x.pattern.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
       const params = (url.pathname.match(r.pattern) ?? []).slice(1).map(decodeURIComponent);
-      const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req);
+      const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req, r.maxBody);
       return send(200, await r.handler({ user, body, params, url }));
     } catch (e) {
       if (e instanceof HttpError) return send(e.status, { error: e.message });

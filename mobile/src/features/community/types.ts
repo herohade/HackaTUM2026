@@ -45,3 +45,13 @@ export type Vote = {
   value: string;
   userId: string;
 };
+
+/** A photo a member took of their court. */
+export type CourtPhoto = {
+  id: string;
+  courtId: string;
+  user: User;
+  createdAt: number;
+  /** Server URL, or a local file in demo mode. */
+  uri: string;
+};
