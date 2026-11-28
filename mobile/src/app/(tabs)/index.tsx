@@ -57,11 +57,6 @@ export default function CourtsScreen() {
   }, [courts]);
 
   const playingNow = [...liveCounts.values()].reduce((a, b) => a + b, 0);
-  const busiest = useMemo(() => {
-    let best: Court | undefined;
-    for (const c of shown) if ((liveCounts.get(c.id) ?? 0) > (best ? liveCounts.get(best.id) ?? 0 : 0)) best = c;
-    return best;
-  }, [shown, liveCounts]);
 
   const openCourt = (court: Court) => router.push({ pathname: '/court/[id]', params: { id: court.id } });
   const floating = { boxShadow: '0 4px 12px rgba(20, 24, 28, 0.16)' };
@@ -145,20 +140,16 @@ export default function CourtsScreen() {
           justifyContent: 'space-between',
         }}
       >
-        {playingNow > 0 && busiest ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Opens the busiest court"
-            onPress={() => {
-              tap();
-              openCourt(busiest);
-            }}
+        {playingNow > 0 ? (
+          // A legend for the heat glow, not a button.
+          <View
+            accessibilityRole="text"
             style={{ backgroundColor: t.live, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: space.lg, ...floating }}
           >
             <Text style={[type.label, { color: t.onLive, fontVariant: ['tabular-nums'] }]}>
-              {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
+              🔥 {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
             </Text>
-          </Pressable>
+          </View>
         ) : (
           <View />
         )}

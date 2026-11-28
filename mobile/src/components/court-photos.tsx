@@ -77,12 +77,13 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
     <View style={{ gap: space.sm }}>
       <View
         onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-        style={{ aspectRatio: 4 / 3, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: sport.color }}
+        // Empty: a short band, so a court without photos doesn't open with a big empty box.
+        style={[{ borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: sport.color }, slides.length ? { aspectRatio: 4 / 3 } : { height: 104 }]}
       >
         {slides.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
-            <Text style={{ fontSize: 56 }}>{sport.emoji}</Text>
-            <Text style={[type.label, { color: '#FFFFFF' }]}>No photos yet</Text>
+            <Text style={{ fontSize: 40 }}>{sport.emoji}</Text>
+            <Text style={[type.small, { color: '#FFFFFF', fontWeight: '700' }]}>No photos yet</Text>
           </View>
         ) : (
           <ScrollView
@@ -137,9 +138,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {isMember ? (
           <Button label={slides.length === 0 ? 'Add the first photo' : 'Add photo'} variant="quiet" style={{ paddingVertical: 8, paddingHorizontal: space.lg }} onPress={chooseSource} />
-        ) : (
-          <Text style={[type.small, { color: t.muted, flex: 1 }]}>Join this court to add photos.</Text>
-        )}
+        ) : null /* non-members: the Join button right below says it all */}
         {current?.mineId && (
           <Button
             label="Remove"
