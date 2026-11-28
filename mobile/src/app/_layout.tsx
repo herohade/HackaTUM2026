@@ -20,7 +20,7 @@ import { watchConnection } from '@/features/network/welcome-reachability-probe';
 import { onNotificationTap } from '@/features/notifications/notify';
 import { isSignedIn } from '@/features/profile/profile';
 import { useProfile } from '@/features/profile/store';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts } from '@/theme/tokens';
 
 // Keep the splash screen up until the fonts are ready (Expo SDK 58: call at module scope).
 SplashScreen.preventAutoHideAsync();
@@ -104,17 +104,12 @@ function AppStack() {
       <Stack.Screen name='notifications' />
       <Stack.Screen name='profile' />
       <Stack.Screen name='matches' />
-      <Stack.Screen
-        name='court/[id]'
-        options={{
-          presentation: 'formSheet',
-          sheetAllowedDetents: [0.6, 1],
-          sheetGrabberVisible: true,
-          sheetCornerRadius: radius.sheet,
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-      <Stack.Screen name='new-match' options={{ presentation: 'modal', headerShown: true, title: 'New match' }} />
+      {/*
+        A full page, not a sheet: an expandable sheet fights with scrolling on Android.
+        The page draws its own back button (ScreenHeader), like matches and profile,
+        so it keeps the stack's default of no native header.
+      */}
+      <Stack.Screen name='court/[id]' />
       {/* Opened from the profile; it uses the native header for its title and to close. */}
       <Stack.Screen name='dev-settings' options={{ presentation: 'modal', headerShown: true, title: 'Developer settings' }} />
       <Stack.Screen name='request/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />

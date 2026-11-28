@@ -18,13 +18,13 @@ import { colors, radius, space, type } from '@/theme/tokens';
 
 /**
  * Who's here now, and checking in (or leaving) at this court. Checking in
- * finds a buddy like everywhere else; this page is a form sheet, so the next
- * screen (the request or "Nobody here yet") replaces it.
+ * finds a buddy like everywhere else; this page is a full page now (#12), so the
+ * next screen (the request or "Nobody here yet") goes on top and back returns here.
  */
 export function CourtCheckIn({ court }: { court: Court }) {
   const { hereNow } = useCourtCommunity(court.id);
   const myCheckIn = useMyCheckIn();
-  const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'replace' });
+  const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'push' });
   const [minutes, setMinutes] = useState<number>(DEFAULT_CHECK_IN_MINUTES);
   const [refusal, setRefusal] = useState<CheckInRefusal | null>(null);
   const imHere = myCheckIn?.courtId === court.id;

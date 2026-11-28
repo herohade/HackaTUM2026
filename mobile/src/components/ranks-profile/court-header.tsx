@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { LiveDot } from '@/components/live-dot';
 import { Pill, type PillTone } from '@/components/pill';
 import { useHeldBy } from '@/features/coins/hooks';
-import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Access } from '@/features/community/facts';
+import { ACCESS_OPTIONS, isOpenAt, type Access } from '@/features/community/facts';
 import { openHourLabel } from '@/features/community/open-hours';
 import { joinCommunity, leaveCommunity, useCourtCommunity, useCourtFacts, useNow, useOpenHour } from '@/features/community/store';
 import { courtDetails, spotName } from '@/features/courts/format';
@@ -17,7 +17,8 @@ import { colors, fonts, space, type } from '@/theme/tokens';
 
 type Fact = { text: string; tone: 'good' | 'bad' | 'neutral' };
 
-const ACCESS_FACT: Record<Access, Fact> = {
+/** Also the "Who can play" answer under Court info on the court page. */
+export const ACCESS_FACT: Record<Access, Fact> = {
   public: { text: 'Public', tone: 'good' },
   restricted: { text: 'Open at certain times', tone: 'neutral' },
   private: { text: 'Private', tone: 'bad' },
@@ -25,13 +26,11 @@ const ACCESS_FACT: Record<Access, Fact> = {
 
 const FACT_TONE: Record<Fact['tone'], PillTone> = { good: 'primarySoft', bad: 'coralSoft', neutral: 'primarySoft' };
 
-/** "Open now: 8:00 until dark", or "Hours: …" when we can't tell. */
-function hoursFact(value: string, now: number): Fact {
+/** "Open now" / "Closed now"; nothing when we can't tell. The hours themselves are under Court info. */
+function openNowFact(value: string, now: number): Fact | null {
   const open = isOpenAt(value, new Date(now));
-  const label = hoursLabel(value);
-  if (open === true) return { text: `Open now: ${label}`, tone: 'good' };
-  if (open === false) return { text: `Closed now: ${label}`, tone: 'bad' };
-  return { text: `Hours: ${label}`, tone: 'neutral' };
+  if (open === null) return null;
+  return open ? { text: 'Open now', tone: 'good' } : { text: 'Closed now', tone: 'bad' };
 }
 
 function FactPill({ fact }: { fact: Fact }) {
@@ -48,6 +47,7 @@ export function CourtHeader({ court }: { court: Court }) {
   const openHour = useOpenHour(court.id);
   const now = useNow();
   const access = accessOf(facts.access.answer);
+  const openNow = facts.hours.answer ? openNowFact(facts.hours.answer, now) : null;
   const details = courtDetails(court, location);
   const subtitle = court.name ? `${SPORTS[court.sport].label} · ${details}` : details;
 
@@ -66,13 +66,19 @@ export function CourtHeader({ court }: { court: Court }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {held ? <Pill label={`Held by ${districtById(held.district).short}`} tone="primarySoft" /> : null}
         {openHour ? <Pill label={`Open hour ${openHourLabel(openHour)}`} tone="orangeSoft" /> : null}
-        <FactPill fact={access ? ACCESS_FACT[access] : { text: 'Access unknown', tone: 'neutral' }} />
-        {court.school ? <FactPill fact={{ text: 'On school grounds', tone: 'neutral' }} /> : null}
-        {facts.hours.answer ? <FactPill fact={hoursFact(facts.hours.answer, now)} /> : null}
+        {/* Calm: only what is known; "not known yet" is said once, under Court info. */}
+        {access ? <FactPill fact={ACCESS_FACT[access]} /> : null}
+        {openNow ? <FactPill fact={openNow} /> : null}
+        {court.school ? <FactPill fact={{ text: 'School grounds', tone: 'neutral' }} /> : null}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Text style={[type.caption, { color: colors.muted, flex: 1 }]}>{membersLine(memberCount, isMember)}</Text>
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text style={[type.label, { color: colors.text }]}>{membersTitle(memberCount)}</Text>
+          <Text style={[type.caption, { color: colors.muted }]}>
+            {isMember ? "You'll hear when someone starts playing." : 'Join to hear when someone starts playing.'}
+          </Text>
+        </View>
         <Button
           label={isMember ? 'Joined' : 'Join'}
           variant={isMember ? 'outline' : 'primary'}
@@ -86,13 +92,12 @@ export function CourtHeader({ court }: { court: Court }) {
 }
 
 /** Members hear about every check-in at the court. */
-function membersLine(count: number, isMember: boolean): string {
-  if (count === 0) return 'No members yet. Join to hear when someone starts playing here.';
-  const members = `${count} ${count === 1 ? 'member' : 'members'}.`;
-  return isMember ? `${members} You'll get a notification when someone checks in.` : `${members} Join to hear when someone starts playing.`;
+function membersTitle(count: number): string {
+  if (count === 0) return 'No members yet';
+  return `${count} ${count === 1 ? 'member' : 'members'}`;
 }
 
 /** The vote leader as an `Access`, or undefined when nobody (and OSM) knows. */
-function accessOf(value: string | undefined): Access | undefined {
+export function accessOf(value: string | undefined): Access | undefined {
   return ACCESS_OPTIONS.find((o) => o.value === value)?.value;
 }

@@ -489,6 +489,8 @@ export function useCourtCommunity(courtId: string) {
   return {
     hereNow: checkIns.filter((c) => c.courtId === courtId && isActive(c, now)),
     matches: matches.filter((m) => m.courtId === courtId && isUpcoming(m, now)).sort((a, b) => a.startsAt - b.startsAt),
+    /** Matches that already happened here (last 30 days), newest first. */
+    recent: matches.filter((m) => m.courtId === courtId && !isUpcoming(m, now)).sort((a, b) => b.startsAt - a.startsAt),
     memberCount: members.filter((m) => m.courtId === courtId).length,
     isMember: members.some((m) => m.courtId === courtId && m.userId === ME.id),
   };
@@ -621,6 +623,23 @@ export function seedDemoData(courts: Court[]) {
         level: i === 4 ? 'competitive' : 'casual',
         host,
         players: [host, person(offset + 2)],
+      });
+    }
+
+    // A few games that already happened, so "Recent matches" and the leaderboard have history.
+    for (let k = 0; k < 3; k++) {
+      const host = person(offset + k);
+      const start = now - (1 + k * 3 + i) * day - (2 + k) * hour;
+      matches.push({
+        id: uid(),
+        courtId: court.id,
+        sport: court.sport,
+        title: ['After-work round', 'Sunday doubles', 'Quick game'][k],
+        startsAt: start,
+        spots: 4,
+        level: 'casual',
+        host,
+        players: [host, person(offset + k + 1), person(offset + k + 2)],
       });
     }
 

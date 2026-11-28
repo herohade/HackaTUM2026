@@ -1,16 +1,16 @@
 import { Text, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
 import { RankGap, YouTag } from '@/components/ranks-profile/rank-row';
 import { ordinal } from '@/features/coins/ranks-board';
 import { WINDOW_DAYS, type Standing } from '@/features/community/leaderboard';
 import { ME_ID } from '@/features/profile/store';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
-const SHOWN = 5;
+/** The top three get a medal instead of their number. */
+const MEDAL = ['🥇', '🥈', '🥉'];
 
-/** Top regulars of one court ("Regulars this month"), plus your own row if you're further down. */
-export function Leaderboard({ standings }: { standings: Standing[] }) {
+/** Top regulars of one court ("Regulars this month", `limit` rows), plus your own row if you're further down. */
+export function Leaderboard({ standings, limit = 3 }: { standings: Standing[]; limit?: number }) {
   if (standings.length === 0) {
     return (
       <Text style={[type.body, { color: colors.muted }]}>
@@ -18,7 +18,7 @@ export function Leaderboard({ standings }: { standings: Standing[] }) {
       </Text>
     );
   }
-  const top = standings.slice(0, SHOWN);
+  const top = standings.slice(0, limit);
   const me = standings.find((s) => s.user.id === ME_ID);
   const meBelow = me && !top.includes(me) ? me : undefined;
 
@@ -47,6 +47,7 @@ function visitsLine(s: Standing): string {
 
 function RegularRow({ standing: s }: { standing: Standing }) {
   const mine = s.user.id === ME_ID;
+  const medal = MEDAL[s.rank - 1];
   const spoken = [ordinal(s.rank), s.user.name, `${s.points} points`, visitsLine(s)];
   if (mine) spoken.push('you');
   return (
@@ -66,13 +67,14 @@ function RegularRow({ standing: s }: { standing: Standing }) {
         boxShadow: chunky(3, colors.line),
       }}
     >
-      <Text style={[type.subhead, { width: 26, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{s.rank}</Text>
+      <Text style={[type.subhead, { width: 26, color: colors.muted, fontVariant: ['tabular-nums'] }, medal ? { fontSize: 20 } : null]}>
+        {medal ?? s.rank}
+      </Text>
       <View style={{ flex: 1, gap: space.xxs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.tight }}>
           <Text style={[type.label, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
             {s.user.name}
           </Text>
-          {s.rank === 1 ? <Icon name="crown" size={14} color={colors.orange} outlineColor={colors.amber} /> : null}
           {mine ? <YouTag /> : null}
         </View>
         <Text style={[type.caption, { color: colors.muted }]}>{visitsLine(s)}</Text>
