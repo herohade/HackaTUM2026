@@ -15,6 +15,7 @@ Built for the City of Munich challenge **"Happy vibes Munich"** at HackaTUM. The
 - [Problem](#problem)
 - [Solution](#solution)
 - [Features](#features)
+- [Fair play: no farming the leaderboard](#fair-play-no-farming-the-leaderboard)
 - [Competition](#competition)
 - [Evidence](#evidence)
 - [Added value](#added-value)
@@ -87,6 +88,7 @@ We avoid the word "zones". It sounds administrative, and in Munich it already me
 - **Friendly mode.** Unranked games need no confirmation.
 - **Decider button.** A disputed game can be settled with a rematch.
 - **Seasons.** Three to six weeks, then a reset so new teams can win.
+- **Variety, not volume.** The leaderboard rewards playing many different people, so two friends can't farm it. See [Fair play](#fair-play-no-farming-the-leaderboard).
 
 ### AI
 
@@ -105,6 +107,51 @@ We avoid the word "zones". It sounds administrative, and in Munich it already me
 - Three screens only: the map, your home spot, the recap.
 - Large buttons that work outdoors with one hand.
 - Kid-friendly tone: hosts and regulars instead of bosses and kings.
+
+## Fair play: no farming the leaderboard
+
+**The problem.** Two friends could climb the leaderboard by playing only each other, game after game. We want to stop that without discouraging anyone from playing with friends, and without a skill rating (MMR).
+
+**The answer in one line:** repeat opponents earn fewer points and new ones earn more. Points come from variety, not volume.
+
+### Two currencies
+
+| | Coins | Community points |
+| --- | --- | --- |
+| What they're for | Cosmetics only | The leaderboard |
+| How you earn them | Every game, including the tenth one with your best friend | Variety: new opponents, new spots, welcoming newcomers |
+| Why | Playing with friends never feels penalised | Farming one friend can't move the ranking |
+
+### How community points work
+
+- **Same opponent in one week:** the first game gives full points, the second half, and further games none. It resets every Monday.
+- **New buddy:** the first game ever with someone gives the biggest bonus, to both players.
+- **Welcoming a newcomer:** playing someone on their first visit gives a bonus to you, to them and to the spot.
+- **The ranking counts breadth:** different opponents and different spots per season, not the number of games or wins. Two friends farming each other hit a ceiling almost immediately.
+
+In the app it's a **"new buddy bonus"**, never a "repeat penalty". The maths is the same, but it reads as a reward.
+
+### Closing the other loopholes
+
+| Loophole | Rule |
+| --- | --- |
+| Fake second accounts | A new account only counts as a "new buddy" after it has checked in on two different days and played two other people. |
+| Fake games | Both players must be checked in at the spot, and both confirm the result. |
+| Grinding | A daily cap on community points per person. |
+
+A group of four or five rotating among themselves will still score well. We allow that, because it is a community forming.
+
+### Community rewards, nothing gatekept
+
+- **Spot goals.** When a spot reaches its weekly goal, every regular gets the cosmetic, such as a spot badge, a map colour or a mascot outfit.
+- **Roles for top contributors.** The most active regulars become hosts. They can set the open hour, pin a note on the spot wall, welcome newcomers and confirm repair reports. These are responsibilities, so nobody else loses a feature.
+- **A real-world prize (proposal).** The winning district could get something for its spot, like a new net or a small tournament. That needs the city's agreement, so we pitch it as a proposal.
+
+### Why this design
+
+- **No system stops all cheating.** Keeping rewards cosmetic and shared makes cheating not worth the effort.
+- **No skill rating needed.** Points depend on who you played and where, not on how good you are, so beginners count as much as experts ("showing up scores").
+- **Rewards go to the community.** Spot goals and district standings fit the brief: the team is the scoreboard, the city is the season.
 
 ## Competition
 
