@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CourtMap } from '@/components/court-map';
 import { tap } from '@/components/ui';
 import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
-import type { Court, Sport } from '@/features/courts/osm';
+import { MAP_CREDIT, type Court, type Sport } from '@/features/courts/osm';
 import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
@@ -185,7 +185,7 @@ export default function CourtsScreen() {
       </View>
 
       <Text style={{ position: 'absolute', right: space.sm, bottom: 2, fontSize: 10, color: t.muted }} pointerEvents="none">
-        © OpenStreetMap contributors
+        {MAP_CREDIT}
       </Text>
     </View>
   );

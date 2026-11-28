@@ -15,6 +15,7 @@ import {
   type BackendStatus,
 } from '@/features/community/store';
 import { courtTitle, formatTime, formatWhen } from '@/features/courts/format';
+import { SOURCE_CREDITS } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt, useCourts } from '@/features/courts/use-courts';
 import { radius, space, type, useTokens } from '@/theme/tokens';
@@ -127,7 +128,7 @@ export default function ProfileScreen() {
 
       <Text selectable style={[type.small, { color: backend === 'error' ? t.danger : t.muted }]}>
         {STATUS[backend]}
-        {'\n'}Court data © OpenStreetMap contributors (ODbL).
+        {'\n'}Court data: {SOURCE_CREDITS.osm}. {SOURCE_CREDITS.city}.
       </Text>
     </ScrollView>
   );

@@ -301,8 +301,8 @@ mobile/src/
     court/[id].tsx           Court community sheet: who's here, check in, matches
     new-match.tsx            Create-a-match form (modal)
   features/
-    courts/osm.ts            Overpass query + OSM → Court conversion (groups nearby pitches)
-    courts/use-courts.ts     Live OSM data, falls back to the bundled snapshot
+    courts/osm.ts            Overpass query, OSM + city points → Court (groups nearby pitches), credits
+    courts/use-courts.ts     Live OSM data merged with the city points, falls back to the bundled snapshot
     community/store.ts       Community state + actions; syncs with the backend or runs in demo mode
     community/backend.ts     Backend reads/writes/realtime
     community/leaderboard.ts Per-court scoring
@@ -311,6 +311,7 @@ mobile/src/
   components/                Map, match card, buttons/chips
   theme/tokens.ts            Colours, spacing, type
   data/courts-snapshot.json  Offline copy of Munich courts (`npm run fetch-courts`)
+  data/city-courts.json      Table-tennis playgrounds from the city's list (`npm run fetch-courts`)
   lib/api.ts                 Backend client (EXPO_PUBLIC_API_URL)
 server/                      Backend: Node + SQLite + WebSocket; see server/README.md
 ```
@@ -319,7 +320,32 @@ server/                      Backend: Node + SQLite + WebSocket; see server/READ
 - Accounts are anonymous (one per install). Linking an email so you keep your history on a new phone is not built yet.
 - Real push needs an EAS project id (see server/README.md). In-app notifications work without it.
 
-OSM data is © OpenStreetMap contributors (ODbL). Keep the attribution visible in the app.
+### Court data
+
+Two open sources, merged by `buildCourts` in `features/courts/osm.ts`. The app and `npm run fetch-courts` use the same function, so court ids match.
+
+| Source | What it gives | Licence and credit |
+| --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org) via Overpass | Pitches for all 8 sports. Table tennis is also read from `sport=table_tennis` without `leisure=pitch`, from `playground=table_tennis`, and from playgrounds tagged or described as having table tennis. `capacity` = number of tables. An outline drawn around tables that are mapped one by one is not counted again | © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright) |
+| [Öffentliche Spielplätze München](https://opendata.muenchen.de/dataset/oeffentliche-spielplaetze-muenchen) (Landeshauptstadt München, Baureferat) | Playgrounds with table tennis. No table count (shown as "number unknown"); the point is the playground's address, not the table. Last updated by the city 2024-08-29 | [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). We filter it to table tennis and merge it with OSM, which the licence requires us to say |
+
+A city playground within 100 m of an OSM table is treated as the same place and dropped (the city's point is the playground's address; matches fade out at about 80 m).
+
+Credits are in `SOURCE_CREDITS` / `MAP_CREDIT` (`features/courts/osm.ts`); keep them visible wherever court data is shown. The bundled `mobile/src/data/*.json` files are a database derived from OpenStreetMap and are available under the ODbL; `scripts/fetch-courts.mjs` builds them.
+
+Coverage on 2026-11-28 inside `MUNICH_BBOX` (a rectangle around the city, so it takes in the edges of Unterföhring, Unterhaching, Gräfelfing and other neighbouring towns), compared with the crowd-sourced pingpongmap.net (1,044 tables at 648 spots in that rectangle):
+
+| | Table-tennis pins | pingpongmap spots with one of our pins within 100 m |
+| --- | --- | --- |
+| Before (OSM `leisure=pitch` only) | 441 (632 OSM objects, each shown as one table) | 51.2% |
+| Now (all OSM tags + city playgrounds) | 517: 682 counted tables at 462 spots, plus 55 playgrounds with table tennis but no count (53 only in the city list) | 57.7% |
+
+Most of the rest is in no open source we may use. A few are in OSM but tagged `access=private`, which the app hides on purpose. pingpongmap.net publishes no licence, so using its data needs the operator's permission. Google, Apple, HERE, TomTom, Foursquare and Mapbox have no table-tennis category, and their terms forbid storing results.
+
+**Keeping it fresh:**
+- Live loading: the app asks Overpass on start. `maps.mail.ru` is tried first because it states no request limit; `overpass-api.de` is the fallback. The full query took 17–46 s on 2026-11-28, so the bundled snapshot is shown meanwhile. An answer that timed out (`remark`) or holds no pitches is ignored.
+- Bundled snapshot: run `npm run fetch-courts` before a demo or release. Public Overpass servers are often busy (504/429); run it again after a minute.
+- For real use: overpass-api.de asks regular users for under about 100 queries a day, counting all of an app's users together. One answer is about 0.6 MB, or about 80 KB gzipped. So build the snapshot once a day in CI and serve it as a static file instead of every phone querying Overpass.
 
 ### Team workflow
 

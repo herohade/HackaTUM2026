@@ -18,7 +18,7 @@ Munich sports-courts community app (HackaTUM 2026). Expo app lives in `mobile/`,
 - Screens only in `mobile/src/app/`; logic in `mobile/src/features/<area>/`; shared UI in `mobile/src/components/`.
 - Colours/spacing from `mobile/src/theme/tokens.ts`. The `live` gold means "people are here now"; don't use it for anything else.
 - `mobile/src/features/courts/osm.ts` must not have runtime imports (the snapshot script imports it with Node).
-- Show "© OpenStreetMap contributors" wherever court data appears.
+- Show the court-data credits wherever court data appears: `SOURCE_CREDITS` / `MAP_CREDIT` in `mobile/src/features/courts/osm.ts` (OpenStreetMap, ODbL; City of Munich playgrounds, dl-de/by-2-0).
 
 ## Backend (`server/`: Node + SQLite)
 

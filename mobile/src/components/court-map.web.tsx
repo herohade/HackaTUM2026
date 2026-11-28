@@ -14,15 +14,16 @@ const CENTER = { lat: 48.1374, lon: 11.5755 };
 export function CourtMap({ courts, liveCounts, access, onSelect, userLocation }: CourtMapProps) {
   const t = useTokens();
   const from = userLocation ?? CENTER;
+  // Every court, not just the nearest few: FlatList only renders what's on screen.
   const nearest = courts
     .filter((c) => access.get(c.id) !== 'private')
+    .map((court) => ({ court, meters: distanceMeters(from.lat, from.lon, court.lat, court.lon) }))
     .sort(
       (a, b) =>
         // Busy courts first (the web version of the map's heat), then nearest.
-        (liveCounts.get(b.id) ?? 0) - (liveCounts.get(a.id) ?? 0) ||
-        distanceMeters(from.lat, from.lon, a.lat, a.lon) - distanceMeters(from.lat, from.lon, b.lat, b.lon),
+        (liveCounts.get(b.court.id) ?? 0) - (liveCounts.get(a.court.id) ?? 0) || a.meters - b.meters,
     )
-    .slice(0, 100);
+    .map(({ court }) => court);
 
   return (
     <FlatList
@@ -31,7 +32,7 @@ export function CourtMap({ courts, liveCounts, access, onSelect, userLocation }:
       contentContainerStyle={{ paddingTop: 120, paddingHorizontal: space.lg, gap: space.sm }}
       ListHeaderComponent={
         <Text style={[type.small, { color: t.muted, marginBottom: space.sm }]}>
-          The map runs on phones. On web you get the 100 nearest courts.
+          The map runs on phones. On web you get all {nearest.length} courts, nearest first.
         </Text>
       }
       renderItem={({ item }) => {

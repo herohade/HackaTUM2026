@@ -23,7 +23,7 @@ import {
   vote,
 } from '@/features/community/store';
 import { courtDetails, courtTitle, formatDistance, formatTime } from '@/features/courts/format';
-import { distanceMeters, type Court } from '@/features/courts/osm';
+import { distanceMeters, SOURCE_CREDITS, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
@@ -253,7 +253,7 @@ function CourtDetail({ court }: { court: Court }) {
       <View style={{ gap: space.md }}>
         <Button label="Get directions" variant="quiet" onPress={() => openDirections(court.lat, court.lon, courtTitle(court))} />
         <Text style={[type.small, { color: t.muted, textAlign: 'center' }]}>
-          Court data © OpenStreetMap contributors. Something wrong? Fix it on openstreetmap.org.
+          Court data: {SOURCE_CREDITS[court.source]}. Something wrong or missing? Fix it on openstreetmap.org.
         </Text>
       </View>
     </ScrollView>
