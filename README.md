@@ -205,27 +205,6 @@ The challenge asks for a responsive MVP that works, so the build is a web page w
 - Would the city's sport department run the weekly open hour together with Fit im Park?
 - Would the table tennis federation behind Pongmasters partner or object?
 
-## Name shortlist
-
-No name is chosen yet and none has been checked against app stores or domains.
-
-| Name | Language | Why it works |
-| --- | --- | --- |
-| Auf geht's! | Bavarian | "Let's go!", what every Munich kid hears before going out |
-| Kommst mit? | German | A direct invitation you would send a friend |
-| Freiplatz | German | Means both "open court" and "free spot" |
-| Spui mit! | Bavarian | "Play along!", works as a tagline too |
-| Platzhirsch | German | The top dog of a place; "Platz" also means court |
-| Bounce Buddies | English | Covers both ball sports, cute, strong rhythm |
-| Come Play | English | Simple and inviting |
-| Ballgaudi | Bavarian | "Ball fun", unmistakably Munich |
-| Servus Play | Mixed | Munich's hello plus play |
-| Liga 25 | German | Built on Munich's 25 districts |
-
-**Words inside the app:** home spot (*Stammplatz*), regulars (*Stammgäste*), host.
-
-**Tagline:** Every table gets its Stammtisch.
-
 ## Development
 
 ### What's built so far
