@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import MapView, { Circle, Marker, type MapStyleElement, type Region } from 'react-native-maps';
+import MapView, { Marker, type MapStyleElement, type Region } from 'react-native-maps';
 import Supercluster from 'supercluster';
 
-import { DOT, GROUP, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
-import { HEAT_RINGS, heatRadius, pinAnchor, pinCenterOffset, SpotPin } from '@/components/map-location-empty/map-pins';
-import { GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
+import { DOT, GLOW, GROUP, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
+import { pinAnchor, pinCenterOffset, SpotPin } from '@/components/map-location-empty/map-pins';
+import { fitZoom, GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
 import { spotPinLabel } from '@/features/courts/map-spots';
 import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
@@ -66,10 +66,21 @@ const PAD = 0.6;
 /** Zoom when flying to one point (about a few streets). */
 const POINT_DELTA = 0.015;
 const FLY_MS = 400;
-const CLUSTER_FLY_MS = 350;
+const CLUSTER_FLY_MS = 450;
+/** Opening a cluster never zooms out past the city, nor in past where every court stands alone. */
+const CLUSTER_MIN_TARGET_ZOOM = 10;
+const CLUSTER_MAX_TARGET_ZOOM = CLUSTER_MAX_ZOOM + 2;
+/** Region spans (degrees) a cluster zoom may ask for; outside this the maps SDKs misbehave. */
+const MIN_DELTA = 0.001;
+const MAX_DELTA = 1;
+/** Fallback when a cluster can't be measured: zoom in this many times closer on the bubble. */
+const FALLBACK_ZOOM_FACTOR = 4;
+const FALLBACK_MIN_DELTA = 0.002;
 const FIT_MARGIN = 48;
 /** React-view pins must draw once with tracking on, or Android may render them blank. */
 const DRAW_ONCE_MS = 500;
+/** Heat glows exist for 1…6 people (GLOW); more people use the biggest. */
+const GLOW_MAX_PEOPLE = GLOW.length;
 
 /**
  * Android (Google Maps) in the design's map colours: lavender land, mint parks,
@@ -102,6 +113,7 @@ const zoomOf = (region: Region, width: number) =>
   Math.log2((360 * (width / 256)) / Math.max(region.longitudeDelta, 1e-9));
 /** And back: the longitude span that shows `zoom` at this screen width. */
 const deltaFor = (zoom: number, width: number) => (360 * (width / 256)) / 2 ** zoom;
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export function CourtMap({
   courts,
@@ -117,14 +129,18 @@ export function CourtMap({
   sheetHeight,
 }: CourtMapProps) {
   const map = useRef<MapView>(null);
-  const { width } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // The map's real size (it's smaller than the window: status bar, tab bar).
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const width = size?.width || windowWidth;
+  const height = size?.height || windowHeight;
   const [region, setRegion] = useState<Region>(MUNICH);
-  const [height, setHeight] = useState(0);
-  // Read when flying, without re-flying on every pan.
+  // Read when flying, without re-flying on every pan. 0 until measured: flying then skips the sheet offset.
+  const measuredHeight = size?.height ?? 0;
   const view = useRef({ region: MUNICH, height: 0, sheetHeight, chrome });
   useEffect(() => {
-    view.current = { region, height, sheetHeight, chrome };
-  }, [region, height, sheetHeight, chrome]);
+    view.current = { region, height: measuredHeight, sheetHeight, chrome };
+  }, [region, measuredHeight, sheetHeight, chrome]);
 
   useEffect(() => {
     if (!focus) return;
@@ -173,14 +189,36 @@ export function CourtMap({
     return sc;
   }, [courts, liveCounts, joined, holders]);
 
-  /** Tapping a cluster zooms in just far enough to split it. Stable, so cluster markers don't re-render. */
+  /**
+   * Tapping a cluster opens it: zoom so all its courts fill the screen. A big
+   * cluster opens into its smaller clusters, a small one zooms in close. It
+   * always zooms at least to where the cluster splits.
+   */
   const expand = useCallback(
     (clusterId: number, lat: number, lon: number) => {
-      const zoom = Math.min(index.getClusterExpansionZoom(clusterId), CLUSTER_MAX_ZOOM + 1);
-      const delta = deltaFor(zoom, width);
-      map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: delta, longitudeDelta: delta }, CLUSTER_FLY_MS);
+      const { chrome: covered, region: now } = view.current;
+      // Fit into what the search and the tab bar leave visible (mapPadding keeps the centre there).
+      const visibleHeight = Math.max(height - covered.top - covered.bottom, height / 2);
+      try {
+        const leaves = index.getLeaves(clusterId, Infinity).map((f) => f.geometry.coordinates as [number, number]);
+        const fit = leaves.length > 0 ? fitZoom(leaves, width, visibleHeight) : { zoom: NaN, lat, lon };
+        const expansion = index.getClusterExpansionZoom(clusterId);
+        const wanted = Number.isFinite(fit.zoom) ? Math.max(fit.zoom, expansion) : expansion;
+        const target = clamp(wanted, CLUSTER_MIN_TARGET_ZOOM, CLUSTER_MAX_TARGET_ZOOM);
+        // Match the visible area's shape so it doesn't zoom out to fit a square; keep values sane.
+        const lonDelta = clamp(deltaFor(target, width), MIN_DELTA, MAX_DELTA);
+        const latDelta = clamp(lonDelta * Math.cos((fit.lat * Math.PI) / 180) * (visibleHeight / width), MIN_DELTA, MAX_DELTA);
+        const centre =
+          Number.isFinite(fit.lat) && Number.isFinite(fit.lon) ? { latitude: fit.lat, longitude: fit.lon } : { latitude: lat, longitude: lon };
+        map.current?.animateToRegion({ ...centre, latitudeDelta: latDelta, longitudeDelta: lonDelta }, CLUSTER_FLY_MS);
+      } catch (e) {
+        // Shows up in the Expo dev server log; degrade to a plain zoom-in on the bubble.
+        console.error('Cluster zoom failed', e);
+        const d = Math.max(now.longitudeDelta / FALLBACK_ZOOM_FACTOR, FALLBACK_MIN_DELTA);
+        map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: d, longitudeDelta: d }, CLUSTER_FLY_MS);
+      }
     },
-    [index, width],
+    [index, width, height],
   );
 
   const zoom = zoomOf(region, width);
@@ -229,13 +267,15 @@ export function CourtMap({
     <MapView
       ref={map}
       style={{ flex: 1 }}
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       initialRegion={MUNICH}
       onRegionChangeComplete={onRegionChangeComplete}
-      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       onPress={(e) => {
         if (e.nativeEvent.action !== 'marker-press') onDeselect();
       }}
       mapPadding={{ top: chrome.top, right: 0, bottom: chrome.bottom, left: 0 }}
+      // Android would otherwise centre on a tapped marker and fight our zoom animation.
+      moveOnMarkerPress={false}
       mapType={process.env.EXPO_OS === 'ios' ? 'mutedStandard' : 'standard'}
       customMapStyle={DESIGN_MAP}
       showsUserLocation={userLocation !== null}
@@ -249,7 +289,12 @@ export function CourtMap({
       toolbarEnabled={false}
     >
       {hot.map((court) => (
-        <Heat key={`heat-${court.id}`} court={court} people={liveCounts.get(court.id) ?? 0} />
+        <HeatGlow
+          key={`heat-${court.id}:${glowBucket(liveCounts.get(court.id) ?? 1)}`}
+          court={court}
+          people={liveCounts.get(court.id) ?? 1}
+          onSelect={onSelect}
+        />
       ))}
       {items.map((item) => {
         if (item.kind === 'group') {
@@ -351,18 +396,25 @@ const SpotMarker = memo(function SpotMarker(props: {
   );
 });
 
-/** Heat around a live spot: stacked translucent circles, sized in metres so it shows zoomed out. */
-const Heat = memo(function Heat({ court, people }: { court: Court; people: number }) {
-  const r = heatRadius(people);
-  return HEAT_RINGS.map((ring, i) => (
-    <Circle
-      key={i}
-      center={{ latitude: court.lat, longitude: court.lon }}
-      radius={r * ring.scale}
-      fillColor={ring.color}
-      strokeWidth={0}
-      strokeColor="transparent"
+/** Heat glows go 1…6 people; the key and the image use the same bucket. */
+const glowBucket = (people: number) => clamp(people, 1, GLOW_MAX_PEOPLE);
+
+/**
+ * The heat glow under a live spot: a pre-rendered image in the `live` teal
+ * (scripts/make-map-dots.mjs), so it keeps its size on screen at every zoom,
+ * costs nothing while zooming, and grows with the people there. Tapping it
+ * selects the spot, like tapping its pin.
+ */
+const HeatGlow = memo(function HeatGlow(props: { court: Court; people: number; onSelect: (c: Court) => void }) {
+  const { court, people, onSelect } = props;
+  return (
+    <Marker
+      coordinate={{ latitude: court.lat, longitude: court.lon }}
+      image={GLOW[glowBucket(people) - 1]}
+      anchor={{ x: 0.5, y: 0.5 }}
+      tracksViewChanges={false}
       zIndex={1}
+      onPress={() => onSelect(court)}
     />
-  ));
+  );
 });

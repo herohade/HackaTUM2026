@@ -2,6 +2,7 @@
 // Renders every non-live map marker as PNGs (1x/2x/3x) into assets/map/:
 //   dot-<sport>     court, zoomed out            joined-<sport>     your community, zoomed out
 //   pin-<sport>     court, zoomed in             joined-pin-<sport> your community, zoomed in
+//   glow-<n>        heat glow under a live court with n people (1…6+)
 //   group-<sport>-<label>  cluster bubble in the colour of its most common sport
 //                          (2…9, 10+, 25+, 50+, 100+, 250+)
 // and writes src/components/map-images.ts with the static requires React Native needs.
@@ -14,6 +15,7 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { GROUP_LABELS } from '../src/features/courts/clusters.ts';
 import { SPORTS } from '../src/features/courts/sports.ts';
+import { colors } from '../src/theme/tokens.ts';
 
 const OUT = new URL('../assets/map/', import.meta.url);
 const TS_OUT = new URL('../src/components/map-images.ts', import.meta.url);
@@ -130,6 +132,31 @@ function png(w, h, rgba) {
   ]);
 }
 
+/**
+ * Radial heat glow in the design's `live` teal (people are here now), fading
+ * out towards the edge. Rendered per pixel (smooth already, no supersampling needed).
+ */
+const GLOW_COLOR = hex(colors.live);
+
+function glow(sizePt, scale) {
+  const n = Math.round(sizePt * scale);
+  const rgba = Buffer.alloc(n * n * 4);
+  const r = n / 2;
+  const [cr, cg, cb] = GLOW_COLOR;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const t = Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
+      if (t >= 1) continue;
+      const i = (y * n + x) * 4;
+      rgba[i] = cr;
+      rgba[i + 1] = cg;
+      rgba[i + 2] = cb;
+      rgba[i + 3] = Math.round(190 * (1 - t) ** 1.5);
+    }
+  }
+  return png(n, n, rgba);
+}
+
 // ---------- the markers ----------
 
 let count = 0;
@@ -171,6 +198,18 @@ for (const [sport, meta] of Object.entries(SPORTS)) {
   }
 }
 
+// Heat glows under live courts: 88 pt for one person, +24 pt per extra person, up to six.
+for (let people = 1; people <= 6; people++) {
+  const name = `glow-${people}`;
+  for (const scale of [1, 2, 3]) {
+    const file = `${name}${scale === 1 ? '' : `@${scale}x`}.png`;
+    writeFileSync(new URL(file, OUT), glow(64 + 24 * people, scale));
+    written.add(file);
+    count++;
+  }
+  requires[name] = `require('@/assets/map/${name}.png')`;
+}
+
 // ---------- the TypeScript lookup table ----------
 
 const sports = Object.keys(SPORTS);
@@ -195,6 +234,11 @@ export const PIN: SportImages = ${table('pin-')};
 
 /** Your communities, zoomed in. */
 export const JOINED_PIN: SportImages = ${table('joined-pin-')};
+
+/** Heat glow under a live court, by number of people there (index 0 = 1 person, 5 = 6+). */
+export const GLOW: ImageRequireSource[] = [
+${[1, 2, 3, 4, 5, 6].map((n) => `  ${requires[`glow-${n}`]},`).join('\n')}
+];
 
 /** Cluster bubbles per sport, in the order of GROUP_LABELS (features/courts/clusters.ts). */
 export const GROUP: Record<Sport, ImageRequireSource[]> = {

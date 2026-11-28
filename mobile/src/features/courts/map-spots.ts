@@ -120,26 +120,6 @@ export function spotPinLabel(court: Court, live: number, heldBy: string | undefi
   return `${spotName(court)}, ${playing}${held}`;
 }
 
-export function totalPlaying(liveCounts: Map<string, number>): number {
-  let sum = 0;
-  for (const n of liveCounts.values()) sum += n;
-  return sum;
-}
-
-/** The spot with the most people right now; undefined when nobody is playing. */
-export function busiestSpot(courts: Court[], liveCounts: Map<string, number>): Court | undefined {
-  let best: Court | undefined;
-  let most = 0;
-  for (const c of courts) {
-    const n = liveCounts.get(c.id) ?? 0;
-    if (n > most) {
-      best = c;
-      most = n;
-    }
-  }
-  return best;
-}
-
 /** "2 people at Flaucher hoop"; unnamed spots by district: "2 people in Isarvorstadt". */
 export function peopleAtSpotLabel(court: Court, people: number): string {
   const who = `${people} ${people === 1 ? 'person' : 'people'}`;
@@ -147,6 +127,27 @@ export function peopleAtSpotLabel(court: Court, people: number): string {
 }
 
 export type LiveSpot = { court: Court; live: number; meters: number };
+
+/**
+ * "Where people are playing now" (the map's "N playing now" list): every spot
+ * in `courts` with people there, busiest first, then nearest to `from`. Pass
+ * the spots the map shows, so the list and its count follow the filters.
+ */
+export function liveSpots(courts: Court[], liveCounts: Map<string, number>, from: Point): LiveSpot[] {
+  const out: LiveSpot[] = [];
+  for (const court of courts) {
+    const live = liveCounts.get(court.id) ?? 0;
+    if (live > 0) out.push({ court, live, meters: distanceMeters(from.lat, from.lon, court.lat, court.lon) });
+  }
+  return out.sort((a, b) => b.live - a.live || a.meters - b.meters);
+}
+
+/** Everyone at these spots right now. */
+export function peopleAt(spots: LiveSpot[]): number {
+  let sum = 0;
+  for (const s of spots) sum += s.live;
+  return sum;
+}
 
 /** "While you wait": the nearest other spot where people are playing. */
 export function nearestLiveSpot(courts: Court[], liveCounts: Map<string, number>, from: Point, excludeId: string): LiveSpot | undefined {

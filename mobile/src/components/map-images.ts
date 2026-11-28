@@ -53,6 +53,16 @@ export const JOINED_PIN: SportImages = {
   boules: require('@/assets/map/joined-pin-boules.png'),
 };
 
+/** Heat glow under a live court, by number of people there (index 0 = 1 person, 5 = 6+). */
+export const GLOW: ImageRequireSource[] = [
+  require('@/assets/map/glow-1.png'),
+  require('@/assets/map/glow-2.png'),
+  require('@/assets/map/glow-3.png'),
+  require('@/assets/map/glow-4.png'),
+  require('@/assets/map/glow-5.png'),
+  require('@/assets/map/glow-6.png'),
+];
+
 /** Cluster bubbles per sport, in the order of GROUP_LABELS (features/courts/clusters.ts). */
 export const GROUP: Record<Sport, ImageRequireSource[]> = {
   table_tennis: [

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Supercluster from 'supercluster';
 
-import { GROUP_LABELS, groupIndex, topSport } from '../src/features/courts/clusters.ts';
+import { fitZoom, GROUP_LABELS, groupIndex, topSport } from '../src/features/courts/clusters.ts';
 import { SPORTS } from '../src/features/courts/sports.ts';
 
 const courts = JSON.parse(readFileSync(new URL('../src/data/courts-snapshot.json', import.meta.url), 'utf8'));
@@ -38,3 +38,31 @@ for (let zoom = 8; zoom <= 16; zoom++) {
 assert.deepEqual([2, 9, 10, 24, 25, 49, 50, 99, 100, 249, 250, 9999].map((n) => GROUP_LABELS[groupIndex(n)]),
   ['2', '9', '10+', '10+', '25+', '25+', '50+', '50+', '100+', '100+', '250+', '250+']);
 console.log(`OK: ${clusters} clusters across zoom 8–16 all map to a real sport and a bubble image.`);
+
+// Tapping a cluster (same rule as court-map.tsx `expand`): zoom to fit its courts,
+// but at least to where it splits. Check it always splits, and that the zoom step
+// depends on the cluster's size instead of being a fixed +1.
+const W = 412, H = 800;
+const steps = { small: [], big: [] };
+for (const zoom of [10, 11, 12, 13]) {
+  for (const f of sc.getClusters([-180, -85, 180, 85], zoom)) {
+    if (!f.properties.cluster) continue;
+    const id = f.properties.cluster_id;
+    const leaves = sc.getLeaves(id, Infinity).map((l) => l.geometry.coordinates);
+    const target = Math.min(Math.max(fitZoom(leaves, W, H).zoom, sc.getClusterExpansionZoom(id)), 17);
+    assert.ok(target > zoom, `cluster ${id} at zoom ${zoom} must zoom in (target ${target})`);
+    // After the zoom, its courts are no longer one single cluster.
+    const after = sc.getClusters([-180, -85, 180, 85], Math.floor(target));
+    const ids = new Set(leaves.map((c) => c.join()));
+    const containing = after.filter((g) =>
+      g.properties.cluster
+        ? sc.getLeaves(g.properties.cluster_id, Infinity).some((l) => ids.has(l.geometry.coordinates.join()))
+        : ids.has(g.geometry.coordinates.join()),
+    );
+    assert.ok(containing.length > 1 || target >= 16, `cluster ${id} (zoom ${zoom}) splits after tapping`);
+    (f.properties.point_count >= 25 ? steps.big : steps.small).push(target - zoom);
+  }
+}
+const avg = (a) => (a.reduce((s, x) => s + x, 0) / a.length).toFixed(1);
+const range = (a) => `${Math.min(...a).toFixed(1)}–${Math.max(...a).toFixed(1)}`;
+console.log(`OK: every tapped cluster splits. Zoom step: big clusters (25+) avg ${avg(steps.big)} (${range(steps.big)}), small ones avg ${avg(steps.small)} (${range(steps.small)}).`);

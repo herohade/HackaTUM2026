@@ -1,8 +1,9 @@
 /**
  * Design "3 Map": every spot on the map (grouped when zoomed out), search,
  * filter chips, and a card for the selected spot with check-in and directions.
- * On web the map is a list (court-map.web.tsx). Opened with `?court=<id>` it
- * shows that spot; with `?sport=<sport>` it starts filtered on that sport
+ * With nothing selected, "N playing now" opens the list of where people are
+ * playing (it follows the filters). On web the map is a list (court-map.web.tsx).
+ * Opened with `?court=<id>` it shows that spot; with `?sport=<sport>` it starts filtered on that sport
  * (Home's sport cards); with `?search=1` it focuses the search ("Location is off").
  */
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,23 +15,24 @@ import { CourtMap, type FocusTarget, type MapFocus } from '@/components/court-ma
 import { IconButton } from '@/components/icon-button';
 import { useLocationGate, useOfferLocationOnce } from '@/components/map-location-empty/hooks';
 import { MapHeader } from '@/components/map-location-empty/map-header';
-import { NothingMatches, PlayingNowPill, RequestNudge } from '@/components/map-location-empty/map-overlays';
+import { NothingMatches, PlayingNowList, PlayingNowPill, RequestNudge } from '@/components/map-location-empty/map-overlays';
 import { SpotSheet } from '@/components/map-location-empty/spot-sheet';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/tab-bar';
 import { useHolders } from '@/features/coins/hooks';
 import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
 import {
-  busiestSpot,
   countBySport,
   isFiltered,
+  liveSpots,
   NO_FILTERS,
   nothingMatchesMessage,
+  peopleAt,
   sportsOnMap,
-  totalPlaying,
   visibleSpots,
   type SpotFilters,
 } from '@/features/courts/map-spots';
+import { MUNICH_CENTER } from '@/features/courts/nearby';
 import { MAP_CREDIT, type Court } from '@/features/courts/osm';
 import { isSport } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
@@ -56,6 +58,7 @@ export default function MapScreen() {
   const [filters, setFilters] = useState<SpotFilters>(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [liveListOpen, setLiveListOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -68,18 +71,24 @@ export default function MapScreen() {
   );
   const sports = useMemo(() => sportsOnMap(courts), [courts]);
   const sportCounts = useMemo(() => countBySport(courts), [courts]);
-  const busiest = useMemo(() => busiestSpot(visible, liveCounts), [visible, liveCounts]);
+  // Without your position the list is sorted by distance from the city centre.
+  const playingSpots = useMemo(() => liveSpots(visible, liveCounts, position ?? MUNICH_CENTER), [visible, liveCounts, position]);
   const selected = selectedId === undefined ? undefined : courts.find((c) => c.id === selectedId);
 
   // Stable, so the map's memoized markers don't all re-render when this screen does.
-  const select = useCallback((court: Court) => setSelectedId(court.id), []);
+  const select = useCallback((court: Court) => {
+    setLiveListOpen(false);
+    setSelectedId(court.id);
+  }, []);
   const deselect = useCallback(() => {
     Keyboard.dismiss();
+    setLiveListOpen(false);
     setSelectedId(undefined);
   }, []);
 
   const fly = (target: FocusTarget) => setFocus((current) => ({ ...target, key: (current?.key ?? 0) + 1 }));
   const show = (court: Court) => {
+    setLiveListOpen(false);
     setSelectedId(court.id);
     fly({ kind: 'point', lat: court.lat, lon: court.lon });
   };
@@ -145,8 +154,21 @@ export default function MapScreen() {
     if (visible.length === 0 && isFiltered(filters, query)) {
       return <NothingMatches message={nothingMatchesMessage(filters, query)} onClear={clearFilters} />;
     }
-    if (busiest) return <PlayingNowPill people={totalPlaying(liveCounts)} onPress={() => show(busiest)} />;
+    if (playingSpots.length > 0) {
+      return (
+        <>
+          {liveListOpen ? <PlayingNowList spots={playingSpots} onPick={(spot) => show(spot.court)} /> : null}
+          <PlayingNowPill people={peopleAt(playingSpots)} open={liveListOpen} onPress={() => setLiveListOpen((open) => !open)} />
+        </>
+      );
+    }
     return null;
+  };
+
+  // Searching uses the top of the screen; one floating list at a time.
+  const onQuery = (text: string) => {
+    setLiveListOpen(false);
+    setQuery(text);
   };
 
   return (
@@ -167,7 +189,7 @@ export default function MapScreen() {
 
       <MapHeader
         query={query}
-        onQuery={setQuery}
+        onQuery={onQuery}
         filters={filters}
         onFilters={setFilters}
         sports={sports}

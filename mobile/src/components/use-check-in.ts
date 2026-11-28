@@ -18,8 +18,9 @@ import { refreshLocation, useLocation } from '@/features/location/use-location';
 import { useProfile } from '@/features/profile/store';
 
 /**
- * push: from a full screen (Home, the map). replace: from the spot's page,
- * a form sheet that should make way for the next screen.
+ * push: from a full screen (Home, the map, the court page). replace: from a
+ * sheet that should make way for the next screen (no caller since the court
+ * page stopped being a form sheet).
  */
 type Navigate = 'push' | 'replace';
 

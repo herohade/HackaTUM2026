@@ -135,23 +135,3 @@ export function SpotPin({ live, district, selected }: SpotPinProps) {
     </View>
   );
 }
-
-/** `#RRGGBB` token → `rgba()` with the given opacity, for translucent map shapes. */
-export function withAlpha(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-/**
- * Heat around spots where people are now: stacked translucent `live` circles,
- * sized in metres so busy spots stay visible zoomed out over the whole city.
- */
-export const HEAT_RINGS = [
-  { scale: 1, color: withAlpha(colors.live, 0.14) },
-  { scale: 0.62, color: withAlpha(colors.live, 0.2) },
-  { scale: 0.32, color: withAlpha(colors.live, 0.28) },
-] as const;
-
-export function heatRadius(people: number): number {
-  return Math.min(120 + 70 * people, 600);
-}
