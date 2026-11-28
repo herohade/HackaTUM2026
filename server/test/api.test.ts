@@ -29,7 +29,7 @@ before(async () => {
   await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
   const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
 
-  server = createApp(openDb(':memory:'), { pushUrl, photosDir });
+  server = createApp(openDb(':memory:'), { pushUrl, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -450,6 +450,26 @@ describe('buddy requests and 1v1 games', () => {
     // Confirmed games cannot be overwritten.
     assert.equal((await call('POST', '/games/game-1/score', a.token, { score: [0, 2] })).status, 409);
     wsA.close();
+  });
+
+  test('only a player can cancel a game, and only before a result is entered', async () => {
+    const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, COURT);
+    const gameIds = async () => ((await call('GET', '/state?tables=games', a.token)).body.games as any[]).map((g) => g.id);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-cancel', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-cancel/accept', a.token, { gameId: 'game-cancel' });
+    assert.equal((await call('POST', '/games/game-cancel/cancel', c.token)).status, 403);
+    assert.equal((await call('POST', '/games/game-cancel/cancel', b.token)).status, 200);
+    assert.ok(!(await gameIds()).includes('game-cancel'));
+    // Cancelling again (the other phone, a retry) is fine.
+    assert.equal((await call('POST', '/games/game-cancel/cancel', a.token)).status, 200);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-keep', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-keep/accept', a.token, { gameId: 'game-keep' });
+    await call('POST', '/games/game-keep/score', a.token, { score: [2, 0] });
+    assert.equal((await call('POST', '/games/game-keep/cancel', a.token)).status, 409);
+    assert.ok((await gameIds()).includes('game-keep'));
   });
 
   test('disputed scores can be settled by a decider or marked friendly, and decline rejects accept', async () => {

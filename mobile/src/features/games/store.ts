@@ -9,7 +9,7 @@
  * - **Demo** (no API URL): everything stays on this phone, with simulated arrivals
  *   and confirmations.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import * as backend from '@/features/community/backend';
 import {
@@ -19,6 +19,8 @@ import {
   isDemo,
   localUser,
   othersHereNow,
+  onCommunityStop,
+  refreshTable,
   registerReloader,
   runRemote,
   serverAccountId,
@@ -68,6 +70,8 @@ const pendingGames = new Map<string, Game>();
 const pendingGameEntries = new Map<string, GameEntry>();
 const pendingFriendly = new Set<string>();
 const pendingDeciderLinks = new Map<string, string>();
+/** Games cancelled on this phone, kept out of reloads until the server has deleted them. */
+const cancelledGames = new Set<string>();
 
 /** Remaps optimistic IDs when the server reuses an existing concurrent request/game/decider. */
 const requestIdAliases = new Map<string, string>();
@@ -165,7 +169,7 @@ function applyServerRequests(rows: backend.ServerBuddyRequest[]) {
 
 function applyServerGames(rows: Game[]) {
   const now = Date.now();
-  const mapped = rows.map(mapServerGame);
+  const mapped = rows.filter((g) => !cancelledGames.has(g.id)).map(mapServerGame);
   const byId = new Set(mapped.map((g) => g.id));
   const extra: Game[] = [];
   for (const [optId, game] of pendingGames) {
@@ -215,6 +219,16 @@ function applyServerGames(rows: Game[]) {
     gamesInitialized = true;
   }
 }
+
+/** Signed out: the next account on this phone starts with no requests or games. */
+onCommunityStop(() => {
+  store.set({ requests: [], games: [] });
+  for (const m of [pendingRequests, pendingRequestAnswers, pendingGames, pendingGameEntries, pendingDeciderLinks, requestIdAliases, gameIdAliases, knownGameStatuses, knownDisputeKeys]) m.clear();
+  pendingFriendly.clear();
+  cancelledGames.clear();
+  knownRequests = null;
+  gamesInitialized = false;
+});
 
 registerReloader('buddyRequests', backend.loadBuddyRequests, applyServerRequests);
 registerReloader('games', backend.loadGames, applyServerGames);
@@ -367,11 +381,23 @@ export function acceptRequest(requestId: string): AnswerResult {
  * the coins it would earn (they're derived from games). Only before anyone
  * has entered a result.
  */
-export function cancelGame(gameId: string): { ok: true } | { ok: false; reason: 'not-found' | 'has-result' } {
+export function cancelGame(id: string): { ok: true } | { ok: false; reason: 'not-found' | 'has-result' } {
+  const gameId = resolveId(gameIdAliases, id) ?? id;
   const game = store.get().games.find((g) => g.id === gameId);
   if (!game) return { ok: false, reason: 'not-found' };
   if (game.result.kind !== 'open') return { ok: false, reason: 'has-result' };
   store.set({ games: store.get().games.filter((g) => g.id !== gameId) });
+  if (backend.backendEnabled) {
+    cancelledGames.add(gameId);
+    // On failure (e.g. the other player entered a result meanwhile) the reload brings the game back.
+    runRemote(async () => {
+      try {
+        await backend.cancelGame(gameId);
+      } finally {
+        cancelledGames.delete(gameId);
+      }
+    }, ['games']);
+  }
   return { ok: true };
 }
 
@@ -535,8 +561,19 @@ export function useRequest(requestId: string | undefined, tickMs = 1000): { requ
   const now = useNow(tickMs);
   const resolved = resolveId(requestIdAliases, requestId);
   const request = requests.find((r) => r.id === resolved);
-  return { request, status: request ? requestStatus(request, now) : undefined, now };
+  const status = request ? requestStatus(request, now) : undefined;
+  // While it waits for an answer, check the server every few seconds too: a missed
+  // realtime update must not turn your buddy's "accept" into "No worries".
+  const waiting = status === 'pending';
+  useEffect(() => {
+    if (!waiting) return;
+    const poll = setInterval(() => refreshTable('buddyRequests'), REQUEST_POLL_MS);
+    return () => clearInterval(poll);
+  }, [waiting]);
+  return { request, status, now };
 }
+
+const REQUEST_POLL_MS = 3000;
 
 /** Requests to you that are still waiting for an answer. */
 export function usePendingRequests(): BuddyRequest[] {
