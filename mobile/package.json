@@ -54,7 +54,8 @@
     "make-map-dots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-map-dots.mjs",
     "fetch-courts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-courts.mjs",
     "typecheck": "tsc --noEmit",
-    "check-clusters": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-clusters.mjs"
+    "check-clusters": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-clusters.mjs",
+    "check-points": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-points.mjs"
   },
   "private": true
 }

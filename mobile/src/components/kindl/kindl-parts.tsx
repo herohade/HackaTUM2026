@@ -1,0 +1,275 @@
+/**
+ * The shapes Kindl is drawn from, copied from the mascot sheet (MascotKindl,
+ * OnboardingKindl, MatchKindl). Two coordinate spaces, as in the design:
+ * the head is drawn in 200 x 200, the full figure in 300 x 350 with the head
+ * placed at translate(50, 0). Pure flat vector: no gradients, no strokes on fills.
+ * `kindl.tsx` composes these into poses; nothing else should need them.
+ */
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+
+import { art, colors } from '@/theme/tokens';
+
+/** The full figure's viewBox and where its head sits in it. */
+export const BODY_BOX = { width: 300, height: 350 } as const;
+export const HEAD_BOX = 200;
+const HEAD_OFFSET_X = 50;
+
+/**
+ * Mascot-only colours. The sheet's hood is #251C4D; inside the app Kindl wears
+ * the darker #1B1340 so it reads on `night` (SCREENS.md, "Kindl's colour").
+ */
+export const kindlColors = {
+  navy: '#1B1340',
+  gold: '#FFC233',
+  skin: '#FFD9B8',
+  hair: '#8A5A2B',
+  cheek: '#FF9C8A',
+  mouth: '#7A3210',
+  red: '#E5484D',
+  eyeWhite: colors.inverse,
+  pupil: colors.text,
+  paddle: colors.coral,
+  paddleHandle: art.paddleHandle,
+  basketball: art.basketball,
+  basketballLines: art.basketballLines,
+  tongue: '#FF7A8A',
+  sweat: '#7CC4F5',
+  band: colors.teal,
+  bib: colors.inverse,
+  ball: colors.inverse,
+} as const;
+
+const C = kindlColors;
+
+// ---------- head (200 x 200) ----------
+
+/** Face expressions. `grin` is the onboarding wave's open smile; the rest are the sheet's. */
+export type KindlExpression = 'smile' | 'grin' | 'cheer' | 'sleepy' | 'oops';
+export type KindlHeadwear = 'none' | 'sweatband';
+
+function HeadBase({ headwear }: { headwear: KindlHeadwear }) {
+  return (
+    <>
+      <Path d="M118 16 Q152 -6 170 22 Q148 20 138 36 Z" fill={C.navy} />
+      <Path d="M100 8 C150 12 182 58 178 118 C176 160 150 190 100 192 C50 190 24 160 22 118 C18 58 50 12 100 8 Z" fill={C.navy} />
+      <Circle cx={100} cy={112} r={63} fill={C.gold} />
+      <Circle cx={100} cy={114} r={54} fill={C.skin} />
+      <Path d="M50 100 Q68 60 100 64 Q134 60 150 100 Q126 80 100 84 Q74 80 50 100 Z" fill={C.hair} />
+      {headwear === 'sweatband' ? (
+        <Path d="M30 78 Q100 26 170 78" fill="none" stroke={C.band} strokeWidth={14} strokeLinecap="round" />
+      ) : null}
+      <Circle cx={62} cy={136} r={9} fill={C.cheek} />
+      <Circle cx={138} cy={136} r={9} fill={C.cheek} />
+    </>
+  );
+}
+
+function OpenEyes() {
+  return (
+    <>
+      <Ellipse cx={80} cy={114} rx={13} ry={16} fill={C.eyeWhite} />
+      <Ellipse cx={120} cy={114} rx={13} ry={16} fill={C.eyeWhite} />
+      <Circle cx={82} cy={116} r={8} fill={C.pupil} />
+      <Circle cx={118} cy={116} r={8} fill={C.pupil} />
+      <Circle cx={85} cy={112} r={3} fill={C.eyeWhite} />
+      <Circle cx={121} cy={112} r={3} fill={C.eyeWhite} />
+    </>
+  );
+}
+
+function Face({ expression }: { expression: KindlExpression }) {
+  switch (expression) {
+    case 'smile':
+      return (
+        <>
+          <OpenEyes />
+          <Path d="M88 142 q12 12 24 0" fill="none" stroke={C.mouth} strokeWidth={3.5} strokeLinecap="round" />
+        </>
+      );
+    case 'grin':
+      return (
+        <>
+          <OpenEyes />
+          <Path d="M86 140 Q100 158 114 140 Z" fill={C.mouth} />
+        </>
+      );
+    case 'cheer':
+      return (
+        <>
+          <Path d="M66 118 Q80 100 94 118 M106 118 Q120 100 134 118" fill="none" stroke={C.pupil} strokeWidth={6} strokeLinecap="round" />
+          <Path d="M84 138 Q100 164 116 138 Z" fill={C.mouth} />
+          <Ellipse cx={100} cy={150} rx={7} ry={4.5} fill={C.tongue} />
+        </>
+      );
+    case 'sleepy':
+      return (
+        <>
+          <OpenEyes />
+          <Rect x={64} y={96} width={32} height={18} fill={C.skin} />
+          <Rect x={104} y={96} width={32} height={18} fill={C.skin} />
+          <Path d="M66 114 h28 M106 114 h28" stroke={C.mouth} strokeWidth={4} strokeLinecap="round" />
+          <Path d="M91 146 h18" stroke={C.mouth} strokeWidth={4} strokeLinecap="round" />
+        </>
+      );
+    case 'oops':
+      return (
+        <>
+          <Ellipse cx={80} cy={114} rx={14} ry={17} fill={C.eyeWhite} />
+          <Ellipse cx={120} cy={114} rx={14} ry={17} fill={C.eyeWhite} />
+          <Circle cx={80} cy={116} r={5} fill={C.pupil} />
+          <Circle cx={120} cy={116} r={5} fill={C.pupil} />
+          <Ellipse cx={100} cy={148} rx={6} ry={8} fill={C.mouth} />
+          <Path d="M150 84 q9 15 0 20 q-9 -5 0 -20 z" fill={C.sweat} />
+        </>
+      );
+  }
+}
+
+/** The head in its own 200 x 200 space. */
+export function KindlHeadShapes({ expression, headwear }: { expression: KindlExpression; headwear: KindlHeadwear }) {
+  return (
+    <>
+      <HeadBase headwear={headwear} />
+      <Face expression={expression} />
+    </>
+  );
+}
+
+/** The head placed on the 300 x 350 figure. */
+export function PlacedHead(props: { expression: KindlExpression; headwear: KindlHeadwear }) {
+  return (
+    <G transform={`translate(${HEAD_OFFSET_X},0)`}>
+      <KindlHeadShapes {...props} />
+    </G>
+  );
+}
+
+// ---------- body (300 x 350) ----------
+
+/** Ground shadow under the shoes; its colour is a darker tone of whatever Kindl stands on. */
+export function GroundShadow({ color, rx, ry }: { color: string; rx: number; ry: number }) {
+  return <Ellipse cx={150} cy={342} rx={rx} ry={ry} fill={color} />;
+}
+
+/** The sheet's robe trim: the athlete drops the centre stripe for a sports bib. */
+export type RobeTrim = 'stripe' | 'bib';
+
+/** Shoes, A-line robe and its gold trim. */
+export function Robe({ trim }: { trim: RobeTrim }) {
+  return (
+    <>
+      <Ellipse cx={124} cy={330} rx={24} ry={11} fill={C.red} />
+      <Ellipse cx={176} cy={330} rx={24} ry={11} fill={C.red} />
+      <Path d="M112 180 Q150 168 188 180 L220 310 Q150 326 80 310 Z" fill={C.navy} />
+      {trim === 'stripe' ? <Path d="M150 182 V316" stroke={C.gold} strokeWidth={8} /> : null}
+      <Path d="M80 310 Q150 326 220 310" fill="none" stroke={C.gold} strokeWidth={10} strokeLinecap="round" />
+      {trim === 'bib' ? (
+        <>
+          <Rect x={118} y={194} width={64} height={62} rx={14} fill={C.bib} />
+          <Rect x={118} y={218} width={64} height={12} fill={C.band} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Sleeve({ d }: { d: string }) {
+  return <Path d={d} fill="none" stroke={C.navy} strokeWidth={28} strokeLinecap="round" />;
+}
+
+/** A cuff (gold, or white for the athlete) with the hand peeking out of it. */
+function Hand({ cuffX, cuffY, handX, handY, handR, cuffColor = C.gold }: {
+  cuffX: number;
+  cuffY: number;
+  handX: number;
+  handY: number;
+  handR: number;
+  cuffColor?: string;
+}) {
+  return (
+    <>
+      <Circle cx={cuffX} cy={cuffY} r={15} fill={cuffColor} />
+      <Circle cx={handX} cy={handY} r={handR} fill={C.skin} />
+    </>
+  );
+}
+
+/** Left arm tucked, the red book of the Münchner Kindl under it (the sheet's poses). */
+export function LeftArmWithBook() {
+  return (
+    <>
+      <Sleeve d="M114 202 Q84 220 86 250" />
+      <Rect x={58} y={244} width={42} height={52} rx={7} fill={C.red} transform="rotate(-10 79 270)" />
+      <Rect x={66} y={252} width={26} height={5} rx={2.5} fill={C.gold} transform="rotate(-10 79 270)" />
+      <Hand cuffX={88} cuffY={254} handX={88} handY={258} handR={12} />
+    </>
+  );
+}
+
+/** Left arm down, the paddle hanging from it (onboarding wave). */
+export function LeftArmWithPaddle() {
+  return (
+    <>
+      <Sleeve d="M114 202 Q84 220 84 250" />
+      <Path d="M82 258 L70 280" stroke={C.paddleHandle} strokeWidth={12} strokeLinecap="round" />
+      <Circle cx={56} cy={304} r={30} fill={C.paddle} />
+      <Hand cuffX={84} cuffY={254} handX={84} handY={258} handR={12} />
+    </>
+  );
+}
+
+/** Left arm raised in a cheer, white athlete cuff (match). */
+export function LeftArmRaised() {
+  return (
+    <>
+      <Sleeve d="M114 202 Q78 196 66 166" />
+      <Hand cuffX={65} cuffY={164} handX={63} handY={158} handR={13} cuffColor={C.bib} />
+    </>
+  );
+}
+
+/** Right arm up, open hand: the waving arm. Pivots around (186, 202). */
+export function RightArmWaving() {
+  return (
+    <>
+      <Sleeve d="M186 202 Q226 190 236 152" />
+      <Hand cuffX={237} cuffY={150} handX={238} handY={144} handR={13} />
+    </>
+  );
+}
+/** Where the waving arm meets the robe, in figure units. */
+export const WAVE_PIVOT = { x: 186, y: 202 } as const;
+
+/** Right arm holding the paddle up. The ball above it is drawn separately so it can bounce. */
+export function RightArmPaddle({ cuff }: { cuff: 'gold' | 'white' }) {
+  return (
+    <>
+      <Sleeve d="M186 202 Q224 196 238 172" />
+      <Path d="M242 164 L252 146" stroke={C.paddleHandle} strokeWidth={12} strokeLinecap="round" />
+      <Circle cx={264} cy={116} r={34} fill={C.paddle} />
+      <Hand cuffX={239} cuffY={172} handX={241} handY={168} handR={12} cuffColor={cuff === 'white' ? C.bib : C.gold} />
+    </>
+  );
+}
+
+/** The table-tennis ball above the paddle. */
+export function PaddleBall({ cx, cy }: { cx: number; cy: number }) {
+  return <Circle cx={cx} cy={cy} r={11} fill={C.ball} />;
+}
+
+/** Right arm holding a basketball up. */
+export function RightArmBasketball() {
+  return (
+    <>
+      <Sleeve d="M186 202 Q228 190 234 154" />
+      <Circle cx={246} cy={108} r={40} fill={C.basketball} />
+      <Path
+        d="M246 68 v80 M206 108 h80 M218 80 q18 28 0 56 M274 80 q-18 28 0 56"
+        fill="none"
+        stroke={C.basketballLines}
+        strokeWidth={3}
+      />
+      <Hand cuffX={234} cuffY={152} handX={235} handY={148} handR={12} />
+    </>
+  );
+}
