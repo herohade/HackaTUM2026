@@ -11,10 +11,11 @@ export type { CourtMapProps };
 const CENTER = { lat: 48.1374, lon: 11.5755 };
 
 /** react-native-maps has no web support; on web we show the nearest courts as a list. */
-export function CourtMap({ courts, liveCounts, onSelect, userLocation }: CourtMapProps) {
+export function CourtMap({ courts, liveCounts, access, onSelect, userLocation }: CourtMapProps) {
   const t = useTokens();
   const from = userLocation ?? CENTER;
-  const nearest = [...courts]
+  const nearest = courts
+    .filter((c) => access.get(c.id) !== 'private')
     .sort(
       (a, b) =>
         // Busy courts first (the web version of the map's heat), then nearest.
