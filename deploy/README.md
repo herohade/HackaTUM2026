@@ -31,6 +31,14 @@ server (`echo <token> | docker login ghcr.io -u <github user> --password-stdin`,
 with a token that has `read:packages`), or make the package public on GitHub
 under *Packages → hackatum2026-server → Package settings*.
 
+### Portainer
+
+*Stacks → Add stack → Web editor*: paste `docker-compose.yml` as it is. Every
+variable has a default, so no `.env` is needed; to change one, add it under
+*Environment variables* (`IMAGE_TAG`, `BIND`). For a private image, add
+`ghcr.io` under *Registries* first, with your GitHub user and a token that has
+`read:packages`.
+
 ## Reverse proxy
 
 The proxy must pass WebSocket upgrades through for `/realtime` (live updates)
