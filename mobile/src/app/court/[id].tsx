@@ -1,38 +1,60 @@
-// A court's community page (no design screen; styled after the Map sheet and Home's home-spot card), a full page.
-// People first: who's here and checking in, joining, regulars, matches planned right here. Facts and voting
-// are folded away under "Court info", with directions and the court-data credits.
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+// Home spot community (design 14, Spot.dc.html): a spot's community page. The violet header carries the spot,
+// who's playing now and this week's shared goal (community points, features/spot/goal.ts); then the open hour
+// and host, the regulars, the spot wall, matches planned right here, "Check in" / "Report a problem", and
+// court info with votes and credits. Reaching the weekly goal opens "Community goal reached" once per week;
+// hosts (the season's most active regulars) get Host tools from their tile.
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { CourtPhotos } from '@/components/court-photos';
 import { openDirections } from '@/components/directions';
-import { Leaderboard } from '@/components/leaderboard';
+import { Icon } from '@/components/icon';
 import { MatchRow } from '@/components/match-row';
 import { NewMatchForm } from '@/components/new-match-form';
-import { CourtCheckIn } from '@/components/ranks-profile/court-check-in';
-import { ACCESS_FACT, accessOf, CourtHeader } from '@/components/ranks-profile/court-header';
+import { Pill, type PillTone } from '@/components/pill';
+import { ACCESS_FACT, accessOf } from '@/components/ranks-profile/court-header';
 import { CustomHours } from '@/components/ranks-profile/custom-hours';
-import { Screen } from '@/components/screen';
+import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { goBack, ScreenHeader } from '@/components/screen-header';
+import { RegularsStrip } from '@/components/spot/regulars-strip';
+import { SpotActions } from '@/components/spot/spot-actions';
+import { badgeName } from '@/components/spot/spot-badge';
+import { SpotHeader } from '@/components/spot/spot-header';
+import { SpotTiles } from '@/components/spot/spot-tiles';
+import { SpotWall } from '@/components/spot/spot-wall';
 import { Empty, Section } from '@/components/ui';
 import { VoteCard } from '@/components/vote-card';
 import { TextLink } from '@/components/welcome-offline/text-link';
-import type { Standing } from '@/features/community/leaderboard';
-import { ACCESS_OPTIONS, hoursLabel, type Tally } from '@/features/community/facts';
-import { useCourtCommunity, useCourtFacts, useLeaderboard, vote } from '@/features/community/store';
+import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Tally } from '@/features/community/facts';
+import {
+  joinCommunity,
+  leaveCommunity,
+  useCourtCommunity,
+  useCourtFacts,
+  useLeaderboard,
+  useNow,
+  useOpenHour,
+  vote,
+} from '@/features/community/store';
 import type { Match } from '@/features/community/types';
+import { spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
+import { districtOfCourt } from '@/features/districts/districts';
 import { useFlag } from '@/features/flags/flags';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { ME_ID } from '@/features/profile/store';
+import { useHomeSpotId } from '@/features/profile/use-home-spot';
+import { spotGoal } from '@/features/spot/goal';
+import { usePointsRecords } from '@/features/spot/records';
+import { earnBadge, takeCelebration, useSpotWall } from '@/features/spot/store';
+import { useSpotPeople } from '@/features/spot/use-spot-people';
+import { colors, space, type } from '@/theme/tokens';
 
-/** Regulars shown before "Show all", and how many "Show all" opens. */
-const TOP_REGULARS = 3;
-const ALL_REGULARS = 50;
 /** Upcoming matches shown before "Show all", and past ones under "Recent". */
 const FIRST_MATCHES = 2;
 const RECENT_MATCHES = 3;
@@ -44,63 +66,121 @@ export default function CourtScreen() {
   if (!court) {
     return (
       <Screen contentStyle={{ gap: space.xl }}>
+        <Stack.Screen options={{ headerShown: false }} />
         <ScreenHeader backLabel="Back" />
         <Text style={[type.body, { color: colors.muted }]}>This court isn&apos;t in the map data any more.</Text>
         <Button label="Back to map" onPress={goBack} />
       </Screen>
     );
   }
-  return <CourtDetail court={court} />;
+  return <SpotPage court={court} />;
 }
 
-function CourtDetail({ court }: { court: Court }) {
-  const { matches, recent, isMember } = useCourtCommunity(court.id);
+function SpotPage({ court }: { court: Court }) {
+  const { hereNow, matches, recent, isMember } = useCourtCommunity(court.id);
   const standings = useLeaderboard(court.id);
+  const records = usePointsRecords();
+  const openHour = useOpenHour(court.id);
+  const homeId = useHomeSpotId();
   const photosOn = useFlag('courtPhotos');
+  const now = useNow();
+  const wall = useSpotWall(court.id);
+
+  const title = spotName(court);
+  const district = districtOfCourt(court);
+  const eyebrow = homeId === court.id ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  const goal = useMemo(() => spotGoal(records, court.id, now), [records, court.id, now]);
+  const { rows, regulars, hosts, iAmHost } = useSpotPeople(court.id);
+  const isRegular = isMember || rows.some((r) => r.userId === ME_ID);
+
+  // The weekly goal reached: the badge for every regular, and the celebration once per week.
+  useEffect(() => {
+    if (!goal.reached || !isRegular) return;
+    earnBadge(court.id, goal.week);
+    if (takeCelebration(court.id, goal.week)) router.push({ pathname: '/goal/[id]', params: { id: court.id } });
+  }, [goal.reached, goal.week, isRegular, court.id]);
 
   return (
-    <Screen scroll contentStyle={{ gap: space.xl }}>
-      <ScreenHeader backLabel="Back" />
-      {/* Photos behind the courtPhotos feature flag (Developer settings); a sport-coloured band when off. */}
-      {photosOn ? <CourtPhotos court={court} isMember={isMember} /> : <SportBand court={court} />}
-      <CourtHeader court={court} />
-      <CourtCheckIn court={court} />
-      <Regulars standings={standings} />
-      <Matches court={court} matches={matches} recent={recent} />
-      <CourtInfo court={court} />
-    </Screen>
-  );
-}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} liveCount={hereNow.length} goal={goal} />
 
-function SportBand({ court }: { court: Court }) {
-  const sport = SPORTS[court.sport];
-  return (
-    <View
-      aria-hidden
-      style={{
-        height: 96,
-        borderRadius: radius.xxl,
-        borderCurve: 'continuous',
-        backgroundColor: sport.color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ fontSize: 44 }}>{sport.emoji}</Text>
+        <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space.gutter, paddingTop: space.lg, gap: space.xl }}>
+          {/* Photos behind the courtPhotos feature flag (Developer settings). */}
+          {photosOn ? <CourtPhotos court={court} isMember={isMember} /> : null}
+
+          <FactsAndJoin court={court} isMember={isMember} />
+          <View style={{ gap: space.sm }}>
+            <SpotTiles courtId={court.id} openHour={openHour} host={hosts[0]} iAmHost={iAmHost} />
+            {__DEV__ && !iAmHost ? (
+              // Testing only (dev builds / Expo Go): hosts are this season's top regulars, rarely you in a demo.
+              <TextLink
+                tone="light"
+                label="Open host tools (testing)"
+                onPress={() => router.push({ pathname: '/host-tools/[id]', params: { id: court.id } })}
+              />
+            ) : null}
+          </View>
+
+          <RegularsStrip regulars={regulars} standings={standings} />
+          <SpotWall pinned={wall.pinned} posts={wall.posts} now={now} />
+          <Matches court={court} matches={matches} recent={recent} />
+          <SpotActions court={court} />
+          <CourtInfo court={court} />
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-function Regulars({ standings }: { standings: Standing[] }) {
-  const [showAll, setShowAll] = useState(false);
-  const toggle =
-    standings.length > TOP_REGULARS ? (
-      <TextLink tone="light" label={showAll ? `Top ${TOP_REGULARS}` : 'Show all'} onPress={() => setShowAll((v) => !v)} />
-    ) : null;
+const FACT_TONE: Record<'good' | 'bad' | 'neutral', PillTone> = { good: 'primarySoft', bad: 'coralSoft', neutral: 'primarySoft' };
+
+/** What's known about access and hours, as small pills; then members and "Join". */
+function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) {
+  const { memberCount } = useCourtCommunity(court.id);
+  const facts = useCourtFacts(court);
+  const now = useNow();
+  const access = accessOf(facts.access.answer);
+  const open = facts.hours.answer ? isOpenAt(facts.hours.answer, new Date(now)) : null;
+  const pills: { text: string; tone: 'good' | 'bad' | 'neutral' }[] = [];
+  if (access) pills.push(ACCESS_FACT[access]);
+  if (open !== null) pills.push(open ? { text: 'Open now', tone: 'good' } : { text: 'Closed now', tone: 'bad' });
+  if (court.school) pills.push({ text: 'School grounds', tone: 'neutral' });
+
   return (
-    <Section title="Regulars this month" action={toggle}>
-      <Leaderboard standings={standings} limit={showAll ? ALL_REGULARS : TOP_REGULARS} />
-    </Section>
+    <View style={{ gap: space.md }}>
+      {pills.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {pills.map((p) => (
+            <Pill
+              key={p.text}
+              label={p.text}
+              tone={FACT_TONE[p.tone]}
+              leading={p.tone === 'good' ? <Icon name="check" size={14} color={colors.primaryText} /> : undefined}
+            />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text style={[type.label, { color: colors.text }]}>
+            {memberCount === 0 ? 'No members yet' : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`}
+          </Text>
+          <Text style={[type.caption, { color: colors.muted }]}>
+            {isMember ? "You'll hear when someone starts playing." : 'Join to hear when someone starts playing.'}
+          </Text>
+        </View>
+        <Button
+          label={isMember ? 'Joined' : 'Join'}
+          variant={isMember ? 'outline' : 'primary'}
+          size="sm"
+          accessibilityHint={isMember ? 'Leave this spot' : 'Hear when someone starts playing here'}
+          onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -109,9 +189,7 @@ function Matches({ court, matches, recent }: { court: Court; matches: Match[]; r
   const [planning, setPlanning] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? matches : matches.slice(0, FIRST_MATCHES);
-  const newMatch = planning ? null : (
-    <Button label="New match" variant="outline" size="sm" icon="plus" onPress={() => setPlanning(true)} />
-  );
+  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={() => setPlanning(true)} />;
 
   return (
     <Section title="Matches" action={newMatch}>
