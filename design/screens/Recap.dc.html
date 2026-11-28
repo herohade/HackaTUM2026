@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weekly recap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#E3DBFF}a:hover{color:#FFFFFF}
+@keyframes cpIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes cpSpin{to{transform:rotate(360deg)}}
+.cp-in{animation:cpIn .5s ease-out both}
+.cp-in2{animation:cpIn .5s ease-out .12s both}
+.cp-in3{animation:cpIn .5s ease-out .24s both}
+.cp-spin{animation:cpSpin 16s linear infinite}
+@media (prefers-reduced-motion: reduce){.cp-in,.cp-in2,.cp-in3,.cp-spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #35238F; font-family: Nunito, system-ui, sans-serif; color: #FFFFFF; padding: 26px 22px 22px; display: flex; flex-direction: column; gap: 16px">
+
+<div aria-hidden="true" style="position: absolute; right: -70px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: #432FA8"></div>
+<svg class="cp-spin" aria-hidden="true" style="position: absolute; right: 34px; top: 92px" width="34" height="34" viewBox="0 0 24 24" fill="#FFA63D"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z"></path></svg>
+
+<div style="position: relative; display: flex; align-items: center; justify-content: space-between">
+<a href="Home.dc.html" aria-label="Close" style="width: 46px; height: 46px; border-radius: 16px; background: #432FA8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</a>
+<span style="height: 36px; padding: 0 14px; border-radius: 18px; background: #432FA8; font-weight: 800; font-size: 13px; display: flex; align-items: center">Week 3 · Season 1</span>
+</div>
+
+<div class="cp-in" style="position: relative; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #FFC98A">The Monday recap</span>
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 34px; line-height: 1.08">Sendling grabs second place. Schwabing, schau her!</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: 600; color: #E3DBFF">Servus Sendling! Your regulars turned up 212 times this week and met 31 new buddies. Westpark kept its tables, and Harras woke up with its busiest Thursday yet.</p>
+</div>
+
+<div class="cp-in2" style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div style="border-radius: 18px; background: #432FA8; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px">212</span><span style="font-size: 12px; font-weight: 800; color: #E3DBFF">Visits</span></div>
+<div style="border-radius: 18px; background: #432FA8; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px">31</span><span style="font-size: 12px; font-weight: 800; color: #E3DBFF">New buddies</span></div>
+<div style="border-radius: 18px; background: #432FA8; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px">5</span><span style="font-size: 12px; font-weight: 800; color: #E3DBFF">Spots held</span></div>
+</div>
+
+<div class="cp-in3" style="position: relative; display: flex; flex-direction: column; gap: 10px">
+<a href="Spot.dc.html" style="display: flex; align-items: center; gap: 12px; border-radius: 20px; background: #FFA63D; color: #251C4D; padding: 12px 14px; text-decoration: none; box-shadow: 0 5px 0 #D97B1E">
+<span aria-hidden="true" style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px">W</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase">Spot of the week</span><span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 19px">Westpark tables</span></span>
+</a>
+<div style="border-radius: 20px; background: #FFFFFF; color: #251C4D; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #645C8A">Good news of the week</span>
+<span style="font-weight: 700; font-size: 15px">Seven people played their very first game at Harras, and all seven came back.</span>
+</div>
+<div style="border-radius: 20px; background: #3ED6C4; color: #082F2A; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase">Your part</span>
+<span style="font-weight: 700; font-size: 15px">You added 84 community points and welcomed 2 newcomers.</span>
+</div>
+</div>
+
+<div style="position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<button type="button" style="height: 56px; border: 0; border-radius: 20px; background: #FFFFFF; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 18px; box-shadow: 0 5px 0 #BFB2F5; cursor: pointer">Share with your spot</button>
+<p style="margin: 0; text-align: center; font-size: 12px; font-weight: 700; color: #E3DBFF">Written by an AI reporter from this week's check-ins.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

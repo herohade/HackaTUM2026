@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host tools</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; padding: 26px 20px 18px; display: flex; flex-direction: column; gap: 11px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Spot.dc.html" aria-label="Back to your spot" style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<div style="display: flex; flex-direction: column">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 26px">Host tools</h1>
+<span style="font-size: 14px; font-weight: 700; color: #645C8A">Westpark tables</span>
+</div>
+</div>
+
+<div style="border-radius: 20px; background: #6C4CF1; color: #FFFFFF; padding: 14px 16px; box-shadow: 0 5px 0 #4E33C4; display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 19px">You're a host this season</span>
+<span style="font-size: 14px; font-weight: 700; color: #E3DBFF">Hosts get jobs, not perks. Everyone can still do everything else in the app.</span>
+</div>
+
+<div style="border-radius: 20px; background: #FFFFFF; padding: 14px 16px; box-shadow: 0 4px 0 #E1DAF8; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 15px">Open hour</span><span style="font-size: 13px; font-weight: 700; color: #645C8A">Thursday 18:00 · 6 regulars coming</span></div>
+<button type="button" style="height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #EFEAFF; color: #4A2FC7; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">Change</button>
+</div>
+
+<div style="border-radius: 20px; background: #FFFFFF; padding: 14px 16px; box-shadow: 0 4px 0 #E1DAF8; display: flex; flex-direction: column; gap: 10px">
+<label for="hostNote" style="font-weight: 800; font-size: 15px">Pin a note on the spot wall</label>
+<textarea id="hostNote" rows="1" placeholder="Bringing spare paddles on Thursday…" style="box-sizing: border-box; width: 100%; border: 2px solid #BDB3E6; border-radius: 14px; padding: 10px 12px; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 600; color: #251C4D; resize: none; background: #FFFFFF"></textarea>
+<button type="button" style="align-self: flex-end; height: 44px; padding: 0 20px; border: 0; border-radius: 14px; background: #6C4CF1; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">Pin it</button>
+</div>
+
+<div style="border-radius: 20px; background: #FFFFFF; padding: 14px 16px; box-shadow: 0 4px 0 #E1DAF8; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 800; font-size: 15px">New here this week</span>
+<sc-for list="{{ newcomers }}" as="n" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: {{n.color}}; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 16px">{{n.initial}}</span>
+<span style="flex-grow: 1; display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 14px">{{n.name}}</span><span style="font-size: 12px; font-weight: 700; color: #645C8A">{{n.meta}}</span></span>
+<button type="button" aria-pressed="{{ n.pressed }}" onClick="{{ n.greet }}" style="height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: {{n.bg}}; color: {{n.fg}}; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">{{n.label}}</button>
+</div>
+</sc-for>
+</div>
+
+<div style="border-radius: 20px; background: #FFF0DC; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #7A3E06">Repair report to check</span>
+<span style="font-weight: 800; font-size: 15px">The net on table 1 is torn</span>
+<span style="font-size: 13px; font-weight: 700; color: #7A3E06">From Jonas, yesterday. Confirmed reports go to the city.</span>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 14px; background: #251C4D; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">Yes, it's broken</button>
+<button type="button" style="flex: 1 1 0; height: 44px; border: 2px solid #9A4F0A; border-radius: 14px; background: transparent; color: #7A3E06; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">Looks fine</button>
+</div>
+</div>
+
+<p style="margin: auto 0 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">The 3 most active regulars host each season. <a href="RanksScope.dc.html" style="font-weight: 800">See the ranks</a></p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { greeted: {} };
+}
+renderVals() {
+const people = [['Aylin', 'First visit on Tuesday', '#FF9CAA'], ['Ben', 'First visit on Saturday', '#BFE0FA']];
+return {
+newcomers: people.map((p) => {
+const done = !!this.state.greeted[p[0]];
+return {
+name: p[0], meta: p[1], color: p[2], initial: p[0].charAt(0),
+pressed: done ? 'true' : 'false',
+label: done ? 'Servus sent' : 'Say Servus',
+bg: done ? '#E6FAF7' : '#FFA63D',
+fg: done ? '#0A6E63' : '#251C4D',
+greet: () => this.setState({ greeted: Object.assign({}, this.state.greeted, { [p[0]]: true }) })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coins and community points</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+@keyframes cpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.cp-float{animation:cpFloat 3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.cp-float{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; padding: 26px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Home.dc.html" aria-label="Back to home" style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 26px">Your score</h1>
+</div>
+
+<div style="display: flex; gap: 10px">
+<div style="flex: 1 1 0; border-radius: 24px; background: #FFA63D; padding: 14px; box-shadow: 0 5px 0 #D97B1E; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase">Coins</span>
+<span class="cp-float" aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #FFD08A; box-shadow: inset -3px -4px 0 #E8872A"></span>
+</div>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 38px; line-height: 1">637</span>
+<span style="font-size: 13px; font-weight: 800">Yours. Spend them on looks.</span>
+<a href="Shop.dc.html" style="margin-top: 6px; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 14px; background: #251C4D; color: #FFFFFF; font-weight: 800; font-size: 14px; text-decoration: none">Open the shop</a>
+</div>
+<div style="flex: 1 1 0; border-radius: 24px; background: #6C4CF1; color: #FFFFFF; padding: 14px; box-shadow: 0 5px 0 #4E33C4; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #E3DBFF">Community</span>
+<svg class="cp-float" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="#3ED6C4"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z"></path></svg>
+</div>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 38px; line-height: 1">84</span>
+<span style="font-size: 13px; font-weight: 800; color: #E3DBFF">Shared. They lift your spot and district.</span>
+<a href="RanksScope.dc.html" style="margin-top: 6px; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 14px; background: #FFFFFF; color: #251C4D; font-weight: 800; font-size: 14px; text-decoration: none">See the ranks</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 18px">How you earn</h2>
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 4px 0 #E1DAF8; padding: 4px 14px; display: flex; flex-direction: column">
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #F0ECFC"><span style="font-weight: 800; font-size: 14px">Show up and check in</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #FFF0DC; color: #7A3E06; font-weight: 800; font-size: 13px; display: flex; align-items: center">10 coins</span></div>
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #F0ECFC"><span style="font-weight: 800; font-size: 14px">Play any game, friends included</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #FFF0DC; color: #7A3E06; font-weight: 800; font-size: 13px; display: flex; align-items: center">10 coins</span></div>
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #F0ECFC"><span style="font-weight: 800; font-size: 14px">First game with a new buddy</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #EFEAFF; color: #4A2FC7; font-weight: 800; font-size: 13px; display: flex; align-items: center">15 points</span></div>
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #F0ECFC"><span style="font-weight: 800; font-size: 14px">Welcome a first-time visitor</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #EFEAFF; color: #4A2FC7; font-weight: 800; font-size: 13px; display: flex; align-items: center">20 points</span></div>
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #F0ECFC"><span style="font-weight: 800; font-size: 14px">Visit a spot that's new to you</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #EFEAFF; color: #4A2FC7; font-weight: 800; font-size: 13px; display: flex; align-items: center">10 points</span></div>
+<div style="min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-weight: 800; font-size: 14px">Same buddy again this week</span><span style="height: 28px; padding: 0 10px; border-radius: 10px; background: #EFEAFF; color: #4A2FC7; font-weight: 800; font-size: 13px; display: flex; align-items: center">10, then 5, then 0</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 18px">Lately</h2>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 16px; background: #FFFFFF; padding: 10px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 14px">New buddy: Jonas</span><span style="font-size: 12px; font-weight: 700; color: #645C8A">Today · Westpark tables</span></span>
+<span style="font-weight: 800; font-size: 13px; color: #4A2FC7">+15 points · +20 coins</span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 16px; background: #FFFFFF; padding: 10px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 14px">Bought the teal sweatband</span><span style="font-size: 12px; font-weight: 700; color: #645C8A">Yesterday · shop</span></span>
+<span style="font-weight: 800; font-size: 13px; color: #4F4775">80 coins spent</span>
+</div>
+</div>
+
+<p style="margin: auto 0 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">Community points can't be bought or spent. Up to 60 a day.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

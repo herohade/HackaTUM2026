@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scores do not match</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+@keyframes cpTilt{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes cpTilt2{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-5deg)}}
+.cp-tilt{animation:cpTilt 2.4s ease-in-out infinite}
+.cp-tilt2{animation:cpTilt2 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.cp-tilt,.cp-tilt2{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; padding: 26px 20px 22px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Result.dc.html" aria-label="Back to result" style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="font-size: 14px; font-weight: 800; color: #645C8A">Westpark tables · best of 3</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 30px; line-height: 1.1">Hmm, your scores don't match</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: #4F4775">It happens. Sort it out together at the table.</p>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<div class="cp-tilt" style="flex: 1 1 0; border-radius: 24px; background: #FFFFFF; padding: 16px 10px; box-shadow: 0 5px 0 #E1DAF8; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div aria-hidden="true" style="width: 46px; height: 46px; border-radius: 50%; background: #8F7BFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 20px">M</div>
+<span style="font-size: 13px; font-weight: 800; color: #645C8A">You entered</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 40px; line-height: 1">2 : 1</span>
+<span style="font-size: 13px; font-weight: 800">You won</span>
+</div>
+<div aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: #FFA63D; box-shadow: 0 4px 0 #D97B1E; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 22px">≠</div>
+<div class="cp-tilt2" style="flex: 1 1 0; border-radius: 24px; background: #FFFFFF; padding: 16px 10px; box-shadow: 0 5px 0 #E1DAF8; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div aria-hidden="true" style="width: 46px; height: 46px; border-radius: 50%; background: #3ED6C4; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 20px">L</div>
+<span style="font-size: 13px; font-weight: 800; color: #645C8A">Lena entered</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 40px; line-height: 1">1 : 2</span>
+<span style="font-size: 13px; font-weight: 800">Lena won</span>
+</div>
+</div>
+
+<div style="border-radius: 18px; background: #E6FAF7; color: #0A6E63; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 800; font-size: 15px">Nobody loses anything</span>
+<span style="font-weight: 700; font-size: 14px">You both keep your coins for showing up and for playing. Only the win bonus and the rank wait.</span>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<a href="Match.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 66px; border-radius: 22px; background: #6C4CF1; color: #FFFFFF; text-decoration: none; box-shadow: 0 6px 0 #4E33C4">
+<span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px">Play a decider</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">One more set settles it</span>
+</a>
+<a href="Result.dc.html" style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 20px; background: #FFFFFF; color: #251C4D; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #E1DAF8">I made a mistake, fix my score</a>
+<button type="button" style="height: 54px; border: 2px solid #BDB3E6; border-radius: 20px; background: transparent; color: #251C4D; font-family: Nunito, sans-serif; font-weight: 800; font-size: 16px; cursor: pointer">Count it as a friendly game</button>
+<p style="margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">If nobody answers within 24 hours, it counts as played with no result.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

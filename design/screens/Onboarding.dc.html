@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick your home spot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; padding: 26px 20px 22px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Back" style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<div role="img" aria-label="Step 2 of 3" style="flex-grow: 1; display: flex; gap: 6px">
+<span style="flex: 1 1 0; height: 8px; border-radius: 4px; background: #6C4CF1"></span>
+<span style="flex: 1 1 0; height: 8px; border-radius: 4px; background: #6C4CF1"></span>
+<span style="flex: 1 1 0; height: 8px; border-radius: 4px; background: #E4DEFA"></span>
+</div>
+<a href="Home.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 6px; font-weight: 800; font-size: 14px">Skip</a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 30px; line-height: 1.1">Pick your home spot</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: #4F4775">The table or court you'll visit most. Your visits score for it, and you can change it any time.</p>
+</div>
+
+<div role="radiogroup" aria-label="Home spot" style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ spots }}" as="spot" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ spot.checked }}" onClick="{{ spot.pick }}" style="display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 0 14px; border: 3px solid {{spot.border}}; border-radius: 20px; background: #FFFFFF; font-family: Nunito, sans-serif; color: #251C4D; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px; background: {{spot.tile}}; display: flex; align-items: center; justify-content: center">
+<span style="width: 22px; height: 22px; border-radius: 50%; background: {{spot.dot}}"></span>
+</span>
+<span style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 16px">{{spot.name}}</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">{{spot.meta}}</span>
+</span>
+<span aria-hidden="true" style="flex-shrink: 0; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 3px solid {{spot.border}}; background: {{spot.fill}}"></span>
+</button>
+</sc-for>
+</div>
+
+<div style="border-radius: 18px; background: #EFEAFF; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between">
+<span style="font-weight: 700; font-size: 14px; color: #4F4775">Your district team</span>
+<span aria-live="polite" style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #4A2FC7">{{district}}</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #645C8A">What do you play?</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ sports }}" as="sport" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{ sport.pressed }}" onClick="{{ sport.toggle }}" style="height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: {{sport.bg}}; color: {{sport.fg}}; font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 {{sport.shadow}}; cursor: pointer">{{sport.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 22px; background: #6C4CF1; color: #FFFFFF; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 #4E33C4">Continue</a>
+<p style="margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">Under 16? Ask a parent first. We never show your exact location.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { spot: 0, sports: { tt: true, ball: false, all: false } };
+}
+renderVals() {
+const spots = [
+['Westpark tables', '350 m · 2 tables · 4 here now', 'Sendling', '#FFE3E7', '#FF5D73'],
+['Harras table', '600 m · 1 table · quiet today', 'Sendling', '#FFE3E7', '#FF5D73'],
+['Flaucher hoop', '900 m · 1 hoop · 2 here now', 'Au-Haidhausen', '#FFEBD2', '#FF8A3D']
+];
+const sports = [['tt', 'Table tennis'], ['ball', 'Streetball'], ['all', 'Anything']];
+return {
+district: spots[this.state.spot][2],
+spots: spots.map((s, i) => {
+const on = this.state.spot === i;
+return {
+name: s[0], meta: s[1], tile: s[3], dot: s[4],
+checked: on ? 'true' : 'false',
+border: on ? '#6C4CF1' : '#E4DEFA',
+fill: on ? '#6C4CF1' : '#FFFFFF',
+pick: () => this.setState({ spot: i })
+};
+}),
+sports: sports.map((s) => {
+const on = this.state.sports[s[0]];
+return {
+label: s[1],
+pressed: on ? 'true' : 'false',
+bg: on ? '#6C4CF1' : '#FFFFFF',
+fg: on ? '#FFFFFF' : '#251C4D',
+shadow: on ? '#4E33C4' : '#E1DAF8',
+toggle: () => this.setState({ sports: Object.assign({}, this.state.sports, { [s[0]]: !on }) })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>

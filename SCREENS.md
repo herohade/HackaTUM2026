@@ -2,6 +2,8 @@
 
 The 12 first screens are done on `feat/come-play`. These are the rest of the design canvas
 (https://claude.ai/artifact/Echo9HdjuAaGTKELc8z2Zv), split so that nobody edits the same file.
+A copy of every mockup is in `design/screens/*.dc.html`, described screen by screen in `design/INVENTORY.md`
+(so coding agents can read the design without access to the canvas).
 
 ## How we work
 
@@ -19,7 +21,7 @@ The 12 first screens are done on `feat/come-play`. These are the rest of the des
 | C Coins, shop and ranks | 16 Coins and community points (`Wallet`), 17 Shop (`Shop`), 18 Ranks local and beyond (`RanksScope`), 15 Result with a regular buddy (`ResultRepeat`) | Selim | `app/wallet.tsx`, `app/shop.tsx`, `app/(tabs)/ranks.tsx`, `app/result/`, `components/wallet/`, `components/shop/`, `components/ranks-profile/rank-*`, `components/ranks-profile/podium.tsx`, `features/coins/`, `features/points/` |
 | B Me tab and profile | 7 Me (`Profile`), 27 Change my info (`EditProfile`), 2/3/6 the new 4th tab "Me", 26 Buddy found with Kindl (`MatchKindl`) | Teammate 1 | `app/(tabs)/_layout.tsx`, `app/(tabs)/me.tsx`, `app/profile/`, `app/edit-profile.tsx`, `app/request/`, `components/tab-bar.tsx`, `components/me/`, the other `components/ranks-profile/*` files, `components/match-result-dispute/request-panels.tsx`, `features/profile/` |
 | D Home spot community | 14 Home spot community (`Spot`), 19 Weekly recap (`Recap`), 20 Host tools (`HostTools`), 21 Community goal reached (`GoalReached`) | Teammate 2 | `app/court/`, `app/recap.tsx`, `app/host-tools/`, `app/goal/`, `components/spot/`, `components/court-photos.tsx`, `components/leaderboard.tsx`, `components/new-match-form.tsx`, `components/match-row.tsx`, `features/spot/` |
-| M Map pins (optional) | Map pins and clusters in the design's white style | Teammate 3 | `components/court-map.tsx`, `components/map-images.ts`, `components/map-dots.ts`, `scripts/make-map-dots.mjs`, `assets/map/` |
+| M Map pins | Map pins, clusters and live pins in the design's white style (Map.dc.html) | Teammate 3 | `components/court-map.tsx`, `components/map-images.ts`, `components/map-dots.ts`, `scripts/make-map-dots.mjs`, `assets/map/` |
 
 All paths are under `mobile/src/` except `scripts/` and `assets/` (under `mobile/`).
 

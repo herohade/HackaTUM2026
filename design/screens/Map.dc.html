@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map of spots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+@keyframes cpYou{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1);opacity:0}}
+@keyframes cpPin{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes cpSheet{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.cp-you{animation:cpYou 1.8s ease-out infinite}
+.cp-pin{animation:cpPin 1.4s ease-in-out infinite}
+.cp-sheet{animation:cpSheet .5s ease-out both}
+@media (prefers-reduced-motion: reduce){.cp-you,.cp-pin,.cp-sheet{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #ECE7FB; font-family: Nunito, system-ui, sans-serif; color: #251C4D">
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px">
+<div style="position: absolute; left: -40px; top: 150px; width: 210px; height: 170px; border-radius: 60px; background: #CDEFE3"></div>
+<div style="position: absolute; left: 210px; top: 360px; width: 150px; height: 120px; border-radius: 48px; background: #CDEFE3"></div>
+<div style="position: absolute; left: 60px; top: 520px; width: 120px; height: 90px; border-radius: 40px; background: #CDEFE3"></div>
+<div style="position: absolute; left: 250px; top: -80px; width: 46px; height: 1000px; background: #BFE0FA; transform: rotate(14deg)"></div>
+<div style="position: absolute; left: -20px; top: 340px; width: 440px; height: 14px; background: #FFFFFF; transform: rotate(-6deg)"></div>
+<div style="position: absolute; left: 150px; top: -20px; width: 14px; height: 900px; background: #FFFFFF; transform: rotate(4deg)"></div>
+<div style="position: absolute; left: -20px; top: 196px; width: 440px; height: 9px; background: #FFFFFF; transform: rotate(9deg)"></div>
+<div style="position: absolute; left: -20px; top: 500px; width: 440px; height: 9px; background: #FFFFFF; transform: rotate(3deg)"></div>
+<div style="position: absolute; left: 70px; top: -20px; width: 9px; height: 900px; background: #FFFFFF; transform: rotate(-8deg)"></div>
+<span style="position: absolute; left: 22px; top: 232px; font-size: 12px; font-weight: 800; color: #0A6E63">Westpark</span>
+<span style="position: absolute; left: 236px; top: 446px; font-size: 12px; font-weight: 800; color: #0A6E63">Flaucher</span>
+<span style="position: absolute; left: 300px; top: 250px; font-size: 12px; font-weight: 800; color: #1E5C92; transform: rotate(-76deg)">Isar</span>
+</div>
+
+<div style="position: absolute; left: 20px; right: 20px; top: 26px; display: flex; flex-direction: column; gap: 10px">
+<label style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 4px 0 #D8D0F5">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#645C8A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.500"></circle><path d="M16 16l4.500 4.500"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search spots</span>
+<input type="search" placeholder="Search a park or street" style="flex-grow: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700; color: #251C4D">
+</label>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #6C4CF1; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px">Live now</button>
+<button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #FFFFFF; color: #251C4D; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #D8D0F5">Table tennis</button>
+<button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #FFFFFF; color: #251C4D; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #D8D0F5">Streetball</button>
+</div>
+</div>
+
+<div class="cp-pin" style="position: absolute; left: 82px; top: 248px; display: flex; flex-direction: column; align-items: center">
+<div role="img" aria-label="Westpark tables, 4 playing, held by Sendling" style="width: 56px; height: 56px; border-radius: 50%; background: #6C4CF1; border: 4px solid #FFFFFF; box-shadow: 0 5px 0 #4E33C4; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 22px">4</div>
+<div aria-hidden="true" style="width: 14px; height: 14px; background: #6C4CF1; transform: rotate(45deg); margin-top: -9px"></div>
+</div>
+
+<div style="position: absolute; left: 246px; top: 384px; display: flex; flex-direction: column; align-items: center">
+<div role="img" aria-label="Flaucher hoop, 2 playing, held by Au-Haidhausen" style="width: 46px; height: 46px; border-radius: 50%; background: #FFA63D; border: 4px solid #FFFFFF; box-shadow: 0 4px 0 #D97B1E; display: flex; align-items: center; justify-content: center; color: #251C4D; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 19px">2</div>
+<div aria-hidden="true" style="width: 12px; height: 12px; background: #FFA63D; transform: rotate(45deg); margin-top: -8px"></div>
+</div>
+
+<div style="position: absolute; left: 30px; top: 430px; display: flex; flex-direction: column; align-items: center">
+<div role="img" aria-label="Harras table, nobody playing" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; border: 4px solid #BDB3E6; display: flex; align-items: center; justify-content: center; color: #645C8A; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 17px">0</div>
+</div>
+
+<div style="position: absolute; left: 304px; top: 168px; display: flex; flex-direction: column; align-items: center">
+<div role="img" aria-label="Theresienwiese tables, 1 playing, held by Schwabing-West" style="width: 44px; height: 44px; border-radius: 50%; background: #17B5A2; border: 4px solid #FFFFFF; box-shadow: 0 4px 0 #0A6E63; display: flex; align-items: center; justify-content: center; color: #082F2A; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px">1</div>
+<div aria-hidden="true" style="width: 12px; height: 12px; background: #17B5A2; transform: rotate(45deg); margin-top: -8px"></div>
+</div>
+
+<div role="img" aria-label="Your location" style="position: absolute; left: 168px; top: 372px; width: 64px; height: 64px">
+<div class="cp-you" style="position: absolute; left: 0; top: 0; width: 64px; height: 64px; border-radius: 50%; background: #3B82F6"></div>
+<div style="position: absolute; left: 21px; top: 21px; width: 22px; height: 22px; border-radius: 50%; background: #2563EB; border: 4px solid #FFFFFF; box-sizing: border-box"></div>
+</div>
+
+<button type="button" aria-label="Centre on my location" style="position: absolute; right: 20px; top: 470px; width: 50px; height: 50px; border: 0; border-radius: 18px; background: #FFFFFF; box-shadow: 0 4px 0 #D8D0F5; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5A3BE0" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6"></circle><path d="M12 2.500v3.500M12 18v3.500M2.500 12H6M18 12h3.500"></path></svg>
+</button>
+
+<div class="cp-sheet" style="position: absolute; left: 12px; right: 12px; bottom: 90px; border-radius: 28px; background: #FFFFFF; padding: 16px 18px 18px; box-shadow: 0 6px 0 #D8D0F5; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 22px">Westpark tables</h1>
+<span style="font-size: 14px; font-weight: 700; color: #645C8A">350 m away · 5 min walk · 2 tables</span>
+</div>
+<span style="flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 15px; background: #E6FAF7; color: #0A6E63; font-weight: 800; font-size: 13px; display: flex; align-items: center">4 here now</span>
+</div>
+<div style="display: flex; gap: 8px">
+<span style="height: 32px; padding: 0 12px; border-radius: 12px; background: #EFEAFF; color: #4A2FC7; font-weight: 800; font-size: 13px; display: flex; align-items: center">Held by Sendling</span>
+<span style="height: 32px; padding: 0 12px; border-radius: 12px; background: #FFF0DC; color: #7A3E06; font-weight: 800; font-size: 13px; display: flex; align-items: center">+10 coins for check-in</span>
+</div>
+<div style="display: flex; gap: 10px">
+<a href="Match.dc.html" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 18px; background: #6C4CF1; color: #FFFFFF; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 5px 0 #4E33C4">Check in and find a buddy</a>
+<button type="button" aria-label="Directions" style="width: 54px; height: 54px; border: 0; border-radius: 18px; background: #EFEAFF; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5A3BE0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"></path></svg>
+</button>
+</div>
+</div>
+
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 78px; background: #FFFFFF; border-radius: 26px 26px 0 0; box-shadow: 0 -4px 0 #E9E3FB; display: flex; align-items: center; justify-content: space-around; padding: 0 16px; box-sizing: border-box">
+<a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500H5.500A1.500 1.500 0 014 19z"></path><path d="M9.500 20.500v-6h5v6"></path></svg>
+Play
+</a>
+<a href="Map.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; background: #EFEAFF; color: #5A3BE0; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.500"></circle></svg>
+Map
+</a>
+<a href="Leaderboard.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"></path><path d="M7 6H4v1.500A3.500 3.500 0 007.500 11M17 6h3v1.500a3.500 3.500 0 01-3.500 3.500M12 14v4M8.500 20.500h7"></path></svg>
+Ranks
+</a>
+<a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"></path></svg>
+Me
+</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

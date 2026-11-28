@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+@keyframes cpPulse{0%{box-shadow:0 0 0 0 rgba(62,214,196,.7)}100%{box-shadow:0 0 0 10px rgba(62,214,196,0)}}
+@keyframes cpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes cpRing{from{stroke-dasharray:0 113.1}}
+.cp-live{animation:cpPulse 1.6s ease-out infinite}
+.cp-float{animation:cpFloat 4s ease-in-out infinite}
+.cp-ring{animation:cpRing 1.2s ease-out both}
+@media (prefers-reduced-motion: reduce){.cp-live,.cp-float,.cp-ring{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; display: flex; flex-direction: column">
+
+<div style="flex-grow: 1; box-sizing: border-box; padding: 26px 20px 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="Profile.dc.html" aria-label="Your profile" style="display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-size: 16px; font-weight: 700; color: #645C8A">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #8F7BFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #251C4D">M</span>
+Servus, Moss!
+</a>
+<a href="Notifications.dc.html" aria-label="Notifications, 3 unread" style="position: relative; margin-left: auto; margin-right: 10px; width: 44px; height: 44px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20.500h4"></path></svg>
+<span aria-hidden="true" style="position: absolute; right: 8px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #FF5D73; border: 2px solid #FFFFFF"></span>
+</a>
+<div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 5px 0 14px; border-radius: 18px; background: #6C4CF1; color: #FFFFFF; font-weight: 800; font-size: 15px">
+<span>602</span>
+<span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: #FFA63D; box-shadow: inset -3px -4px 0 #E8872A; display: flex; align-items: center; justify-content: center">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="#FFE2B8"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg>
+</span>
+</div>
+</div>
+
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 27px; line-height: 1.15">What would you like to play today?</h1>
+
+<div style="display: flex; gap: 12px">
+<a href="Map.dc.html" style="flex: 1 1 0; min-width: 0; text-decoration: none; color: #251C4D; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 5px 0 #E1DAF8; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: relative; height: 96px; background: #FFE3E7">
+<div class="cp-float" style="position: absolute; left: 32px; top: 12px; width: 62px; height: 66px; border-radius: 31px; background: #FF5D73; box-shadow: inset -7px -8px 0 #E0405A; transform: rotate(-14deg)"></div>
+<div style="position: absolute; left: 98px; top: 48px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: inset -3px -4px 0 #E4DEFA"></div>
+</div>
+<div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 17px">Table tennis</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">12 tables nearby</span>
+</div>
+</a>
+<a href="Map.dc.html" style="flex: 1 1 0; min-width: 0; text-decoration: none; color: #251C4D; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 5px 0 #E1DAF8; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: relative; height: 96px; background: #FFEBD2">
+<div class="cp-float" style="position: absolute; left: 50px; top: 12px; width: 70px; height: 70px; border-radius: 50%; background: #FF8A3D; box-shadow: inset -8px -10px 0 #E96F22; overflow: hidden">
+<svg width="70" height="70" viewBox="0 0 70 70" fill="none" stroke="#7A3210" stroke-width="3"><path d="M35 0v70M0 35h70M10 8c13 12 13 42 0 54M60 8c-13 12-13 42 0 54"></path></svg>
+</div>
+</div>
+<div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 17px">Streetball</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">5 hoops nearby</span>
+</div>
+</a>
+</div>
+
+<div style="border-radius: 24px; background: #6C4CF1; color: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 0 #4E33C4">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #E3DBFF">Your home spot</span>
+<span style="display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800">
+<span class="cp-live" aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #3ED6C4"></span>
+4 playing now
+</span>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 22px">Westpark tables</span>
+<span style="font-size: 14px; font-weight: 600; color: #E3DBFF">Open hour Thursday 18:00</span>
+</div>
+<a href="Match.dc.html" style="display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 20px; border-radius: 16px; background: #FFA63D; color: #251C4D; font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 4px 0 #D97B1E">Check in</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 19px">This week's quests</h2>
+
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 14px; background: #E6FAF7; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A6E63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="font-weight: 800; font-size: 15px">Visit 3 different spots</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">2 of 3 · 40 coins</span>
+</div>
+<svg role="img" aria-label="67 percent done" width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="none" stroke="#E4DEFA" stroke-width="5"></circle><circle class="cp-ring" cx="23" cy="23" r="18" fill="none" stroke="#17B5A2" stroke-width="5" stroke-linecap="round" stroke-dasharray="75.800 113.1" transform="rotate(-90 23 23)"></circle><text x="23" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="#251C4D">67%</text></svg>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 14px; background: #EFEAFF; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A3BE0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.600 2.900-5.500 6.500-5.500s6.500 1.900 6.500 5.500"></path><path d="M16 4.800a3.500 3.500 0 010 6.400M18 14.800c2.200.600 3.500 2.300 3.500 5.200"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="font-weight: 800; font-size: 15px">Play 5 new buddies</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">2 of 5 · 60 coins</span>
+</div>
+<svg role="img" aria-label="40 percent done" width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="none" stroke="#E4DEFA" stroke-width="5"></circle><circle class="cp-ring" cx="23" cy="23" r="18" fill="none" stroke="#6C4CF1" stroke-width="5" stroke-linecap="round" stroke-dasharray="45.200 113.1" transform="rotate(-90 23 23)"></circle><text x="23" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="#251C4D">40%</text></svg>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 14px; background: #FFF0DC; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9A4F0A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"></circle><path d="M12 7.500V12l3 2"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px">
+<span style="font-weight: 800; font-size: 15px">Join an open hour</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">0 of 1 · 25 coins</span>
+</div>
+<svg role="img" aria-label="0 percent done" width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="none" stroke="#E4DEFA" stroke-width="5"></circle><text x="23" y="27" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="#251C4D">0%</text></svg>
+</div>
+</div>
+
+</div>
+
+<nav aria-label="Main" style="flex-shrink: 0; height: 78px; background: #FFFFFF; border-radius: 26px 26px 0 0; box-shadow: 0 -4px 0 #E9E3FB; display: flex; align-items: center; justify-content: space-around; padding: 0 16px">
+<a href="Home.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; background: #EFEAFF; color: #5A3BE0; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500H5.500A1.500 1.500 0 014 19z"></path><path d="M9.500 20.500v-6h5v6"></path></svg>
+Play
+</a>
+<a href="Map.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.500"></circle></svg>
+Map
+</a>
+<a href="Leaderboard.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"></path><path d="M7 6H4v1.500A3.500 3.500 0 007.500 11M17 6h3v1.500a3.500 3.500 0 01-3.500 3.500M12 14v4M8.500 20.500h7"></path></svg>
+Ranks
+</a>
+<a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"></path></svg>
+Me
+</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

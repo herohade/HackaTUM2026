@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+@keyframes cpIn{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.cp-in{animation:cpIn .4s ease-out both}
+.cp-in2{animation:cpIn .4s ease-out .08s both}
+.cp-in3{animation:cpIn .4s ease-out .16s both}
+@media (prefers-reduced-motion: reduce){.cp-in,.cp-in2,.cp-in3{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; padding: 26px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Home.dc.html" aria-label="Back to home" style="width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<h1 style="margin: 0; flex-grow: 1; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 26px">Notifications</h1>
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: #4A2FC7; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">Mark all read</button>
+</div>
+
+<h2 style="margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #645C8A">Today</h2>
+
+<div class="cp-in" style="border-radius: 22px; background: #6C4CF1; color: #FFFFFF; padding: 14px 16px; box-shadow: 0 5px 0 #4E33C4; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div aria-hidden="true" style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; background: #FFC98A; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 20px; color: #251C4D">J</div>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Jonas wants a game</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">Westpark tables · table tennis · 2 min ago</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<a href="Match.dc.html" style="flex: 1 1 0; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 14px; background: #FFA63D; color: #251C4D; font-weight: 800; font-size: 15px; text-decoration: none">Accept</a>
+<button type="button" style="flex: 1 1 0; height: 44px; border: 2px solid #8F7BFF; border-radius: 14px; background: transparent; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; cursor: pointer">Not now</button>
+</div>
+</div>
+
+<div class="cp-in2" style="display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #FFFFFF; padding: 12px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: #FFF0DC; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9A4F0A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"></circle><path d="M12 7.500V12l3 2"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Open hour starts in 30 minutes</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">Westpark tables · 6 regulars are coming</span>
+</div>
+<span aria-label="Unread" role="img" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #6C4CF1"></span>
+</div>
+
+<div class="cp-in3" style="display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #FFFFFF; padding: 12px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: #E6FAF7; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A6E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Quest done: visit 3 spots</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">You earned 40 coins</span>
+</div>
+<span aria-label="Unread" role="img" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #6C4CF1"></span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #FFFFFF; padding: 12px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: #FFE3E7; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3212C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h11l-2 4 2 4H5"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Schwabing took Theresienwiese</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">Sendling held it for 9 days. Win it back?</span>
+</div>
+</div>
+
+<h2 style="margin: 4px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #645C8A">Earlier</h2>
+
+<div style="display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #FFFFFF; padding: 12px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: #3ED6C4; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 19px">L</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Lena confirmed your result</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">2 : 1 · 35 coins added · yesterday</span>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #FFFFFF; padding: 12px 14px; box-shadow: 0 3px 0 #E1DAF8">
+<span aria-hidden="true" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; background: #EFEAFF; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A3BE0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"></path></svg>
+</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Your weekly recap is ready</span>
+<span style="font-size: 13px; font-weight: 700; color: #645C8A">Sendling climbed to second place · Monday</span>
+</div>
+</div>
+
+<p style="margin: auto 0 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">Quiet from 21:00 to 8:00. <a href="Profile.dc.html" style="font-weight: 800">Change in settings</a></p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

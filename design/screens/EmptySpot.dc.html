@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nobody here yet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E3DBFF}a:hover{color:#FFFFFF}
+@keyframes cpBounce{0%,100%{transform:translateY(0)}45%{transform:translateY(-58px)}}
+@keyframes cpShadow{0%,100%{transform:scale(1);opacity:.9}45%{transform:scale(.5);opacity:.4}}
+@keyframes cpDots{0%,100%{opacity:.25}50%{opacity:1}}
+.cp-bounce{animation:cpBounce 1.5s cubic-bezier(.3,0,.5,1) infinite}
+.cp-shadow{animation:cpShadow 1.5s cubic-bezier(.3,0,.5,1) infinite}
+.cp-d1{animation:cpDots 1.2s ease-in-out infinite}
+.cp-d2{animation:cpDots 1.2s ease-in-out .2s infinite}
+.cp-d3{animation:cpDots 1.2s ease-in-out .4s infinite}
+@media (prefers-reduced-motion: reduce){.cp-bounce,.cp-shadow,.cp-d1,.cp-d2,.cp-d3{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #35238F; font-family: Nunito, system-ui, sans-serif; color: #FFFFFF; padding: 26px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="Map.dc.html" aria-label="Back to map" style="width: 46px; height: 46px; border-radius: 16px; background: #432FA8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="height: 36px; padding: 0 14px; border-radius: 18px; background: #432FA8; font-weight: 800; font-size: 14px; display: flex; align-items: center">Checked in · Westpark tables</span>
+</div>
+
+<div aria-hidden="true" style="position: relative; height: 200px; flex-shrink: 0">
+<div style="position: absolute; left: 20px; top: 122px; width: 302px; height: 50px; border-radius: 16px; background: #3ED6C4; box-shadow: 0 12px 0 #1FA897"></div>
+<div style="position: absolute; left: 20px; top: 144px; width: 302px; height: 5px; background: #FFFFFF"></div>
+<div style="position: absolute; left: 167px; top: 104px; width: 8px; height: 76px; border-radius: 4px; background: #251C4D"></div>
+<div class="cp-shadow" style="position: absolute; left: 70px; top: 126px; width: 34px; height: 10px; border-radius: 50%; background: #1FA897"></div>
+<div class="cp-bounce" style="position: absolute; left: 70px; top: 92px; width: 34px; height: 34px; border-radius: 50%; background: #FFFFFF; box-shadow: inset -5px -6px 0 #D9D2F5"></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; text-align: center">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 30px">You're the first one here!</h1>
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #E3DBFF">You still get 10 coins for showing up.</p>
+</div>
+
+<div style="border-radius: 20px; background: #432FA8; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">Looking for a buddy</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">3 regulars nearby have been told</span>
+</div>
+<span aria-hidden="true" style="display: flex; gap: 6px">
+<span class="cp-d1" style="width: 10px; height: 10px; border-radius: 50%; background: #3ED6C4"></span>
+<span class="cp-d2" style="width: 10px; height: 10px; border-radius: 50%; background: #3ED6C4"></span>
+<span class="cp-d3" style="width: 10px; height: 10px; border-radius: 50%; background: #3ED6C4"></span>
+</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #E3DBFF">While you wait</span>
+<a href="Map.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 16px; border-radius: 18px; background: #FFFFFF; color: #251C4D; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 15px">2 people at Flaucher hoop</span><span style="font-size: 13px; font-weight: 700; color: #645C8A">900 m away · streetball</span></span>
+<span style="font-weight: 800; font-size: 14px; color: #4A2FC7">Go there</span>
+</a>
+<button type="button" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 16px; border: 0; border-radius: 18px; background: #FFFFFF; color: #251C4D; font-family: Nunito, sans-serif; text-align: left; cursor: pointer">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 15px">Open hour is Thursday 18:00</span><span style="font-size: 13px; font-weight: 700; color: #645C8A">The busiest time at this spot</span></span>
+<span style="font-weight: 800; font-size: 14px; color: #4A2FC7">Remind me</span>
+</button>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<button type="button" style="height: 58px; border: 0; border-radius: 22px; background: #FFA63D; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 19px; box-shadow: 0 6px 0 #D97B1E; cursor: pointer">Keep waiting</button>
+<a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; height: 44px; font-weight: 800; font-size: 15px">Leave this spot</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

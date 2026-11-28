@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Match request</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E3DBFF}a:hover{color:#FFFFFF}
+@keyframes cpRipple{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+@keyframes cpPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes cpWobble{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.cp-ripple{animation:cpRipple 1.8s ease-out infinite}
+.cp-pop{animation:cpPop .5s ease-out both}
+.cp-wobble{animation:cpWobble 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.cp-ripple,.cp-pop,.cp-wobble{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #35238F; font-family: Nunito, system-ui, sans-serif; color: #FFFFFF; padding: 26px 24px 28px; display: flex; flex-direction: column; gap: 22px">
+
+<div aria-hidden="true" style="position: absolute; left: -90px; top: 120px; width: 280px; height: 280px; border-radius: 50%; background: #432FA8"></div>
+<div aria-hidden="true" style="position: absolute; right: -80px; top: 380px; width: 240px; height: 240px; border-radius: 50%; background: #432FA8"></div>
+
+<div style="position: relative; display: flex; align-items: center; justify-content: space-between">
+<a href="Map.dc.html" aria-label="Back to map" style="width: 46px; height: 46px; border-radius: 16px; background: #432FA8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<span style="height: 36px; padding: 0 14px; border-radius: 18px; background: #432FA8; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px">
+<span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #3ED6C4"></span>
+Westpark tables
+</span>
+</div>
+
+<div style="position: relative; display: flex; flex-direction: column; gap: 6px; text-align: center">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 34px">Buddy found!</h1>
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #E3DBFF">Lena is at table 2 and wants a game.</p>
+</div>
+
+<div style="position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 10px 0">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="position: relative; width: 112px; height: 112px">
+<div class="cp-ripple" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; background: #8F7BFF"></div>
+<div style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; box-sizing: border-box; border-radius: 50%; background: #8F7BFF; border: 5px solid #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 44px; color: #251C4D">M</div>
+</div>
+<span style="font-weight: 800; font-size: 16px">You</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">Sendling</span>
+</div>
+
+<div class="cp-wobble" aria-hidden="true" style="width: 54px; height: 54px; border-radius: 18px; background: #FFA63D; box-shadow: 0 5px 0 #D97B1E; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 20px; color: #251C4D; margin-bottom: 56px">VS</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="position: relative; width: 112px; height: 112px">
+<div class="cp-ripple" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; border-radius: 50%; background: #3ED6C4"></div>
+<div style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; box-sizing: border-box; border-radius: 50%; background: #3ED6C4; border: 5px solid #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 44px; color: #251C4D">L</div>
+</div>
+<span style="font-weight: 800; font-size: 16px">Lena</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">Regular here</span>
+</div>
+</div>
+
+<div style="position: relative; display: flex; justify-content: center; gap: 8px">
+<span style="height: 34px; padding: 0 14px; border-radius: 12px; background: #432FA8; font-weight: 800; font-size: 13px; display: flex; align-items: center">Table tennis</span>
+<span style="height: 34px; padding: 0 14px; border-radius: 12px; background: #432FA8; font-weight: 800; font-size: 13px; display: flex; align-items: center">Best of 3</span>
+<span style="height: 34px; padding: 0 14px; border-radius: 12px; background: #432FA8; font-weight: 800; font-size: 13px; display: flex; align-items: center">New buddy +10</span>
+</div>
+
+<sc-if value="{{ isWaiting }}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 16px">
+<div style="border-radius: 22px; background: #432FA8; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-weight: 800; font-size: 15px">Accept before time runs out</span>
+<span aria-live="off" style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 24px; color: {{timeColor}}">{{timeText}}</span>
+</div>
+<div role="progressbar" aria-label="Time left to accept" aria-valuemin="0" aria-valuemax="20" aria-valuenow="{{secondsLeft}}" style="height: 16px; border-radius: 8px; background: #2A1B78; overflow: hidden">
+<div style="height: 16px; border-radius: 8px; width: {{barWidth}}; background: {{timeColor}}; transition: width .1s linear, background .3s"></div>
+</div>
+</div>
+<button type="button" onClick="{{ accept }}" style="height: 62px; border: 0; border-radius: 22px; background: #FFA63D; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 21px; box-shadow: 0 6px 0 #D97B1E; cursor: pointer">Accept and play</button>
+<button type="button" onClick="{{ decline }}" style="height: 50px; border: 2px solid #8F7BFF; border-radius: 20px; background: transparent; color: #FFFFFF; font-family: Nunito, sans-serif; font-weight: 800; font-size: 16px; cursor: pointer">Not now</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAccepted }}" hint-placeholder-val="{{ false }}">
+<div class="cp-pop" style="position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 16px">
+<div style="border-radius: 22px; background: #3ED6C4; color: #082F2A; padding: 18px; display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A6E63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg>
+</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px">You're on!</span>
+<span style="font-weight: 700; font-size: 14px">Walk over to table 2 and say Servus.</span>
+</div>
+</div>
+<a href="Result.dc.html" style="display: flex; align-items: center; justify-content: center; height: 62px; border-radius: 22px; background: #FFFFFF; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 #BFB2F5">Game done? Enter the result</a>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOver }}" hint-placeholder-val="{{ false }}">
+<div class="cp-pop" style="position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 16px">
+<div style="border-radius: 22px; background: #432FA8; padding: 18px; display: flex; flex-direction: column; gap: 4px; text-align: center">
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px">No worries</span>
+<span style="font-weight: 600; font-size: 15px; color: #E3DBFF">The request has closed. Lena will be matched with someone else.</span>
+</div>
+<button type="button" onClick="{{ retry }}" style="height: 62px; border: 0; border-radius: 22px; background: #FFA63D; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px; box-shadow: 0 6px 0 #D97B1E; cursor: pointer">Find another buddy</button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seconds":{"editor":"int","default":20,"min":5,"max":60,"unit":"s"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { left: null, status: 'waiting' };
+}
+total() {
+return this.props.seconds ?? 20;
+}
+componentDidMount() {
+this.timer = setInterval(() => {
+if (this.state.status !== 'waiting') return;
+const cur = this.state.left === null ? this.total() : this.state.left;
+const next = Math.max(0, cur - 0.1);
+if (next <= 0) this.setState({ left: 0, status: 'expired' });
+else this.setState({ left: next });
+}, 100);
+}
+componentWillUnmount() {
+clearInterval(this.timer);
+}
+renderVals() {
+const total = this.total();
+const left = this.state.left === null ? total : this.state.left;
+const secs = Math.ceil(left);
+const status = this.state.status;
+return {
+isWaiting: status === 'waiting',
+isAccepted: status === 'accepted',
+isOver: status === 'expired' || status === 'declined',
+secondsLeft: secs,
+timeText: '0:' + String(secs).padStart(2, '0'),
+barWidth: (left / total * 100).toFixed(1) + '%',
+timeColor: left <= 5 ? '#FFA63D' : '#3ED6C4',
+accept: () => this.setState({ status: 'accepted' }),
+decline: () => this.setState({ status: 'declined' }),
+retry: () => this.setState({ status: 'waiting', left: this.total() })
+};
+}
+}
+</script>
+</body>
+</html>

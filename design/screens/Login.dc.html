@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log in with email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+input:focus{outline:3px solid #8F7BFF;outline-offset:1px}
+@keyframes cpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.cp-float{animation:cpFloat 4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.cp-float{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; display: flex; flex-direction: column">
+
+<div style="flex-shrink: 0; position: relative; height: 210px; background: #35238F; border-radius: 0 0 36px 36px; overflow: hidden; padding: 26px 20px 0; box-sizing: border-box">
+<div aria-hidden="true" style="position: absolute; right: -50px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: #432FA8"></div>
+<div class="cp-float" aria-hidden="true" style="position: absolute; right: 44px; top: 62px; width: 74px; height: 110px">
+<div style="position: absolute; left: 0; top: 0; width: 74px; height: 78px; border-radius: 37px; background: #FF5D73; box-shadow: inset -8px -9px 0 #E0405A; transform: rotate(14deg)"></div>
+<div style="position: absolute; left: 18px; top: 72px; width: 18px; height: 38px; border-radius: 6px 6px 9px 9px; background: #F4D9A6; transform: rotate(14deg)"></div>
+</div>
+<div aria-hidden="true" style="position: absolute; right: 136px; top: 52px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; box-shadow: inset -4px -5px 0 #D9D2F5"></div>
+<a href="Main.dc.html" aria-label="Back" style="position: relative; width: 46px; height: 46px; border-radius: 16px; background: #432FA8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<h1 style="position: relative; margin: 34px 0 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 32px; color: #FFFFFF">Welcome back!</h1>
+<p style="position: relative; margin: 4px 0 0; font-size: 16px; font-weight: 600; color: #E3DBFF">Your spot has missed you.</p>
+</div>
+
+<div style="flex-grow: 1; box-sizing: border-box; padding: 24px 20px 22px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="loginEmail" style="font-weight: 800; font-size: 14px">Email</label>
+<input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" style="box-sizing: border-box; width: 100%; height: 56px; border: 2px solid #BDB3E6; border-radius: 18px; padding: 0 16px; background: #FFFFFF; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700; color: #251C4D">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="loginPw" style="font-weight: 800; font-size: 14px">Password</label>
+<div style="position: relative">
+<input id="loginPw" type="{{pwType}}" autocomplete="current-password" placeholder="Your password" style="box-sizing: border-box; width: 100%; height: 56px; border: 2px solid #BDB3E6; border-radius: 18px; padding: 0 84px 0 16px; background: #FFFFFF; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 700; color: #251C4D">
+<button type="button" aria-pressed="{{ shown }}" onClick="{{ toggle }}" style="position: absolute; right: 6px; top: 6px; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #EFEAFF; color: #4A2FC7; font-family: Nunito, sans-serif; font-weight: 800; font-size: 13px; cursor: pointer">{{toggleLabel}}</button>
+</div>
+<a href="ResetPassword.dc.html" style="align-self: flex-end; display: flex; align-items: center; min-height: 44px; font-weight: 800; font-size: 14px">Forgot your password?</a>
+</div>
+
+<a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 22px; background: #6C4CF1; color: #FFFFFF; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 #4E33C4">Log in</a>
+
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 12px; color: #645C8A; font-weight: 800; font-size: 13px">
+<span style="flex-grow: 1; height: 2px; background: #E4DEFA"></span>or<span style="flex-grow: 1; height: 2px; background: #E4DEFA"></span>
+</div>
+
+<a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 20px; background: #FFFFFF; color: #251C4D; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #E1DAF8">Continue with Google</a>
+
+<p style="margin: auto 0 0; text-align: center; font-size: 15px; font-weight: 700; color: #4F4775">New here? <a href="SignUp.dc.html" style="font-weight: 800">Create an account</a></p>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { shown: false };
+}
+renderVals() {
+const shown = this.state.shown;
+return {
+pwType: shown ? 'text' : 'password',
+shown: shown ? 'true' : 'false',
+toggleLabel: shown ? 'Hide' : 'Show',
+toggle: () => this.setState({ shown: !shown })
+};
+}
+}
+</script>
+</body>
+</html>

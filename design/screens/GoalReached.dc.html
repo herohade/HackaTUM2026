@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Community goal reached</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#E3DBFF}a:hover{color:#FFFFFF}
+@keyframes cpFall{0%{transform:translateY(-80px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(420px) rotate(300deg);opacity:0}}
+@keyframes cpBadge{0%{transform:scale(.3) rotate(-30deg);opacity:0}70%{transform:scale(1.1) rotate(6deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes cpRay{to{transform:rotate(360deg)}}
+.cp-f1{animation:cpFall 3.2s linear infinite}
+.cp-f2{animation:cpFall 3.8s linear .6s infinite}
+.cp-f3{animation:cpFall 3.4s linear 1.2s infinite}
+.cp-f4{animation:cpFall 4s linear 1.8s infinite}
+.cp-badge{animation:cpBadge .8s cubic-bezier(.2,.9,.3,1.2) both}
+.cp-ray{animation:cpRay 18s linear infinite}
+@media (prefers-reduced-motion: reduce){.cp-f1,.cp-f2,.cp-f3,.cp-f4,.cp-badge,.cp-ray{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #35238F; font-family: Nunito, system-ui, sans-serif; color: #FFFFFF; padding: 26px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 460px">
+<span class="cp-f1" style="position: absolute; left: 40px; top: 0; width: 14px; height: 14px; border-radius: 4px; background: #FFA63D"></span>
+<span class="cp-f2" style="position: absolute; left: 110px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: #3ED6C4"></span>
+<span class="cp-f3" style="position: absolute; left: 180px; top: 0; width: 14px; height: 8px; border-radius: 4px; background: #FF5D73"></span>
+<span class="cp-f4" style="position: absolute; left: 250px; top: 0; width: 12px; height: 12px; border-radius: 4px; background: #FFFFFF"></span>
+<span class="cp-f2" style="position: absolute; left: 320px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: #FFA63D"></span>
+<span class="cp-f3" style="position: absolute; left: 70px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: #8F7BFF"></span>
+<span class="cp-f1" style="position: absolute; left: 290px; top: 0; width: 14px; height: 8px; border-radius: 4px; background: #3ED6C4"></span>
+<span class="cp-f4" style="position: absolute; left: 150px; top: 0; width: 12px; height: 12px; border-radius: 4px; background: #FFC98A"></span>
+</div>
+
+<span style="position: relative; height: 36px; padding: 0 14px; border-radius: 18px; background: #432FA8; font-weight: 800; font-size: 13px; display: flex; align-items: center">Westpark tables · week 3</span>
+
+<div aria-hidden="true" style="position: relative; width: 230px; height: 230px; flex-shrink: 0; margin-top: 8px">
+<svg class="cp-ray" style="position: absolute; left: 0; top: 0" width="230" height="230" viewBox="0 0 230 230" fill="#432FA8"><path d="M115 0l12 60h-24zM115 230l-12-60h24zM0 115l60-12v24zM230 115l-60 12v-24zM34 34l51 34-17 17zM196 196l-51-34 17-17zM196 34l-34 51-17-17zM34 196l34-51 17 17z"></path></svg>
+<div class="cp-badge" style="position: absolute; left: 35px; top: 35px; width: 160px; height: 160px; box-sizing: border-box; border-radius: 50%; background: #3ED6C4; border: 10px solid #FFFFFF; box-shadow: 0 10px 0 #1FA897; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #082F2A">
+<span style="font-family: Fredoka, sans-serif; font-weight: 700; font-size: 64px; line-height: 1">W</span>
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.1em">WESTPARK</span>
+</div>
+</div>
+
+<div style="position: relative; display: flex; flex-direction: column; gap: 8px; text-align: center">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 32px; line-height: 1.1">Your spot did it, together!</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: #E3DBFF">60 visits by 23 regulars this week. Every one of you gets the Westpark badge, whether you came once or ten times.</p>
+</div>
+
+<div style="position: relative; width: 100%; border-radius: 20px; background: #432FA8; padding: 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-weight: 800; font-size: 15px">Next week's goal</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 17px">70 visits</span>
+</div>
+<span style="font-size: 14px; font-weight: 700; color: #E3DBFF">Unlocks a teal table colour for Westpark on everyone's map.</span>
+</div>
+
+<div style="position: relative; width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<a href="Shop.dc.html" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 22px; background: #FFA63D; color: #251C4D; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 #D97B1E">Wear the badge</a>
+<a href="Spot.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; font-weight: 800; font-size: 15px">Back to my spot</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

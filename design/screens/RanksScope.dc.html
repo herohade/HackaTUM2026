@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ranks: local and beyond</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; display: flex; flex-direction: column">
+
+<div style="flex-grow: 1; box-sizing: border-box; padding: 26px 20px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 28px">Ranks</h1>
+<a href="Wallet.dc.html" style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; color: #251C4D; font-weight: 800; font-size: 14px; text-decoration: none">How points work</a>
+</div>
+
+<div role="group" aria-label="Ranking scope" style="display: flex; gap: 6px; padding: 5px; border-radius: 20px; background: #E4DEFA">
+<sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{ tab.pressed }}" onClick="{{ tab.pick }}" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 16px; background: {{tab.bg}}; color: {{tab.fg}}; font-family: Nunito, sans-serif; font-weight: 800; font-size: 14px; cursor: pointer">{{tab.label}}</button>
+</sc-for>
+</div>
+
+<div style="border-radius: 22px; background: #6C4CF1; color: #FFFFFF; padding: 14px 16px; box-shadow: 0 5px 0 #4E33C4; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #E3DBFF">{{headLabel}}</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px">{{headTitle}}</span>
+<span style="font-size: 13px; font-weight: 700; color: #E3DBFF">{{headNote}}</span>
+</div>
+<div style="flex-shrink: 0; width: 64px; height: 64px; border-radius: 20px; background: #FFA63D; color: #251C4D; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span style="font-size: 11px; font-weight: 800">Place</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px; line-height: 1">{{headRank}}</span>
+</div>
+</div>
+
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
+<li style="display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 14px; border-radius: 18px; background: {{row.bg}}; box-shadow: 0 3px 0 #E1DAF8">
+<span style="width: 22px; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #645C8A">{{row.rank}}</span>
+<span aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: {{row.color}}; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 16px">{{row.initial}}</span>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-weight: 800; font-size: 15px">{{row.name}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #645C8A">{{row.meta}}</span>
+</span>
+<sc-if value="{{ row.mine }}" hint-placeholder-val="{{ false }}">
+<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #6C4CF1; color: #FFFFFF; font-weight: 800; font-size: 12px; display: flex; align-items: center">You</span>
+</sc-if>
+<span style="font-weight: 800; font-size: 15px">{{row.points}}</span>
+</li>
+</sc-for>
+</ol>
+
+<p style="margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #645C8A">{{foot}}</p>
+
+</div>
+
+<nav aria-label="Main" style="flex-shrink: 0; height: 78px; background: #FFFFFF; border-radius: 26px 26px 0 0; box-shadow: 0 -4px 0 #E9E3FB; display: flex; align-items: center; justify-content: space-around; padding: 0 16px">
+<a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500H5.500A1.500 1.500 0 014 19z"></path><path d="M9.500 20.500v-6h5v6"></path></svg>
+Play
+</a>
+<a href="Map.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.500"></circle></svg>
+Map
+</a>
+<a href="RanksScope.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; background: #EFEAFF; color: #5A3BE0; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"></path><path d="M7 6H4v1.500A3.500 3.500 0 007.500 11M17 6h3v1.500a3.500 3.500 0 01-3.500 3.500M12 14v4M8.500 20.500h7"></path></svg>
+Ranks
+</a>
+<a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"></path></svg>
+Me
+</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { scope: 'spot' };
+}
+renderVals() {
+const colors = ['#3ED6C4', '#FFC98A', '#FF9CAA', '#8F7BFF', '#BFE0FA', '#FFD08A'];
+const data = {
+spot: {
+label: 'My spot',
+headLabel: 'Regulars at',
+headTitle: 'Westpark tables',
+headNote: 'Who met the most different people',
+headRank: '4',
+foot: 'Counts different buddies and spots this season, not wins.',
+rows: [['Lena', '14 buddies · 5 spots', '96'], ['Jonas', '12 buddies · 6 spots', '90'], ['Aylin', '11 buddies · 4 spots', '87'], ['Moss', '9 buddies · 6 spots', '84', true], ['Felix', '8 buddies · 3 spots', '71'], ['Sofia', '6 buddies · 2 spots', '52']]
+},
+district: {
+label: 'Sendling',
+headLabel: 'Spots in',
+headTitle: 'Sendling',
+headNote: 'Your home spot leads the district',
+headRank: '1',
+foot: 'Points per active regular, so a small spot can win too.',
+rows: [['Westpark tables', '23 regulars · goal 42 of 60', '18.2', true], ['Harras table', '7 regulars · goal 15 of 20', '17.1'], ['Sendlinger Park hoop', '12 regulars · goal 20 of 35', '14.5'], ['Gotzinger Platz table', '9 regulars · goal 11 of 25', '11.8'], ['Neuhofener Berg tables', '5 regulars · goal 6 of 15', '9.4'], ['Am Harras hoop', '4 regulars · goal 3 of 10', '6.0']]
+},
+city: {
+label: 'Munich',
+headLabel: 'Districts of',
+headTitle: 'Munich',
+headNote: 'Sendling is 60 points behind first place',
+headRank: '2',
+foot: 'All 25 districts. Season 1 ends in 12 days.',
+rows: [['Schwabing', '14 spots · 212 regulars', '1,240'], ['Sendling', '6 spots · 60 regulars', '1,180', true], ['Haidhausen', '11 spots · 150 regulars', '990'], ['Maxvorstadt', '9 spots · 133 regulars', '870'], ['Neuhausen', '12 spots · 140 regulars', '810'], ['Giesing', '8 spots · 98 regulars', '640']]
+}
+};
+const cur = data[this.state.scope];
+return {
+tabs: Object.keys(data).map((k) => ({
+label: data[k].label,
+pressed: this.state.scope === k ? 'true' : 'false',
+bg: this.state.scope === k ? '#FFFFFF' : 'transparent',
+fg: this.state.scope === k ? '#4A2FC7' : '#4F4775',
+pick: () => this.setState({ scope: k })
+})),
+headLabel: cur.headLabel,
+headTitle: cur.headTitle,
+headNote: cur.headNote,
+headRank: cur.headRank,
+foot: cur.foot,
+rows: cur.rows.map((r, i) => ({
+rank: i + 1,
+name: r[0],
+initial: r[0].charAt(0),
+meta: r[1],
+points: r[2],
+mine: r[3] === true,
+bg: r[3] === true ? '#EFEAFF' : '#FFFFFF',
+color: colors[i % colors.length]
+}))
+};
+}
+}
+</script>
+</body>
+</html>
