@@ -181,16 +181,29 @@ function reloadInto<T>(load: () => Promise<T>, apply: (rows: T) => void): () => 
 }
 
 /** Loads one table into the store, with your rows mapped to ME_ID. */
-const reloaders: Record<backend.Table, () => Promise<void>> = {
-  members: reloadInto(backend.loadMembers, (rows) => store.set({ members: rows.map(localMember) })),
-  checkIns: reloadInto(backend.loadCheckIns, (rows) => applyCheckIns(rows)),
-  matches: reloadInto(backend.loadMatches, (rows) => store.set({ matches: rows.map(localMatch) })),
-  votes: reloadInto(backend.loadVotes, (rows) => store.set({ votes: rows.map(localVote) })),
-  photos: reloadInto(backend.loadPhotos, (rows) => store.set({ photos: rows.map(localPhoto) })),
-};
+const reloaders = new Map<backend.Table, () => Promise<void>>([
+  ['members', reloadInto(backend.loadMembers, (rows) => store.set({ members: rows.map(localMember) }))],
+  ['checkIns', reloadInto(backend.loadCheckIns, (rows) => applyCheckIns(rows))],
+  ['matches', reloadInto(backend.loadMatches, (rows) => store.set({ matches: rows.map(localMatch) }))],
+  ['votes', reloadInto(backend.loadVotes, (rows) => store.set({ votes: rows.map(localVote) }))],
+  ['photos', reloadInto(backend.loadPhotos, (rows) => store.set({ photos: rows.map(localPhoto) }))],
+]);
+
+/**
+ * Lets sibling stores (games/store.ts) plug into the shared realtime sync and
+ * auth lifecycle. `apply` only lands if the session the load started in is
+ * still the current one.
+ */
+export function registerReloader<T>(table: backend.Table, load: () => Promise<T>, apply: (rows: T) => void) {
+  const reload = reloadInto(load, apply);
+  reloaders.set(table, reload);
+  if (store.get().backend === 'online') {
+    reload().catch((e) => console.warn(`Reload ${table} failed:`, e));
+  }
+}
 
 async function reloadAll() {
-  await Promise.all(Object.values(reloaders).map((reload) => reload()));
+  await Promise.all([...reloaders.values()].map((reload) => reload()));
 }
 
 /** Realtime fires once per row; wait a moment and reload the table once. */
@@ -200,7 +213,7 @@ function scheduleReload(table: backend.Table) {
     table,
     setTimeout(async () => {
       try {
-        await reloaders[table]();
+        await reloaders.get(table)?.();
       } catch (e) {
         console.warn(`Reload ${table} failed:`, e);
       }
@@ -246,7 +259,7 @@ async function registerPush() {
 }
 
 const ensuredCourts = new Set<string>();
-async function ensureCourt(courtId: string) {
+export async function ensureCourt(courtId: string) {
   if (ensuredCourts.has(courtId)) return;
   const court = courtsById.get(courtId);
   if (!court) throw new Error(`Court ${courtId} not loaded`);
@@ -254,25 +267,29 @@ async function ensureCourt(courtId: string) {
   ensuredCourts.add(courtId);
 }
 
-/** Write to the backend after the optimistic local update; on failure, reload to undo it. */
-function remote(write: () => Promise<void>, reload: backend.Table[]) {
+let writeQueue: Promise<void> = Promise.resolve();
+
+/** Write to the backend after the optimistic local update; writes stay ordered and on failure reload to undo. */
+export function runRemote(write: () => Promise<void>, reload: backend.Table[]) {
   // Guests can't write (the screens ask them to log in first), and there's no account to write as.
   if (!backend.backendEnabled || accountId === null || store.get().backend === 'error') return;
-  ready
-    .then(write)
+  const task = writeQueue.then(() => ready).then(write);
+  writeQueue = task.catch(() => {});
+  task
     .then(() => reload.forEach(scheduleReload))
     .catch((e) => {
       console.warn(e);
       reloadAll().catch((reloadError) => console.warn('Reload after a failed write failed:', reloadError));
     });
 }
+const remote = runRemote;
 
 // ---------- your rows from the server ----------
 // The server has no district or "hidden" yet (TODO(backend)): your own rows
 // take them from your profile and settings on this phone.
 
 const localId = (id: string) => (id === accountId ? ME_ID : id);
-const localUser = (u: User): User => (u.id === accountId ? currentUser() : u);
+export const localUser = (u: User): User => (u.id === accountId ? currentUser() : u);
 const localMember = (m: Membership): Membership => ({ ...m, userId: localId(m.userId) });
 const localVote = (v: Vote): Vote => ({ ...v, userId: localId(v.userId) });
 const localMatch = (m: Match): Match => ({ ...m, host: localUser(m.host), players: m.players.map(localUser) });
@@ -384,7 +401,7 @@ export function setMyName(name: string) {
     matches: matches.map((m) => ({ ...m, host: rename(m.host), players: m.players.map(rename) })),
     photos: photos.map((p) => ({ ...p, user: rename(p.user) })),
   });
-  remote(() => backend.rename(clean), ['checkIns', 'matches', 'photos']);
+  remote(() => backend.rename(clean), ['checkIns', 'matches', 'photos', 'buddyRequests', 'games']);
 }
 
 export function createMatch(input: NewMatch): Match {

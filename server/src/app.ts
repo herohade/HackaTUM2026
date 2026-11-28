@@ -19,12 +19,14 @@ import { tx, type Db } from './db.ts';
 import { sendPush } from './push.ts';
 
 export const CHECK_IN_RADIUS_M = 150;
+export const REQUEST_SECONDS = 20;
+export const ANSWER_WINDOW_MS = 86400000;
 const HISTORY_MS = 30 * 86400000;
 const SPORTS = new Set(['table_tennis', 'basketball', 'soccer', 'beachvolleyball', 'volleyball', 'tennis', 'skateboard', 'boules']);
 const LEVELS = new Set(['casual', 'intermediate', 'competitive']);
 const VOTE_VALUES = /^(public|restricted|private|24\/7|dusk|after-school|[0-2][0-9]-[0-2][0-9])$/;
 const ACCESS_VALUES = new Set(['public', 'restricted', 'private']);
-const TABLES = ['members', 'checkIns', 'matches', 'votes', 'photos'] as const;
+const TABLES = ['members', 'checkIns', 'matches', 'votes', 'photos', 'buddyRequests', 'games'] as const;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 type Table = (typeof TABLES)[number];
 
@@ -83,6 +85,22 @@ function imageType(buf: Buffer): 'image/jpeg' | 'image/png' | null {
   return null;
 }
 
+/** A finished score: someone reached the sets needed to win, the other didn't. */
+function isCompleteScore(score: unknown, bestOf: 1 | 3): score is [number, number] {
+  if (!Array.isArray(score) || score.length !== 2) return false;
+  const [a, b] = score;
+  const toWin = Math.ceil(bestOf / 2);
+  return (
+    typeof a === 'number' &&
+    typeof b === 'number' &&
+    Number.isInteger(a) &&
+    Number.isInteger(b) &&
+    Math.max(a, b) === toWin &&
+    Math.min(a, b) >= 0 &&
+    Math.min(a, b) < toWin
+  );
+}
+
 /** Simple fixed-window limit per IP, e.g. for creating accounts. */
 function rateLimit(max: number, windowMs: number) {
   const hits = new Map<string, { n: number; reset: number }>();
@@ -117,6 +135,7 @@ export function createApp(db: Db, opts: Options) {
     ),
     profile: db.prepare('select id, name, email, home_court_id as homeCourtId, district from users where id = ?'),
     setHome: db.prepare('update users set home_court_id = ?, district = ? where id = ?'),
+    userById: db.prepare('select id, name from users where id = ?'),
     insertUser: db.prepare('insert into users (id, token_hash, name, created_at) values (?, ?, ?, ?)'),
     rename: db.prepare('update users set name = ? where id = ?'),
     court: db.prepare('select * from courts where id = ?'),
@@ -143,6 +162,25 @@ export function createApp(db: Db, opts: Options) {
     memberTokens: db.prepare(
       'select t.token from push_tokens t join memberships m on m.user_id = t.user_id where m.court_id = ? and m.user_id != ?',
     ),
+    buddyRequest: db.prepare('select * from buddy_requests where id = ?'),
+    pendingRequestBetween: db.prepare(
+      'select * from buddy_requests where court_id = ? and answer_kind is null and expires_at > ? and ((from_user_id = ? and to_user_id = ?) or (from_user_id = ? and to_user_id = ?)) order by created_at desc limit 1',
+    ),
+    insertBuddyRequest: db.prepare(
+      'insert into buddy_requests (id, court_id, sport, from_user_id, to_user_id, created_at, expires_at) values (?, ?, ?, ?, ?, ?, ?)',
+    ),
+    answerBuddyRequest: db.prepare('update buddy_requests set answer_kind = ?, answer_at = ?, game_id = ? where id = ?'),
+    game: db.prepare('select * from games where id = ?'),
+    insertGame: db.prepare(
+      'insert into games (id, court_id, sport, player_a_id, player_b_id, created_at, best_of, request_id, decider_of, result_kind) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ),
+    setGameResultKind: db.prepare('update games set result_kind = ?, friendly_at = ? where id = ?'),
+    setGameDeciderId: db.prepare('update games set decider_id = ? where id = ?'),
+    gameEntriesFor: db.prepare('select user_id, score_a, score_b, entered_at from game_entries where game_id = ? order by entered_at'),
+    upsertGameEntry: db.prepare(
+      'insert into game_entries (game_id, user_id, score_a, score_b, entered_at) values (?, ?, ?, ?, ?) on conflict (game_id, user_id) do update set score_a = excluded.score_a, score_b = excluded.score_b, entered_at = excluded.entered_at',
+    ),
+    deleteGameEntries: db.prepare('delete from game_entries where game_id = ?'),
     // reads for the app
     members: db.prepare('select court_id as courtId, user_id as userId, joined_at as joinedAt from memberships'),
     checkIns: db.prepare(
@@ -154,6 +192,38 @@ export function createApp(db: Db, opts: Options) {
     players: db.prepare(
       'select p.match_id as matchId, p.user_id as id, u.name from match_players p join users u on u.id = p.user_id join matches m on m.id = p.match_id where m.starts_at >= ? order by p.joined_at',
     ),
+    buddyRequestsForUser: db.prepare(
+      `select r.id, r.court_id as courtId, r.sport,
+              r.from_user_id as fromId, uf.name as fromName,
+              r.to_user_id as toId, ut.name as toName,
+              r.created_at as createdAt, r.expires_at as expiresAt,
+              r.answer_kind as answerKind, r.answer_at as answerAt, r.game_id as gameId
+       from buddy_requests r
+       join users uf on uf.id = r.from_user_id
+       join users ut on ut.id = r.to_user_id
+       where (r.from_user_id = ? or r.to_user_id = ?) and r.created_at >= ?
+       order by r.created_at`,
+    ),
+    games: db.prepare(
+      `select g.id, g.court_id as courtId, g.sport,
+              g.player_a_id as playerAId, ua.name as playerAName,
+              g.player_b_id as playerBId, ub.name as playerBName,
+              g.created_at as createdAt, g.best_of as bestOf,
+              g.request_id as requestId, g.decider_of as deciderOf, g.decider_id as deciderId,
+              g.result_kind as resultKind, g.friendly_at as friendlyAt
+       from games g
+       join users ua on ua.id = g.player_a_id
+       join users ub on ub.id = g.player_b_id
+       where g.created_at >= ?
+       order by g.created_at`,
+    ),
+    gameEntriesSince: db.prepare(
+      `select e.game_id as gameId, e.user_id as userId, e.score_a as scoreA, e.score_b as scoreB, e.entered_at as enteredAt
+       from game_entries e
+       join games g on g.id = e.game_id
+       where g.created_at >= ?
+       order by e.entered_at`,
+    ),
     votes: db.prepare('select court_id as courtId, topic, value, user_id as userId from votes'),
     isMember: db.prepare('select 1 as yes from memberships where court_id = ? and user_id = ?'),
     insertPhoto: db.prepare('insert into court_photos (id, court_id, user_id, mime, bytes, created_at) values (?, ?, ?, ?, ?, ?)'),
@@ -164,7 +234,7 @@ export function createApp(db: Db, opts: Options) {
     ),
   };
 
-  const readers: Record<Table, () => unknown> = {
+  const readers: Record<Table, (user: User) => unknown> = {
     members: () => q.members.all(),
     checkIns: () =>
       q.checkIns.all(Date.now() - HISTORY_MS).map((r) => ({
@@ -199,6 +269,50 @@ export function createApp(db: Db, opts: Options) {
     votes: () => q.votes.all(),
     photos: () =>
       q.photos.all().map((r) => ({ id: r.id, courtId: r.courtId, user: { id: r.userId, name: r.name }, createdAt: r.createdAt })),
+    buddyRequests: (user) =>
+      q.buddyRequestsForUser.all(user.id, user.id, Date.now() - HISTORY_MS).map((r) => ({
+        id: r.id,
+        courtId: r.courtId,
+        sport: r.sport,
+        from: { id: r.fromId, name: r.fromName },
+        to: { id: r.toId, name: r.toName },
+        createdAt: r.createdAt,
+        expiresAt: r.expiresAt,
+        ...(r.answerKind === 'accepted'
+          ? { answer: { kind: 'accepted', at: r.answerAt, gameId: r.gameId } }
+          : r.answerKind === 'declined'
+            ? { answer: { kind: 'declined', at: r.answerAt } }
+            : {}),
+      })),
+    games: () => {
+      const since = Date.now() - HISTORY_MS;
+      const entriesByGame = new Map<string, { by: string; score: [number, number]; at: number }[]>();
+      for (const e of q.gameEntriesSince.all(since)) {
+        const list = entriesByGame.get(e.gameId as string) ?? [];
+        list.push({ by: e.userId as string, score: [e.scoreA as number, e.scoreB as number], at: e.enteredAt as number });
+        entriesByGame.set(e.gameId as string, list);
+      }
+      return q.games.all(since).map((g) => ({
+        id: g.id,
+        courtId: g.courtId,
+        sport: g.sport,
+        players: [
+          { id: g.playerAId, name: g.playerAName },
+          { id: g.playerBId, name: g.playerBName },
+        ],
+        createdAt: g.createdAt,
+        bestOf: g.bestOf,
+        ...(g.requestId ? { requestId: g.requestId } : {}),
+        ...(g.deciderOf ? { deciderOf: g.deciderOf } : {}),
+        ...(g.deciderId ? { deciderId: g.deciderId } : {}),
+        result:
+          g.resultKind === 'friendly'
+            ? { kind: 'friendly', at: g.friendlyAt }
+            : g.resultKind === 'ranked'
+              ? { kind: 'ranked', entries: entriesByGame.get(g.id as string) ?? [] }
+              : { kind: 'open' },
+      }));
+    },
   };
 
   // ----- realtime -----
@@ -277,16 +391,16 @@ export function createApp(db: Db, opts: Options) {
   route('POST', '/me/name', ({ user, body }) => {
     const name = str(body.name, 'name', 30);
     q.rename.run(name, user.id);
-    broadcast('checkIns', 'matches');
+    broadcast('checkIns', 'matches', 'buddyRequests', 'games');
     return { id: user.id, name };
   });
 
-  route('GET', '/state', ({ url }) => {
+  route('GET', '/state', ({ user, url }) => {
     const wanted = (url.searchParams.get('tables') ?? TABLES.join(',')).split(',');
     const out: Record<string, unknown> = {};
     for (const t of wanted) {
       if (!(TABLES as readonly string[]).includes(t)) throw bad(`Unknown table ${t}`);
-      out[t] = readers[t as Table]();
+      out[t] = readers[t as Table](user);
     }
     return out;
   });
@@ -375,6 +489,182 @@ export function createApp(db: Db, opts: Options) {
     else q.removePlayer.run(params[0], user.id);
     broadcast('matches');
     return { ok: true };
+  });
+
+  type BuddyRequestRow = {
+    id: string;
+    court_id: string;
+    sport: string;
+    from_user_id: string;
+    to_user_id: string;
+    created_at: number;
+    expires_at: number;
+    answer_kind: string | null;
+    answer_at: number | null;
+    game_id: string | null;
+  };
+  type GameRow = {
+    id: string;
+    court_id: string;
+    sport: string;
+    player_a_id: string;
+    player_b_id: string;
+    created_at: number;
+    best_of: 1 | 3;
+    request_id: string | null;
+    decider_of: string | null;
+    decider_id: string | null;
+    result_kind: 'open' | 'friendly' | 'ranked';
+    friendly_at: number | null;
+  };
+  type GameEntryRow = { user_id: string; score_a: number; score_b: number; entered_at: number };
+
+  function needGameForPlayer(gameId: string, userId: string): GameRow {
+    const game = q.game.get(gameId) as GameRow | undefined;
+    if (!game) throw new HttpError(404, 'Unknown game');
+    if (game.player_a_id !== userId && game.player_b_id !== userId) throw new HttpError(403, 'Not a player in this game');
+    return game;
+  }
+
+  function gameSummary(game: GameRow, now: number) {
+    const entries = q.gameEntriesFor.all(game.id) as GameEntryRow[];
+    const same = entries.length === 2 && entries[0].score_a === entries[1].score_a && entries[0].score_b === entries[1].score_b;
+    const confirmed = !game.decider_id && game.result_kind === 'ranked' && same;
+    const unansweredExpired = game.result_kind === 'ranked' && entries.length === 1 && now >= entries[0].entered_at + ANSWER_WINDOW_MS;
+    const disputedExpired = game.result_kind === 'ranked' && entries.length === 2 && !same && now >= entries[1].entered_at + ANSWER_WINDOW_MS;
+    const disputed = !game.decider_id && game.result_kind === 'ranked' && entries.length === 2 && !same && !disputedExpired;
+    const canEnter = !game.decider_id && game.result_kind !== 'friendly' && !confirmed && !unansweredExpired && !disputedExpired;
+    return { confirmed, disputed, canEnter };
+  }
+
+  route('POST', '/buddy-requests', ({ user, body }) => {
+    const court = needCourt(body.courtId);
+    const toUserId = str(body.toUserId, 'toUserId', 80);
+    if (toUserId === user.id) throw bad('Cannot request yourself');
+    if (!q.userById.get(toUserId)) throw new HttpError(404, 'Unknown user');
+    const id = typeof body.id === 'string' && body.id.trim() ? str(body.id, 'id', 80) : randomUUID();
+    const now = Date.now();
+
+    const result = tx(db, () => {
+      const existingById = q.buddyRequest.get(id) as BuddyRequestRow | undefined;
+      if (existingById) {
+        if (existingById.from_user_id !== user.id && existingById.to_user_id !== user.id) {
+          throw new HttpError(409, 'Request id already exists');
+        }
+        return { id: existingById.id, createdAt: existingById.created_at, expiresAt: existingById.expires_at, reused: true };
+      }
+      const existing = q.pendingRequestBetween.get(court.id, now, user.id, toUserId, toUserId, user.id) as BuddyRequestRow | undefined;
+      if (existing) {
+        return { id: existing.id, createdAt: existing.created_at, expiresAt: existing.expires_at, reused: true };
+      }
+      const expiresAt = now + REQUEST_SECONDS * 1000;
+      q.insertBuddyRequest.run(id, court.id, court.sport, user.id, toUserId, now, expiresAt);
+      return { id, createdAt: now, expiresAt, reused: false };
+    });
+    if (!result.reused) broadcast('buddyRequests');
+    return result;
+  });
+
+  route('POST', '/buddy-requests/:id/accept', ({ user, body, params }) => {
+    const now = Date.now();
+    const requestedGameId = typeof body.gameId === 'string' && body.gameId.trim() ? str(body.gameId, 'gameId', 80) : randomUUID();
+    const out = tx(db, () => {
+      const reqRow = q.buddyRequest.get(params[0]) as BuddyRequestRow | undefined;
+      if (!reqRow) throw new HttpError(404, 'Unknown request');
+      if (reqRow.from_user_id !== user.id && reqRow.to_user_id !== user.id) throw new HttpError(403, 'Not part of this request');
+      if (reqRow.answer_kind === 'accepted' && reqRow.game_id) {
+        return { ok: true, gameId: reqRow.game_id, answerAt: reqRow.answer_at, changed: false };
+      }
+      if (reqRow.answer_kind === 'declined') throw new HttpError(409, 'already-answered');
+      if (now >= reqRow.expires_at) throw new HttpError(409, 'expired');
+
+      q.insertGame.run(
+        requestedGameId,
+        reqRow.court_id,
+        reqRow.sport,
+        reqRow.to_user_id,
+        reqRow.from_user_id,
+        now,
+        3,
+        reqRow.id,
+        null,
+        'open',
+      );
+      q.answerBuddyRequest.run('accepted', now, requestedGameId, reqRow.id);
+      return { ok: true, gameId: requestedGameId, answerAt: now, changed: true };
+    });
+    if (out.changed) broadcast('buddyRequests', 'games');
+    return { ok: true, gameId: out.gameId, answerAt: out.answerAt };
+  });
+
+  route('POST', '/buddy-requests/:id/decline', ({ user, params }) => {
+    const now = Date.now();
+    const out = tx(db, () => {
+      const reqRow = q.buddyRequest.get(params[0]) as BuddyRequestRow | undefined;
+      if (!reqRow) throw new HttpError(404, 'Unknown request');
+      if (reqRow.from_user_id !== user.id && reqRow.to_user_id !== user.id) throw new HttpError(403, 'Not part of this request');
+      if (reqRow.answer_kind === 'declined') return { answerAt: reqRow.answer_at, changed: false };
+      if (reqRow.answer_kind === 'accepted') throw new HttpError(409, 'already-answered');
+      if (now >= reqRow.expires_at) throw new HttpError(409, 'expired');
+      q.answerBuddyRequest.run('declined', now, null, reqRow.id);
+      return { answerAt: now, changed: true };
+    });
+    if (out.changed) broadcast('buddyRequests');
+    return { ok: true, answerAt: out.answerAt };
+  });
+
+  route('POST', '/games/:id/score', ({ user, body, params }) => {
+    const now = Date.now();
+    tx(db, () => {
+      const game = needGameForPlayer(params[0], user.id);
+      if (!isCompleteScore(body.score, game.best_of)) throw bad('invalid-score');
+      if (!gameSummary(game, now).canEnter) throw new HttpError(409, 'closed');
+      q.setGameResultKind.run('ranked', null, game.id);
+      q.upsertGameEntry.run(game.id, user.id, body.score[0], body.score[1], now);
+    });
+    broadcast('games');
+    return { ok: true };
+  });
+
+  route('POST', '/games/:id/friendly', ({ user, params }) => {
+    const now = Date.now();
+    const changed = tx(db, () => {
+      const game = needGameForPlayer(params[0], user.id);
+      if (game.result_kind === 'friendly') return false;
+      if (!gameSummary(game, now).canEnter) throw new HttpError(409, 'closed');
+      q.setGameResultKind.run('friendly', now, game.id);
+      q.deleteGameEntries.run(game.id);
+      return true;
+    });
+    if (changed) broadcast('games');
+    return { ok: true };
+  });
+
+  route('POST', '/games/:id/decider', ({ user, body, params }) => {
+    const now = Date.now();
+    const requestedDeciderId =
+      typeof body.deciderId === 'string' && body.deciderId.trim() ? str(body.deciderId, 'deciderId', 80) : randomUUID();
+    const out = tx(db, () => {
+      const game = needGameForPlayer(params[0], user.id);
+      if (game.decider_id) return { gameId: game.decider_id, changed: false };
+      if (!gameSummary(game, now).disputed) throw new HttpError(409, 'not-disputed');
+      q.insertGame.run(
+        requestedDeciderId,
+        game.court_id,
+        game.sport,
+        game.player_a_id,
+        game.player_b_id,
+        now,
+        1,
+        null,
+        game.id,
+        'open',
+      );
+      q.setGameDeciderId.run(requestedDeciderId, game.id);
+      return { gameId: requestedDeciderId, changed: true };
+    });
+    if (out.changed) broadcast('games');
+    return { ok: true, gameId: out.gameId };
   });
 
   /** value null takes your vote back. */

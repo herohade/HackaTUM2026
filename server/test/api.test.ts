@@ -395,3 +395,95 @@ describe('demo seed', () => {
     assert.equal(live, 150, 'each online player checked in once');
   });
 });
+
+describe('buddy requests and 1v1 games', () => {
+  test('two players match over WebSocket, accept once, and confirm a two-sided score', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    await call('POST', '/me/name', a.token, { name: 'Alice' });
+    await call('POST', '/me/name', b.token, { name: 'Bob' });
+    await call('POST', '/courts', a.token, COURT);
+
+    const wsA = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=${a.token}`);
+    const messagesA: any[] = [];
+    wsA.onmessage = (e) => messagesA.push(JSON.parse(String(e.data)));
+    await new Promise((r) => (wsA.onopen = r));
+
+    // Bob finds Alice and sends a buddy request.
+    const reqRes = await call('POST', '/buddy-requests', b.token, { id: 'req-1', courtId: COURT.id, toUserId: a.user.id });
+    assert.equal(reqRes.status, 200);
+    assert.equal(reqRes.body.id, 'req-1');
+    assert.equal(reqRes.body.reused, false);
+
+    // Duplicate pending request between the same pair at the same court reuses the existing one.
+    const dupRes = await call('POST', '/buddy-requests', a.token, { id: 'req-2', courtId: COURT.id, toUserId: b.user.id });
+    assert.equal(dupRes.status, 200);
+    assert.equal(dupRes.body.id, 'req-1');
+    assert.equal(dupRes.body.reused, true);
+
+    await wait(100);
+    assert.ok(messagesA.some((m) => m.type === 'changed' && m.tables.includes('buddyRequests')));
+
+    // Alice sees the pending request from Bob.
+    const stateA = (await call('GET', '/state?tables=buddyRequests', a.token)).body;
+    const reqA = stateA.buddyRequests.find((r: any) => r.id === 'req-1');
+    assert.equal(reqA.from.id, b.user.id);
+    assert.equal(reqA.to.id, a.user.id);
+    assert.equal(reqA.answer, undefined);
+
+    // Either player accepts; second accept is idempotent.
+    const acc1 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-1' });
+    assert.equal(acc1.status, 200);
+    assert.equal(acc1.body.gameId, 'game-1');
+    const acc2 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-other' });
+    assert.equal(acc2.status, 200);
+    assert.equal(acc2.body.gameId, 'game-1');
+
+    // Two-sided score entry: players are [to (Alice), from (Bob)].
+    assert.equal((await call('POST', '/games/game-1/score', a.token, { score: [2, 1] })).status, 200);
+    assert.equal((await call('POST', '/games/game-1/score', b.token, { score: [2, 1] })).status, 200);
+
+    const { games } = (await call('GET', '/state?tables=games', a.token)).body;
+    const game = games.find((g: any) => g.id === 'game-1');
+    assert.equal(game.result.kind, 'ranked');
+    assert.equal(game.result.entries.length, 2);
+
+    // Confirmed games cannot be overwritten.
+    assert.equal((await call('POST', '/games/game-1/score', a.token, { score: [0, 2] })).status, 409);
+    wsA.close();
+  });
+
+  test('disputed scores can be settled by a decider or marked friendly, and decline rejects accept', async () => {
+    const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, COURT);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-dec', courtId: COURT.id, toUserId: a.user.id });
+    assert.equal((await call('POST', '/buddy-requests/req-dec/decline', c.token)).status, 403);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/decline', a.token)).status, 200);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', b.token)).status, 409);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-play', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-play/accept', a.token, { gameId: 'game-disp' });
+
+    // Invalid score is rejected.
+    assert.equal((await call('POST', '/games/game-disp/score', a.token, { score: [1, 1] })).status, 400);
+    // Disputed scores: [2, 1] vs [1, 2].
+    assert.equal((await call('POST', '/games/game-disp/score', a.token, { score: [2, 1] })).status, 200);
+    assert.equal((await call('POST', '/games/game-disp/score', b.token, { score: [1, 2] })).status, 200);
+
+    const dec = await call('POST', '/games/game-disp/decider', a.token, { deciderId: 'game-dec-1' });
+    assert.equal(dec.status, 200);
+    assert.equal(dec.body.gameId, 'game-dec-1');
+    // Second decider call returns the existing decider id.
+    const dec2 = await call('POST', '/games/game-disp/decider', b.token, { deciderId: 'game-dec-2' });
+    assert.equal(dec2.status, 200);
+    assert.equal(dec2.body.gameId, 'game-dec-1');
+
+    // Decider is best-of-1 and can be marked friendly.
+    assert.equal((await call('POST', '/games/game-dec-1/score', a.token, { score: [2, 0] })).status, 400);
+    assert.equal((await call('POST', '/games/game-dec-1/friendly', b.token)).status, 200);
+    const { games } = (await call('GET', '/state?tables=games', b.token)).body;
+    const decGame = games.find((g: any) => g.id === 'game-dec-1');
+    assert.equal(decGame.bestOf, 1);
+    assert.equal(decGame.result.kind, 'friendly');
+  });
+});

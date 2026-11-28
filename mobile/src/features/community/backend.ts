@@ -3,9 +3,11 @@
  * React or the store; store.ts calls these and keeps the UI state.
  * The server returns rows already shaped like the app's types.
  */
-import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, Vote } from '@/features/community/types';
-import type { Court } from '@/features/courts/osm';
+import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
+import type { Court, Sport } from '@/features/courts/osm';
 import { isDistrictId, type DistrictId } from '@/features/districts/districts';
+import type { RequestAnswer } from '@/features/games/requests';
+import type { Game, Score } from '@/features/games/results';
 import type { LatLon } from '@/features/location/use-location';
 import { api, apiEnabled, ApiError, photoUrl, realtimeUrl, session } from '@/lib/api';
 
@@ -109,8 +111,19 @@ export async function rename(name: string) {
 
 // ---------- reads ----------
 
-export type Table = 'members' | 'checkIns' | 'matches' | 'votes' | 'photos';
-const ALL: Table[] = ['members', 'checkIns', 'matches', 'votes', 'photos'];
+export type ServerBuddyRequest = {
+  id: string;
+  courtId: string;
+  sport: Sport;
+  from: User;
+  to: User;
+  createdAt: number;
+  expiresAt: number;
+  answer?: RequestAnswer;
+};
+
+export type Table = 'members' | 'checkIns' | 'matches' | 'votes' | 'photos' | 'buddyRequests' | 'games';
+const ALL: Table[] = ['members', 'checkIns', 'matches', 'votes', 'photos', 'buddyRequests', 'games'];
 
 async function load<K extends Table>(table: K) {
   const state = await api<Record<Table, unknown>>('GET', `/state?tables=${table}`);
@@ -121,11 +134,21 @@ export const loadMembers = async () => (await load('members')) as Membership[];
 export const loadCheckIns = async () => (await load('checkIns')) as CheckIn[];
 export const loadMatches = async () => (await load('matches')) as Match[];
 export const loadVotes = async () => (await load('votes')) as Vote[];
+export const loadBuddyRequests = async () => (await load('buddyRequests')) as ServerBuddyRequest[];
+export const loadGames = async () => (await load('games')) as Game[];
 
 export const loadPhotos = async () =>
   ((await load('photos')) as Omit<CourtPhoto, 'uri'>[]).map((p) => ({ ...p, uri: photoUrl(p.id) }));
 
-export const loaders = { members: loadMembers, checkIns: loadCheckIns, matches: loadMatches, votes: loadVotes, photos: loadPhotos };
+export const loaders = {
+  members: loadMembers,
+  checkIns: loadCheckIns,
+  matches: loadMatches,
+  votes: loadVotes,
+  photos: loadPhotos,
+  buddyRequests: loadBuddyRequests,
+  games: loadGames,
+};
 
 /**
  * Calls onChange(table) whenever someone changes a table. Reconnects with
@@ -220,4 +243,32 @@ export async function removePhoto(photoId: string) {
 
 export async function registerPushToken(token: string) {
   await api('POST', '/push-tokens', { token });
+}
+
+export async function createBuddyRequest(input: { id: string; courtId: string; toUserId: string }) {
+  return await api<{ id: string; createdAt: number; expiresAt: number; reused: boolean }>('POST', '/buddy-requests', input);
+}
+
+export async function acceptBuddyRequest(requestId: string, gameId: string) {
+  return await api<{ ok: true; gameId: string; answerAt: number }>(
+    'POST',
+    `/buddy-requests/${encodeURIComponent(requestId)}/accept`,
+    { gameId },
+  );
+}
+
+export async function declineBuddyRequest(requestId: string) {
+  return await api<{ ok: true; answerAt: number }>('POST', `/buddy-requests/${encodeURIComponent(requestId)}/decline`);
+}
+
+export async function submitGameScore(gameId: string, score: Score) {
+  await api('POST', `/games/${encodeURIComponent(gameId)}/score`, { score });
+}
+
+export async function markGameFriendly(gameId: string) {
+  await api('POST', `/games/${encodeURIComponent(gameId)}/friendly`);
+}
+
+export async function createDecider(gameId: string, deciderId: string) {
+  return await api<{ ok: true; gameId: string }>('POST', `/games/${encodeURIComponent(gameId)}/decider`, { deciderId });
 }
