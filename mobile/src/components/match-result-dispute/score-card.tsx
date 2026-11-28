@@ -41,7 +41,7 @@ export function ScoreCard({ me, them, score, steppers }: Props) {
     <Card
       elevation="high"
       style={{
-        borderRadius: radius.card,
+        borderRadius: radius.panel,
         paddingVertical: space.gutter,
         flexDirection: 'row',
         alignItems: 'center',

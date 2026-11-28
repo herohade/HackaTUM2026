@@ -1,34 +1,40 @@
 /**
- * Design "13 Pick your home spot" (Onboarding.dc.html), the last onboarding
+ * Design "9 Pick your home spot" (Onboarding.dc.html), the last onboarding
  * step: the real spots nearest to you, filtered by what you play. Continue
  * saves the spot with your account (POST /me/home with the backend), then
  * creates your profile with that spot as home and its district as your team.
  * Back returns to Kindl's intro, which pushed this screen.
  *
- * Signed in without onboarding running (opened to change the spot later),
- * Continue just moves your home spot and goes back.
+ * Signed in without onboarding running (Home's "Find a spot", or to change the
+ * spot later), Continue just moves your home spot and goes back.
  */
-import { Redirect } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, useNavigation } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/auth-field';
 import { enterApp } from '@/components/auth/navigation';
 import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
-import { SpotOption } from '@/components/auth/spot-option';
+import { SportToggle } from '@/components/auth/sport-toggle';
+import { SpotOption, SpotOptionSkeleton } from '@/components/auth/spot-option';
 import { StepProgress, ONBOARDING_STEPS } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
+import { Animate, PopIn } from '@/components/motion';
 import { BackButton, goBack } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import {
   DEFAULT_SPORT_CHOICES,
   MAX_SPOTS,
   nearestSpots,
+  nearFrom,
+  selectedSpot,
   SPORT_CHOICES,
   SPOTS_PAGE,
   spotMeta,
+  spotOption,
   toggleChoice,
+  withPicked,
+  type NearFrom,
   type SpotOption as SpotChoice,
   type SportChoice,
 } from '@/features/auth/home-spot-choice';
@@ -49,7 +55,7 @@ import { districtAt, districtOfCourt, type District } from '@/features/districts
 import { requestLocation, useLocation, type LocationState } from '@/features/location/use-location';
 import { checkName, isSignedIn, MAX_NAME_LENGTH } from '@/features/profile/profile';
 import { useProfile } from '@/features/profile/store';
-import { colors, fonts, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, motion, radius, space, type } from '@/theme/tokens';
 
 type Mode = { kind: 'onboarding'; draft: OnboardingDraft } | { kind: 'change' };
 
@@ -61,6 +67,10 @@ const NAME_PROBLEM = {
 const SAVE_PROBLEM = 'Couldn’t save your home spot. Check your connection and try again.';
 const SAVED: HomeSaveResult = { ok: true };
 
+/** A GPS fix indoors can take long or never come (the status then stays 'locating'); past this the list shows Marienplatz. */
+const LOCATING_PATIENCE_MS = 8000;
+const ROW_STAGGER_MS = 70;
+
 export default function HomeSpotScreen() {
   const draft = useOnboardingDraft();
   const profile = useProfile();
@@ -70,24 +80,56 @@ export default function HomeSpotScreen() {
   return <Redirect href="/" />;
 }
 
-function HomeSpotPicker({ mode }: { mode: Mode }) {
+/** True once we've waited `LOCATING_PATIENCE_MS` for a fix. It stays true, so a later retry doesn't bring the skeletons back. */
+function useGaveUpWaiting(status: LocationState['status']): boolean {
+  const waiting = status === 'checking' || status === 'locating';
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => setGaveUp(true), LOCATING_PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return gaveUp;
+}
+
+type SpotChoiceState = {
+  near: NearFrom;
+  /** The nearest spots of the chosen sports, before the pick is pinned in. */
+  nearest: SpotChoice[];
+  /** What the list shows: `nearest` plus the pick when it fell out. */
+  options: SpotChoice[];
+  selected: SpotChoice | undefined;
+  district: District;
+  pick: (court: Court) => void;
+};
+
+/** The spot list and the pick, kept stable while location and the sport filter change. */
+function useSpotChoice(choices: ReadonlySet<SportChoice>, limit: number): SpotChoiceState {
   const { data: courts = [] } = useCourts();
   const location = useLocation();
+  const near = nearFrom(location, useGaveUpWaiting(location.status));
   const liveCounts = useLiveCounts();
+  const [tapped, setTapped] = useState<Court | undefined>(undefined);
+
+  // No useMemo: the React Compiler memoizes this on its inputs.
+  const from = near.kind === 'you' ? near.position : MUNICH_CENTER;
+  const nearest = nearestSpots(courts, from, choices, liveCounts, limit);
+
+  const tappedOption = tapped ? spotOption(tapped, from, liveCounts) : undefined;
+  const selected = selectedSpot(near, nearest, tappedOption);
+  const district = selected ? districtOfCourt(selected.court) : districtAt(from.lat, from.lon);
+  return { near, nearest, options: withPicked(nearest, tappedOption), selected, district, pick: setTapped };
+}
+
+function HomeSpotPicker({ mode }: { mode: Mode }) {
+  const navigation = useNavigation();
   const [choices, setChoices] = useState<ReadonlySet<SportChoice>>(DEFAULT_SPORT_CHOICES);
   const [limit, setLimit] = useState(SPOTS_PAGE);
-  const [pickedId, setPickedId] = useState<string | undefined>(undefined);
+  const { near, nearest, options, selected, district, pick } = useSpotChoice(choices, limit);
   const [name, setName] = useState('');
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveProblem, setSaveProblem] = useState<string | undefined>(undefined);
-
-  const located = location.status === 'located';
-  const from = located ? location.position : MUNICH_CENTER;
-  const options = useMemo(() => nearestSpots(courts, from, choices, liveCounts, limit), [courts, from, choices, liveCounts, limit]);
-  // The design preselects the first spot; a pick that the filter hid falls back to it too.
-  const selected = options.find((o) => o.court.id === pickedId) ?? options[0];
-  const district: District = selected ? districtOfCourt(selected.court) : districtAt(from.lat, from.lon);
 
   const asksName = mode.kind === 'onboarding' && knownName(mode.draft) === null;
   const nameCheck = checkName(mode.kind === 'onboarding' ? (knownName(mode.draft) ?? name) : '');
@@ -124,7 +166,8 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
       return;
     }
     if (mode.kind === 'onboarding') enterApp();
-    else goBack();
+    // Back pressed while saving already left this screen; a second pop would close the one below.
+    else if (navigation.isFocused()) goBack();
   }
 
   const continueLabel = mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot';
@@ -163,10 +206,8 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
           Pick your home spot
         </Text>
-        <Text style={[type.body, { color: colors.body }]}>
-          The table or court you&apos;ll visit most. Your visits score for it, and you can change it any time.
-        </Text>
-        <LocationNote location={location} />
+        <Text style={[type.body, { color: colors.body }]}>Your visits score for it. Change it any time.</Text>
+        <LocationNote near={near} />
       </View>
 
       {asksName ? (
@@ -184,12 +225,12 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
         />
       ) : null}
 
-      <SpotList options={options} selectedId={selected?.court.id} located={located} onPick={setPickedId} />
-      {options.length === limit && limit < MAX_SPOTS ? (
+      <SpotList near={near} options={options} selectedId={selected?.court.id} onPick={pick} />
+      {near.kind !== 'waiting' && nearest.length === limit && limit < MAX_SPOTS ? (
         <TextLink tone="light" label="Show more spots" onPress={() => setLimit((l) => Math.min(MAX_SPOTS, l + SPOTS_PAGE))} />
       ) : null}
 
-      <DistrictStrip district={district} />
+      <DistrictStrip district={near.kind === 'waiting' ? undefined : district} />
       <SportToggles choices={choices} onToggle={(choice) => setChoices((c) => toggleChoice(c, choice))} />
 
       {/* The credit sits with the spot list it belongs to, keeping the pinned footer short. */}
@@ -198,10 +239,16 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
   );
 }
 
-/** "Your district team": follows the picked spot. */
-function DistrictStrip({ district }: { district: District }) {
+const DISTRICT_HEIGHT = 24;
+
+/** "Your district team": follows the picked spot. Undefined while the spots are still loading. */
+function DistrictStrip({ district }: { district: District | undefined }) {
   return (
     <View
+      accessible
+      // On the row, not the name: the name remounts on every change, and a fresh node isn't announced.
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={district ? `Your district team: ${district.name}` : 'Your district team: finding it'}
       style={{
         borderRadius: radius.lg,
         backgroundColor: colors.primarySoft,
@@ -214,17 +261,45 @@ function DistrictStrip({ district }: { district: District }) {
       }}
     >
       <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.body }]}>Your district team</Text>
-      {/* One line, shrinking to fit: wrapping split "Schwabing-Freimann" mid-word on narrower phones. */}
-      <Text
-        accessibilityLiveRegion="polite"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        style={[type.section, { flexShrink: 1, textAlign: 'right', color: colors.primaryText }]}
-      >
-        {district.name}
-      </Text>
+      {district ? (
+        <DistrictName key={district.id} district={district} />
+      ) : (
+        <View style={{ width: 96, height: DISTRICT_HEIGHT / 2, borderRadius: radius.pill, backgroundColor: colors.track }} />
+      )}
     </View>
+  );
+}
+
+/**
+ * Fades up each time the team changes (keyed by district). A name that would
+ * wrap ("Thalkirchen-Obersendling-Forstenried-Fürstenried-Solln") switches to
+ * its short form instead of splitting mid-word.
+ */
+function DistrictName({ district }: { district: District }) {
+  const [tooLong, setTooLong] = useState(false);
+  return (
+    <Animate
+      loop={false}
+      duration={motion.enter}
+      easing="ease-out"
+      keyframes={{
+        from: { opacity: 0, transform: [{ translateY: 6 }] },
+        to: { opacity: 1, transform: [{ translateY: 0 }] },
+      }}
+      style={{ flexShrink: 1 }}
+    >
+      <Text
+        numberOfLines={tooLong ? 1 : undefined}
+        adjustsFontSizeToFit={tooLong}
+        minimumFontScale={0.8}
+        onTextLayout={(e) => {
+          if (!tooLong && e.nativeEvent.lines.length > 1) setTooLong(true);
+        }}
+        style={[type.section, { textAlign: 'right', color: colors.primaryText }]}
+      >
+        {tooLong ? district.short : district.name}
+      </Text>
+    </Animate>
   );
 }
 
@@ -235,40 +310,56 @@ function SportToggles({ choices, onToggle }: { choices: ReadonlySet<SportChoice>
       <Text style={[type.eyebrow, { color: colors.muted }]}>What do you play?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {SPORT_CHOICES.map(({ choice, label }) => (
-          <Chip key={choice} label={label} selected={choices.has(choice)} onPress={() => onToggle(choice)} />
+          <SportToggle key={choice} label={label} on={choices.has(choice)} onPress={() => onToggle(choice)} />
         ))}
       </View>
     </View>
   );
 }
 
-type SpotListProps = { options: SpotChoice[]; selectedId: string | undefined; located: boolean; onPick: (id: string) => void };
+type SpotListProps = { near: NearFrom; options: SpotChoice[]; selectedId: string | undefined; onPick: (court: Court) => void };
 
-function SpotList({ options, selectedId, located, onPick }: SpotListProps) {
+function SpotList({ near, options, selectedId, onPick }: SpotListProps) {
+  if (near.kind === 'waiting') return <SpotSkeletons />;
   if (options.length === 0) {
     return <Text style={[type.body, { color: colors.body }]}>No spots for that sport in Munich yet. Try another one.</Text>;
   }
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Home spot" style={{ gap: space.snug }}>
-      {options.map((option) => (
-        <SpotOption
-          key={option.court.id}
-          name={spotName(option.court)}
-          meta={spotMeta(option, located)}
-          sport={option.court.sport}
-          selected={option.court.id === selectedId}
-          onPress={() => onPick(option.court.id)}
-        />
+      {options.map((option, index) => (
+        // Keyed by court: rows that stay don't pop again when the list re-sorts, new ones do.
+        <PopIn key={option.court.id} from={0.94} overshoot={1.02} delay={index * ROW_STAGGER_MS}>
+          <SpotOption
+            name={spotName(option.court)}
+            meta={spotMeta(option, near.kind === 'you')}
+            sport={option.court.sport}
+            selected={option.court.id === selectedId}
+            onPress={() => onPick(option.court)}
+          />
+        </PopIn>
+      ))}
+    </View>
+  );
+}
+
+function SpotSkeletons() {
+  return (
+    <View aria-hidden style={{ gap: space.snug }}>
+      {Array.from({ length: SPOTS_PAGE }, (_, i) => (
+        <SpotOptionSkeleton key={i} index={i} />
       ))}
     </View>
   );
 }
 
 /** Says whose "near" the list means, and offers to turn location on. */
-function LocationNote({ location }: { location: LocationState }) {
-  if (location.status === 'located') return null;
-  if (location.status === 'checking' || location.status === 'locating') {
+function LocationNote({ near }: { near: NearFrom }) {
+  if (near.kind === 'you') return null;
+  if (near.kind === 'waiting') {
     return <Text style={[type.caption, { color: colors.muted }]}>Finding spots near you…</Text>;
+  }
+  if (!near.final) {
+    return <Text style={[type.caption, { color: colors.muted }]}>Still finding you, so these are near Marienplatz for now.</Text>;
   }
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>

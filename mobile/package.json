@@ -56,7 +56,8 @@
     "fetch-courts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-courts.mjs",
     "typecheck": "tsc --noEmit",
     "check-clusters": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-clusters.mjs",
-    "check-points": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-points.mjs"
+    "check-points": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-points.mjs",
+    "check-resume": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-resume.mjs"
   },
   "private": true
 }

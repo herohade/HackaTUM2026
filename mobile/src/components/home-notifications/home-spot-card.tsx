@@ -1,18 +1,21 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { LiveDot } from '@/components/live-dot';
+import { Blink, SlideIn } from '@/components/motion';
 import { tap } from '@/components/tap';
 import { useCheckIn } from '@/components/use-check-in';
-import { checkOut, useLiveCounts, useMyCheckIn, useNow, useOpenHour } from '@/features/community/store';
+import snapshot from '@/data/courts-snapshot.json';
+import { checkOut, useCommunity, useLiveCounts, useMyCheckIn, useNow, useOpenHour, type BackendStatus } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
-import { checkInRefusalText } from '@/features/games/check-in-flow';
+import { useCourt, useCourts } from '@/features/courts/use-courts';
+import { checkInRefusalText, type CheckInRefusal } from '@/features/games/check-in-flow';
 import { homeSpotLine } from '@/features/home/home-cards';
-import { useHomeSpot } from '@/features/profile/use-home-spot';
+import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 /** The design's card button is a little taller than Button's `sm`. */
@@ -24,60 +27,144 @@ type Props = {
   onMessage: (text: string) => void;
 };
 
-/** The purple "Your home spot" card: who's there, the open hour, and Check in. */
-export function HomeSpotCard({ onMessage }: Props) {
-  const court = useHomeSpot();
-  return court ? <HomeSpot court={court} onMessage={onMessage} /> : <NoHomeSpot />;
+/**
+ * Which court list `useCourt` looked in. The bundled snapshot is on screen until Overpass answers, and it
+ * misses courts mapped since, so a spot missing from it is not proof the spot is gone.
+ */
+type CourtList = 'placeholder' | 'snapshot-fallback' | 'live';
+
+type CardState =
+  | { kind: 'spot'; court: Court }
+  /** Your check-ins and communities, or the live court list, are still loading, and they may name your spot. */
+  | { kind: 'loading' }
+  /** There is a home spot, but the live court list didn't load and the bundled one lacks it. */
+  | { kind: 'unavailable' }
+  /** There is a home spot, but its court isn't in the live map data (any more). */
+  | { kind: 'lost' }
+  | { kind: 'none' };
+
+/** Pure: which card to show. */
+function cardState(id: string | undefined, court: Court | undefined, backend: BackendStatus, list: CourtList): CardState {
+  if (court) return { kind: 'spot', court };
+  if (id) return missingSpotState(list);
+  if (backend === 'connecting') return { kind: 'loading' };
+  return { kind: 'none' };
 }
 
-function HomeSpot({ court, onMessage }: { court: Court } & Props) {
-  const { checkIn } = useCheckIn({ navigate: 'push' });
-  const liveCounts = useLiveCounts();
-  const openHour = useOpenHour(court.id);
-  const myCheckIn = useMyCheckIn();
-  const now = useNow();
+/** Pure: your home spot isn't in the court list we have. Only the live list may call it gone. */
+function missingSpotState(list: CourtList): CardState {
+  switch (list) {
+    case 'placeholder':
+      return { kind: 'loading' };
+    case 'snapshot-fallback':
+      return { kind: 'unavailable' };
+    case 'live':
+      return { kind: 'lost' };
+  }
+}
 
-  const name = spotName(court);
-  const here = liveCounts.get(court.id) ?? 0;
-  const hereUntil = myCheckIn?.courtId === court.id ? myCheckIn.until : undefined;
-  const line = homeSpotLine({ openHour, hereUntil, now });
+/** Pure: names the list from the query. */
+function courtList(data: readonly Court[] | undefined, isPlaceholderData: boolean): CourtList {
+  if (isPlaceholderData) return 'placeholder';
+  // fetchCourts settles on the very same bundled array when every Overpass mirror fails (use-courts.ts).
+  if (data === bundledSnapshot) return 'snapshot-fallback';
+  return 'live';
+}
 
-  const checkInHere = () => {
-    const refusal = checkIn(court);
-    if (refusal?.kind === 'turn-on-location') router.push('/location-off');
-    else if (refusal) onMessage(checkInRefusalText(refusal));
-  };
+const bundledSnapshot = snapshot as readonly Court[];
 
-  const cta =
-    hereUntil === undefined
-      ? { label: `Check in at ${name}`, run: checkInHere }
-      : { label: `Leave ${name}`, run: checkOut };
-  const openSpot = () => router.push({ pathname: '/court/[id]', params: { id: court.id } });
-
-  return (
-    <OpenSpotPressable onOpen={openSpot} cta={cta}>
-      <SpotFrame>
-        <SpotCardBody name={name} line={line} here={here} checkedIn={hereUntil !== undefined} cta={cta} />
-      </SpotFrame>
-    </OpenSpotPressable>
-  );
+/** The purple "Your home spot" card: who's there, the open hour, and Check in. */
+export function HomeSpotCard({ onMessage }: Props) {
+  const id = useHomeSpotId();
+  const court = useCourt(id);
+  const courts = useCourts();
+  const { backend } = useCommunity();
+  const state = cardState(id, court, backend, courtList(courts.data, courts.isPlaceholderData));
+  switch (state.kind) {
+    case 'spot':
+      return <HomeSpot court={state.court} onMessage={onMessage} />;
+    case 'loading':
+      return <LoadingSpot />;
+    case 'unavailable':
+      // No "Pick it again" here: the spot is probably fine, only the map didn't load.
+      return <NoHomeSpot title="Can't load your home spot right now" line="The court map didn't load. Try again later." />;
+    case 'lost':
+      return <NoHomeSpot title="We can't find your home spot" line="It's no longer on the map." action="Pick it again" />;
+    case 'none':
+      return <NoHomeSpot title="No home spot yet" line="Your first check-in at a spot makes it yours." action="Find a spot" />;
+  }
 }
 
 type Cta = { label: string; run: () => void };
 
+function HomeSpot({ court, onMessage }: { court: Court } & Props) {
+  const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'push' });
+  const liveCounts = useLiveCounts();
+  const openHour = useOpenHour(court.id);
+  const myCheckIn = useMyCheckIn();
+  const now = useNow();
+  // The last refusal, so a development build can offer to check in anyway.
+  const [refusal, setRefusal] = useState<CheckInRefusal | null>(null);
+
+  const name = spotName(court);
+  const here = liveCounts.get(court.id) ?? 0;
+  const hereUntil = myCheckIn?.courtId === court.id ? myCheckIn.until : undefined;
+  const checkedIn = hereUntil !== undefined;
+  const line = homeSpotLine({ openHour, hereUntil, now });
+
+  const handleRefusal = (next: CheckInRefusal | null) => {
+    setRefusal(next);
+    if (next?.kind === 'turn-on-location') router.push('/location-off');
+    else if (next) onMessage(checkInRefusalText(next));
+  };
+
+  // Checked in already, the same call skips straight to finding a buddy (check-in-flow.ts).
+  const main: Cta = {
+    label: checkedIn ? `Find a buddy at ${name}` : `Check in at ${name}`,
+    run: () => handleRefusal(checkIn(court)),
+  };
+  const leave: Cta = { label: `Leave ${name}`, run: checkOut };
+  const openSpot = () => router.push({ pathname: '/court/[id]', params: { id: court.id } });
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <OpenSpotPressable onOpen={openSpot} actions={checkedIn ? [main, leave] : [main]}>
+        <SpotFrame>
+          <SpotHeader here={here} />
+          {checkedIn ? (
+            <CheckedInBody name={name} line={line} findBuddy={main} leave={leave} />
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
+              <SpotText title={name} line={line} underline style={{ flex: 1 }} />
+              <Button label="Check in" accessibilityLabel={main.label} variant="orange" size="sm" onPress={main.run} style={ctaStyle} />
+            </View>
+          )}
+        </SpotFrame>
+      </OpenSpotPressable>
+      {/* Development builds only: demos rarely happen at the spot. checkInAnyway fakes the position, so never in release. */}
+      {__DEV__ && refusal && !checkedIn ? (
+        <SlideIn distance={14} duration={300}>
+          <Button label="Check in anyway (testing)" variant="outline" size="sm" onPress={() => handleRefusal(checkInAnyway(court))} />
+        </SlideIn>
+      ) : null}
+    </View>
+  );
+}
+
 /**
- * Tapping the card (anywhere but its button) opens the spot's page, as in the design. The inner button
- * takes its own touches. A screen reader reads the card as one button, so the inner action is offered
- * as a custom action too (iOS hides an accessible element's children).
+ * Tapping the card (anywhere but its buttons) opens the spot's page, as in the design. The inner buttons
+ * take their own touches. A screen reader reads the card as one button, so the inner actions are offered
+ * as custom actions too (iOS hides an accessible element's children).
  */
-function OpenSpotPressable({ onOpen, cta, children }: { onOpen: () => void; cta: Cta; children: ReactNode }) {
+function OpenSpotPressable({ onOpen, actions, children }: { onOpen: () => void; actions: Cta[]; children: ReactNode }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint="Opens your home spot's page"
-      accessibilityActions={[{ name: 'activate' }, { name: 'cta', label: cta.label }]}
+      accessibilityActions={[{ name: 'activate' }, ...actions.map((a) => ({ name: a.label, label: a.label }))]}
       onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'cta') cta.run();
+        const action = actions.find((a) => a.label === e.nativeEvent.actionName);
+        if (action) action.run();
         else onOpen();
       }}
       onPress={() => {
@@ -91,40 +178,72 @@ function OpenSpotPressable({ onOpen, cta, children }: { onOpen: () => void; cta:
   );
 }
 
-type BodyProps = { name: string; line: string; here: number; checkedIn: boolean; cta: Cta };
+function SpotHeader({ here }: { here: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+      <Eyebrow />
+      {here > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.tight }}>
+          <LiveDot />
+          <Text style={[type.caption, { fontFamily: fonts.bodyHeavy, color: colors.inverse }]}>{here} playing now</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
-function SpotCardBody({ name, line, here, checkedIn, cta }: BodyProps) {
+/** You're at your home spot: find someone to play, or leave. */
+function CheckedInBody({ name, line, findBuddy, leave }: { name: string; line: string; findBuddy: Cta; leave: Cta }) {
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-        <Eyebrow />
-        {here > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.tight }}>
-            <LiveDot />
-            <Text style={[type.caption, { fontFamily: fonts.bodyHeavy, color: colors.inverse }]}>{here} playing now</Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
-        <SpotText title={name} line={line} />
-        {checkedIn ? (
-          <Button label="Leave" accessibilityLabel={cta.label} variant="white" size="sm" onPress={cta.run} style={ctaStyle} />
-        ) : (
-          <Button label="Check in" accessibilityLabel={cta.label} variant="orange" size="sm" onPress={cta.run} style={ctaStyle} />
-        )}
-      </View>
+      <SpotText title={name} line={line} underline />
+      <SlideIn distance={14} duration={350} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Button
+          label="Find a buddy"
+          accessibilityLabel={findBuddy.label}
+          variant="orange"
+          size="sm"
+          onPress={findBuddy.run}
+          style={[ctaStyle, { flex: 1 }]}
+        />
+        <Button
+          label="Leave"
+          accessibilityLabel={leave.label}
+          variant="ghostNight"
+          size="sm"
+          onPress={leave.run}
+          style={[ctaStyle, { paddingHorizontal: space.lg }]}
+        />
+      </SlideIn>
     </>
   );
 }
 
-/** Nobody has checked in or joined anywhere yet: send them to the map. */
-function NoHomeSpot() {
+/** No spot to show: `action` picks one in "Pick your home spot" (change mode for a signed-in player). */
+function NoHomeSpot({ title, line, action }: { title: string; line: string; action?: string }) {
   return (
     <SpotFrame>
       <Eyebrow />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
-        <SpotText title="No home spot yet" line="Your first check-in at a spot makes it yours." />
-        <Button label="Find a spot" variant="orange" size="sm" onPress={() => router.navigate('/map')} style={ctaStyle} />
+        <SpotText title={title} line={line} style={{ flex: 1 }} />
+        {action ? (
+          <Button label={action} variant="orange" size="sm" onPress={() => router.push('/onboarding/home-spot')} style={ctaStyle} />
+        ) : null}
+      </View>
+    </SpotFrame>
+  );
+}
+
+/** Placeholder bars while your check-ins or the live courts load, so "No home spot yet" or "lost" never flashes first. */
+function LoadingSpot() {
+  return (
+    <SpotFrame>
+      <View accessible accessibilityLabel="Loading your home spot" style={{ gap: space.md }}>
+        <Eyebrow />
+        <Blink duration={1200} style={{ gap: space.sm }}>
+          <View style={{ width: '60%', height: 22, borderRadius: radius.xs, backgroundColor: colors.primaryDeep }} />
+          <View style={{ width: '40%', height: 14, borderRadius: radius.xs, backgroundColor: colors.primaryDeep }} />
+        </Blink>
       </View>
     </SpotFrame>
   );
@@ -142,10 +261,15 @@ function Eyebrow() {
   return <Text style={[type.eyebrow, { color: colors.onNightMuted }]}>Your home spot</Text>;
 }
 
-function SpotText({ title, line }: { title: string; line: string }) {
+/** `underline`: the spot's name reads as a link to its page, as in the design. */
+function SpotText({ title, line, underline = false, style }: { title: string; line: string; underline?: boolean; style?: ViewStyle }) {
   return (
-    <View style={{ flex: 1, gap: space.xxs }}>
-      <Text accessibilityRole="header" numberOfLines={2} style={[type.heading, { color: colors.inverse }]}>
+    <View style={[{ gap: space.xxs }, style]}>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={2}
+        style={[type.heading, { color: colors.inverse, textDecorationLine: underline ? 'underline' : 'none' }]}
+      >
         {title}
       </Text>
       <Text style={[type.chip, { fontFamily: fonts.body, color: colors.onNightMuted }]}>{line}</Text>

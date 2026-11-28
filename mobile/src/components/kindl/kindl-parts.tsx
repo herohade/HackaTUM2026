@@ -196,17 +196,19 @@ function Sleeve({ d }: { d: string }) {
 }
 
 /** A cuff (gold, or white for the athlete) with the hand peeking out of it. */
-function Hand({ cuffX, cuffY, handX, handY, handR, cuffColor = C.gold }: {
+function Hand({ cuffX, cuffY, handX, handY, handR, cuffColor = C.gold, cuffR = 15 }: {
   cuffX: number;
   cuffY: number;
   handX: number;
   handY: number;
   handR: number;
   cuffColor?: string;
+  /** The joy pose's raised hands are drawn a little bigger in the design. */
+  cuffR?: number;
 }) {
   return (
     <>
-      <Circle cx={cuffX} cy={cuffY} r={15} fill={cuffColor} />
+      <Circle cx={cuffX} cy={cuffY} r={cuffR} fill={cuffColor} />
       <Circle cx={handX} cy={handY} r={handR} fill={C.skin} />
     </>
   );
@@ -386,3 +388,23 @@ export function RightArmHitting() {
 }
 /** The bottom-left corner of the hitting arm, where the design rotates it from. */
 export const HIT_PIVOT = { x: 172, y: 218 } as const;
+
+/** Left arm thrown high, open hand, gold cuff: jumping for joy (Buddy found). */
+export function LeftArmJoy() {
+  return (
+    <>
+      <Sleeve d="M114 204 Q56 188 44 132" />
+      <Hand cuffX={42} cuffY={129} handX={42} handY={124} handR={14} cuffR={16} />
+    </>
+  );
+}
+
+/** Right arm thrown high, the mirror of `LeftArmJoy`. */
+export function RightArmJoy() {
+  return (
+    <>
+      <Sleeve d="M186 204 Q244 188 256 132" />
+      <Hand cuffX={258} cuffY={129} handX={258} handY={124} handR={14} cuffR={16} />
+    </>
+  );
+}
