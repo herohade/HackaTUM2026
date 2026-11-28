@@ -6,11 +6,17 @@ export function courtTitle(court: Court): string {
 }
 
 export function courtDetails(court: Court, from?: { lat: number; lon: number } | null): string {
-  const [one, many] = SPORTS[court.sport].unit;
-  const parts = [`${court.count} ${court.count === 1 ? one : many}`];
+  const parts = [amountLabel(court)];
   if (court.lit) parts.push('floodlit');
   if (from) parts.push(formatDistance(distanceMeters(from.lat, from.lon, court.lat, court.lon)));
   return parts.join(', ');
+}
+
+/** "3 tables", or for a playground that only says it has table tennis: "tables (number unknown)". */
+export function amountLabel(court: Court): string {
+  const [one, many] = SPORTS[court.sport].unit;
+  if (!court.countKnown) return `${many} (number unknown)`;
+  return `${court.count} ${court.count === 1 ? one : many}`;
 }
 
 export function formatDistance(meters: number): string {
