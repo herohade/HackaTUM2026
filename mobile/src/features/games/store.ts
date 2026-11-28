@@ -456,7 +456,7 @@ export function submitScore(gameId: string, score: Score): { ok: true } | { ok: 
   const canonicalGameId = resolveId(gameIdAliases, gameId) ?? gameId;
   const game = store.get().games.find((g) => g.id === canonicalGameId);
   if (!game) return { ok: false, reason: 'not-found' };
-  if (!isCompleteScore(score, game.bestOf)) return { ok: false, reason: 'invalid-score' };
+  if (!isCompleteScore(score, game)) return { ok: false, reason: 'invalid-score' };
   if (!canStillEnter(game)) return { ok: false, reason: 'closed' };
   if (getSettings().friendlyOnly && !hasEntryBy(game, ME_ID)) return { ok: false, reason: 'friendly-only' };
 

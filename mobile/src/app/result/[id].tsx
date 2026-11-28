@@ -36,12 +36,11 @@ import {
   isNewDispute,
   resultCoins,
   resultView,
-  setsToWin,
   shownScore,
-  stepSets,
   type ResultView,
   type Sides,
 } from '@/features/games/match-result';
+import { finishedScoreHint, maxScore, scoreFormat, stepScore } from '@/features/games/format';
 import { ANSWER_WINDOW_MS, isCompleteScore, opponentOf, scoreFrom, type Game, type GameStatus } from '@/features/games/results';
 import { demoOpponentDisputes, markFriendly, submitScore, useGame, useMyGames } from '@/features/games/store';
 import { isRepeatThisWeek } from '@/features/points/repeat';
@@ -79,7 +78,8 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
 
   const friendlyOnly = settings.friendlyOnly && view.kind === 'enter';
   const editing = (view.kind === 'enter' || view.kind === 'fix') && !friendlyOnly;
-  const step = (side: Side, by: 1 | -1) => setDraft((d) => ({ ...d, [side]: stepSets(d[side], by, game.bestOf) }));
+  const format = scoreFormat(game.sport, game.bestOf);
+  const step = (side: Side, by: 1 | -1) => setDraft((d) => ({ ...d, [side]: stepScore(d[side], by, format) }));
   const showFriendlyNote = friendlyOnly || (view.kind === 'done' && view.outcome === 'friendly');
   const { mine } = useGamePoints(game.id);
 
@@ -99,7 +99,8 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
         me={me}
         them={them}
         score={editing ? draft : shownScore(game, status, ME_ID)}
-        steppers={editing ? { onStep: step, max: setsToWin(game.bestOf) } : undefined}
+        steppers={editing ? { onStep: step, max: maxScore(format) } : undefined}
+        format={format}
       />
       {showFriendlyNote ? <FriendlyNote /> : <ConfirmCard theirName={them.name} states={confirmStates(game, status, ME_ID)} />}
       {friendlyOnly ? <FriendlyOnlyActions onDone={() => warnIfUnexpected(markFriendly(game.id))} /> : null}
@@ -125,8 +126,8 @@ function Entering({ game, view, draft }: { game: Game; view: ResultView; draft: 
   return (
     <EnterActions
       view={view.kind === 'fix' ? 'fix' : 'enter'}
-      setsToWin={setsToWin(game.bestOf)}
-      canConfirm={isCompleteScore(score, game.bestOf)}
+      confirmHint={finishedScoreHint(scoreFormat(game.sport, game.bestOf))}
+      canConfirm={isCompleteScore(score, game)}
       onConfirm={submit}
       onFriendly={() => warnIfUnexpected(markFriendly(game.id))}
       onOtherOptions={() => router.push({ pathname: '/dispute/[id]', params: { id: game.id } })}

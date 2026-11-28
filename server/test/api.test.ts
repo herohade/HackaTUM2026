@@ -464,6 +464,25 @@ describe('buddy requests and 1v1 games', () => {
     wsA.close();
   });
 
+  test('football and streetball score one game in goals or points; only football allows a draw', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    const pitch = { id: 'soccer-node-1', sport: 'soccer', name: 'Pitch', lat: 48.15, lon: 11.56 };
+    const hoop = { id: 'basketball-node-1', sport: 'basketball', name: 'Hoop', lat: 48.15, lon: 11.56 };
+    await call('POST', '/courts', a.token, pitch);
+    await call('POST', '/courts', a.token, hoop);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-fb', courtId: pitch.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-fb/accept', a.token, { gameId: 'game-fb' });
+    assert.equal((await call('POST', '/games/game-fb/score', a.token, { score: [3, 3] })).status, 200);
+    assert.equal((await call('POST', '/games/game-fb/score', b.token, { score: [3, 3] })).status, 200);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-bb', courtId: hoop.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-bb/accept', a.token, { gameId: 'game-bb' });
+    assert.equal((await call('POST', '/games/game-bb/score', a.token, { score: [21, 21] })).status, 400);
+    assert.equal((await call('POST', '/games/game-bb/score', a.token, { score: [21, 300] })).status, 400);
+    assert.equal((await call('POST', '/games/game-bb/score', a.token, { score: [21, 17] })).status, 200);
+  });
+
   test('only a player can cancel a game, and only before a result is entered', async () => {
     const [a, b, c] = [await signUp(), await signUp(), await signUp()];
     await call('POST', '/courts', a.token, COURT);

@@ -78,15 +78,6 @@ export function enteredScores(game: Game, myId: string, theirId: string): { mine
   return { mine: scoreFor(game, mine.score, myId), theirs: scoreFor(game, theirs.score, theirId) };
 }
 
-export function setsToWin(bestOf: Game['bestOf']): number {
-  return Math.ceil(bestOf / 2);
-}
-
-/** One set more or less on a stepper, kept between 0 and the sets needed to win. */
-export function stepSets(sets: number, by: 1 | -1, bestOf: Game['bestOf']): number {
-  return Math.min(setsToWin(bestOf), Math.max(0, sets + by));
-}
-
 /**
  * Identifies the mismatch currently on record. A fixed score that still
  * doesn't match is a new entry with a new expiry, so it counts as a new

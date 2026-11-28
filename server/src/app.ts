@@ -95,20 +95,26 @@ function imageType(buf: Buffer): 'image/jpeg' | 'image/png' | null {
   return null;
 }
 
-/** A finished score: someone reached the sets needed to win, the other didn't. */
-function isCompleteScore(score: unknown, bestOf: 1 | 3): score is [number, number] {
+/**
+ * How a game is scored, by sport; same rule as mobile/src/features/games/format.ts, keep them in step.
+ * Set sports: best of `bestOf` sets, the score is sets won. Others: one game, the score is points or
+ * goals (up to MAX_POINTS each), and only football can end in a draw.
+ */
+const SET_SPORTS = ['table_tennis', 'tennis', 'volleyball', 'beachvolleyball'];
+const DRAW_SPORTS = ['soccer'];
+const MAX_POINTS = 199;
+
+/** A finished score for this game's sport. */
+function isCompleteScore(score: unknown, sport: string, bestOf: 1 | 3): score is [number, number] {
   if (!Array.isArray(score) || score.length !== 2) return false;
   const [a, b] = score;
-  const toWin = Math.ceil(bestOf / 2);
-  return (
-    typeof a === 'number' &&
-    typeof b === 'number' &&
-    Number.isInteger(a) &&
-    Number.isInteger(b) &&
-    Math.max(a, b) === toWin &&
-    Math.min(a, b) >= 0 &&
-    Math.min(a, b) < toWin
-  );
+  if (typeof a !== 'number' || typeof b !== 'number' || !Number.isInteger(a) || !Number.isInteger(b) || Math.min(a, b) < 0) return false;
+  if (SET_SPORTS.includes(sport)) {
+    const toWin = Math.ceil(bestOf / 2);
+    return Math.max(a, b) === toWin && Math.min(a, b) < toWin;
+  }
+  if (Math.max(a, b) > MAX_POINTS) return false;
+  return DRAW_SPORTS.includes(sport) || a !== b;
 }
 
 /** Simple fixed-window limit per IP, e.g. for creating accounts. */
@@ -638,7 +644,7 @@ export function createApp(db: Db, opts: Options) {
     const now = Date.now();
     tx(db, () => {
       const game = needGameForPlayer(params[0], user.id);
-      if (!isCompleteScore(body.score, game.best_of)) throw bad('invalid-score');
+      if (!isCompleteScore(body.score, game.sport, game.best_of)) throw bad('invalid-score');
       if (!gameSummary(game, now).canEnter) throw new HttpError(409, 'closed');
       q.setGameResultKind.run('ranked', null, game.id);
       q.upsertGameEntry.run(game.id, user.id, body.score[0], body.score[1], now);

@@ -12,6 +12,7 @@
  */
 import type { User } from '@/features/community/types';
 import type { Sport } from '@/features/courts/osm';
+import { isFinishedScore, scoreFormat } from '@/features/games/format';
 import { DAY } from '@/features/time/week';
 
 export const ANSWER_WINDOW_MS = DAY;
@@ -107,11 +108,9 @@ export function scoreFrom(game: Game, userId: string, mine: number, theirs: numb
   return game.players[0].id === userId ? [mine, theirs] : [theirs, mine];
 }
 
-/** A finished score: someone reached the sets needed to win, the other didn't. */
-export function isCompleteScore(score: Score, bestOf: Game['bestOf']): boolean {
-  const toWin = Math.ceil(bestOf / 2);
-  const [a, b] = score;
-  return Number.isInteger(a) && Number.isInteger(b) && Math.max(a, b) === toWin && Math.min(a, b) >= 0 && Math.min(a, b) < toWin;
+/** A finished score for this game's sport (sets or points, see features/games/format.ts). */
+export function isCompleteScore(score: Score, game: Pick<Game, 'sport' | 'bestOf'>): boolean {
+  return isFinishedScore(score, scoreFormat(game.sport, game.bestOf));
 }
 
 export function winnerOf(game: Game, score: Score): User | undefined {

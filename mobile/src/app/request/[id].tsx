@@ -23,6 +23,7 @@ import { districtById, type DistrictId } from '@/features/districts/districts';
 import { spotName } from '@/features/courts/format';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
+import { formatLabel, scoreFormat } from '@/features/games/format';
 import { isRegularAt, requestPhase } from '@/features/games/match-request';
 import { REQUEST_BEST_OF, timeLeft, type BuddyRequest } from '@/features/games/requests';
 import { playedBefore } from '@/features/games/results';
@@ -170,7 +171,7 @@ function Tags({ request }: { request: BuddyRequest }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm }}>
       <Pill tone="night" label={SPORTS[request.sport].label} style={tag} />
-      <Pill tone="night" label={`Best of ${REQUEST_BEST_OF}`} style={tag} />
+      <Pill tone="night" label={formatLabel(scoreFormat(request.sport, REQUEST_BEST_OF))} style={tag} />
       {newBuddy ? <Pill tone="night" label={`New buddy +${COINS.newBuddy}`} style={tag} /> : null}
     </View>
   );

@@ -5,6 +5,7 @@ import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { tap } from '@/components/tap';
 import type { User } from '@/features/community/types';
+import { scoreUnit, type ScoreFormat } from '@/features/games/format';
 import type { Sides } from '@/features/games/match-result';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
@@ -12,7 +13,7 @@ export type Side = keyof Sides;
 
 type Steppers = {
   onStep: (side: Side, by: 1 | -1) => void;
-  /** Sets needed to win; "+" stops there. */
+  /** Sets needed to win, or the points cap; "+" stops there. */
   max: number;
 };
 
@@ -23,6 +24,8 @@ type Props = {
   score?: Sides;
   /** Shown while entering a score. */
   steppers?: Steppers;
+  /** Sets, goals or points (features/games/format.ts). */
+  format: ScoreFormat;
 };
 
 /** Stepper colours: purple for you, teal for the other player. */
@@ -36,7 +39,7 @@ const AVATAR = 54;
 const COLON_DROP = 60;
 
 /** "You 2 : 1 Lena", with − and + under each score while entering it. */
-export function ScoreCard({ me, them, score, steppers }: Props) {
+export function ScoreCard({ me, them, score, steppers, format }: Props) {
   return (
     <Card
       elevation="high"
@@ -49,28 +52,29 @@ export function ScoreCard({ me, them, score, steppers }: Props) {
         gap: 0,
       }}
     >
-      <PlayerScore user={me} name="You" side="mine" sets={score?.mine} steppers={steppers} />
+      <PlayerScore user={me} name="You" side="mine" sets={score?.mine} steppers={steppers} format={format} />
       {score ? (
         <Text aria-hidden style={[type.hero, { color: colors.outline, marginTop: COLON_DROP }]}>
           :
         </Text>
       ) : null}
-      <PlayerScore user={them} name={them.name} side="theirs" sets={score?.theirs} steppers={steppers} />
+      <PlayerScore user={them} name={them.name} side="theirs" sets={score?.theirs} steppers={steppers} format={format} />
     </Card>
   );
 }
 
-type PlayerScoreProps = { user: User; name: string; side: Side; sets?: number; steppers?: Steppers };
+type PlayerScoreProps = { user: User; name: string; side: Side; sets?: number; steppers?: Steppers; format: ScoreFormat };
 
-function PlayerScore({ user, name, side, sets, steppers }: PlayerScoreProps) {
+function PlayerScore({ user, name, side, sets, steppers, format }: PlayerScoreProps) {
   const forWhom = side === 'mine' ? 'you' : name;
+  const one = scoreUnit(format, 1).replace(/^1 /, '');
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: space.sm }}>
       <Avatar name={user.name} id={user.id} size={AVATAR} />
       <Text style={[type.label, { color: colors.text }]}>{name}</Text>
       {sets === undefined ? null : (
         <Text
-          accessibilityLabel={`${name}: ${sets} ${sets === 1 ? 'set' : 'sets'}`}
+          accessibilityLabel={`${name}: ${scoreUnit(format, sets)}`}
           accessibilityLiveRegion="polite"
           style={[type.score, { color: colors.text, fontVariant: ['tabular-nums'] }]}
         >
@@ -82,14 +86,14 @@ function PlayerScore({ user, name, side, sets, steppers }: PlayerScoreProps) {
           <StepButton
             icon="minus"
             look={STEPPER_LOOK[side].minus}
-            label={`One set less for ${forWhom}`}
+            label={`One ${one} less for ${forWhom}`}
             disabled={sets <= 0}
             onPress={() => steppers.onStep(side, -1)}
           />
           <StepButton
             icon="plus"
             look={STEPPER_LOOK[side].plus}
-            label={`One set more for ${forWhom}`}
+            label={`One ${one} more for ${forWhom}`}
             disabled={sets >= steppers.max}
             onPress={() => steppers.onStep(side, 1)}
           />

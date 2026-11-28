@@ -12,8 +12,8 @@ const FIX_TEXT = "Your scores don't match. Fix yours if you made a mistake, or k
 
 type EnterProps = {
   view: 'enter' | 'fix';
-  /** First to `setsToWin` sets; the confirm button waits for a finished score. */
-  setsToWin: number;
+  /** Why "Confirm result" is still off: what a finished score needs (features/games/format.ts). */
+  confirmHint: string;
   canConfirm: boolean;
   onConfirm: () => void;
   onFriendly: () => void;
@@ -24,7 +24,7 @@ type EnterProps = {
 };
 
 /** "Confirm result" and "It was just a friendly game". */
-export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendly, onOtherOptions, onDevDispute }: EnterProps) {
+export function EnterActions({ view, confirmHint, canConfirm, onConfirm, onFriendly, onOtherOptions, onDevDispute }: EnterProps) {
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
       <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>
@@ -34,7 +34,7 @@ export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendl
         label="Confirm result"
         size="lg"
         disabled={!canConfirm}
-        accessibilityHint={canConfirm ? undefined : `Set the score first. The first to ${setsToWin} sets wins.`}
+        accessibilityHint={canConfirm ? undefined : confirmHint}
         onPress={onConfirm}
       />
       <Button label="It was just a friendly game" variant="outline" size="md" onPress={onFriendly} />
