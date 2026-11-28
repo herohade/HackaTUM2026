@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import MapView, { Circle, Marker, type MapStyleElement, type Region } from 'react-native-maps';
 
+import { DOT, JOINED_DOT } from '@/components/map-dots';
 import type { Access } from '@/features/community/facts';
 import type { Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
@@ -22,11 +23,15 @@ export type CourtMapProps = {
 };
 
 const MUNICH: Region = { latitude: 48.1374, longitude: 11.5755, latitudeDelta: 0.06, longitudeDelta: 0.06 };
-const MAX_MARKERS = 200;
-/** Zoomed out further than this, nearby courts are grouped into count bubbles. */
-const GROUP_ABOVE_DELTA = 0.025;
-/** Zoomed in closer than this, plain dots become sport icons. */
-const ICONS_BELOW_DELTA = 0.012;
+const MAX_MARKERS = 250;
+/** Zoom levels (like web maps: +1 = twice as close). Below GROUP_BELOW, nearby courts become count bubbles. */
+const GROUP_BELOW_ZOOM = 14;
+/** From this zoom on, dots become sport icons. */
+const ICONS_FROM_ZOOM = 15;
+/** Grouping cells per screen width at any zoom. */
+const CELLS_ACROSS = 6;
+/** Degrees of longitude are shorter than latitude at Munich's latitude (cos 48°). */
+const LAT_PER_LON = Math.cos((48.14 * Math.PI) / 180);
 
 /**
  * Heat around courts where people are checked in: stacked translucent circles,
@@ -51,8 +56,10 @@ const QUIET_MAP: MapStyleElement[] = [
 ];
 
 type Item =
-  | { kind: 'court'; court: Court; live: number; joined: boolean }
-  | { kind: 'group'; id: string; lat: number; lon: number; count: number };
+  | { kind: 'court'; key: string; court: Court; live: number; joined: boolean }
+  | { kind: 'group'; key: string; lat: number; lon: number; count: number };
+
+const zoomOf = (region: Region) => Math.round(Math.log2(360 / Math.max(region.longitudeDelta, 1e-6)));
 
 export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLocation, recenterKey }: CourtMapProps) {
   const map = useRef<MapView>(null);
@@ -68,62 +75,58 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
   }, [recenterKey, userLocation]);
 
   const shown = useMemo(() => courts.filter((c) => access.get(c.id) !== 'private'), [courts, access]);
+  const zoom = zoomOf(region);
+  const icons = zoom >= ICONS_FROM_ZOOM;
 
   const items = useMemo(() => {
-    const padLat = region.latitudeDelta * 0.6;
-    const padLon = region.longitudeDelta * 0.6;
-    const inView = shown.filter(
-      (c) => Math.abs(c.lat - region.latitude) < padLat && Math.abs(c.lon - region.longitude) < padLon,
-    );
-
+    const padLat = region.latitudeDelta * 0.75;
+    const padLon = region.longitudeDelta * 0.75;
     const out: Item[] = [];
     const rest: Court[] = [];
-    for (const c of inView) {
+    for (const c of shown) {
+      if (Math.abs(c.lat - region.latitude) > padLat || Math.abs(c.lon - region.longitude) > padLon) continue;
       const live = liveCounts.get(c.id) ?? 0;
-      if (live > 0 || joined.has(c.id)) out.push({ kind: 'court', court: c, live, joined: joined.has(c.id) });
+      const isJoined = joined.has(c.id);
+      if (live > 0 || isJoined) out.push({ kind: 'court', key: `c:${c.id}:${live}:${isJoined}:${icons}`, court: c, live, joined: isJoined });
       else rest.push(c);
     }
 
-    if (region.latitudeDelta <= GROUP_ABOVE_DELTA) {
-      for (const c of rest) out.push({ kind: 'court', court: c, live: 0, joined: false });
+    if (zoom >= GROUP_BELOW_ZOOM) {
+      for (const c of rest) out.push({ kind: 'court', key: `c:${c.id}:0:false:${icons}`, court: c, live: 0, joined: false });
     } else {
-      // Fixed grid in map space: cells don't jump around while panning.
-      const cellLat = region.latitudeDelta / 9;
-      const cellLon = region.longitudeDelta / 6;
+      // Cells are fixed per zoom level (not per viewport), so panning keeps the
+      // same groups and markers instead of rebuilding them.
+      const cellLon = 360 / 2 ** zoom / CELLS_ACROSS;
+      const cellLat = cellLon * LAT_PER_LON;
       const cells = new Map<string, Court[]>();
       for (const c of rest) {
-        const key = `${Math.floor(c.lat / cellLat)}:${Math.floor(c.lon / cellLon)}`;
+        const key = `${zoom}:${Math.floor(c.lat / cellLat)}:${Math.floor(c.lon / cellLon)}`;
         const cell = cells.get(key);
         if (cell) cell.push(c);
         else cells.set(key, [c]);
       }
       for (const [key, cell] of cells) {
         if (cell.length === 1) {
-          out.push({ kind: 'court', court: cell[0], live: 0, joined: false });
+          out.push({ kind: 'court', key: `c:${cell[0].id}:0:false:false`, court: cell[0], live: 0, joined: false });
         } else {
           const lat = cell.reduce((s, c) => s + c.lat, 0) / cell.length;
           const lon = cell.reduce((s, c) => s + c.lon, 0) / cell.length;
-          out.push({ kind: 'group', id: key, lat, lon, count: cell.length });
+          out.push({ kind: 'group', key: `g:${key}:${cell.length}`, lat, lon, count: cell.length });
         }
       }
     }
-    // Live and joined first, so the cap never drops them.
+    // Live and joined come first, so the cap never drops them.
     return out.slice(0, MAX_MARKERS);
-  }, [shown, region, liveCounts, joined]);
+  }, [shown, region, zoom, icons, liveCounts, joined]);
 
   // Heat is drawn for every live court, even off-screen ones, so it's visible while panning.
   const hot = useMemo(() => shown.filter((c) => (liveCounts.get(c.id) ?? 0) > 0), [shown, liveCounts]);
 
-  // Custom marker views must draw once with tracking on, otherwise Android
-  // may render them blank. Track for a moment after each change, then stop.
-  const [settled, setSettled] = useState<Item[] | null>(null);
-  const tracking = settled !== items;
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(items), 800);
-    return () => clearTimeout(id);
-  }, [items]);
-
-  const icons = region.latitudeDelta < ICONS_BELOW_DELTA;
+  const zoomInto = (lat: number, lon: number) =>
+    map.current?.animateToRegion(
+      { latitude: lat, longitude: lon, latitudeDelta: region.latitudeDelta / 3, longitudeDelta: region.longitudeDelta / 3 },
+      350,
+    );
 
   return (
     <MapView
@@ -158,69 +161,89 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
         ));
       })}
 
-      {items.map((item) =>
-        item.kind === 'group' ? (
+      {items.map((item) => {
+        if (item.kind === 'group') {
+          return (
+            <ViewMarker key={item.key} lat={item.lat} lon={item.lon} zIndex={5} onPress={() => zoomInto(item.lat, item.lon)}>
+              <GroupBubble count={item.count} />
+            </ViewMarker>
+          );
+        }
+        const { court, live } = item;
+        if (live > 0) {
+          return (
+            <ViewMarker key={item.key} lat={court.lat} lon={court.lon} zIndex={100 + live} onPress={() => onSelect(court)}>
+              <LivePin court={court} live={live} />
+            </ViewMarker>
+          );
+        }
+        if (icons) {
+          return (
+            <ViewMarker key={item.key} lat={court.lat} lon={court.lon} zIndex={item.joined ? 20 : 10} onPress={() => onSelect(court)}>
+              <IconPin court={court} joined={item.joined} />
+            </ViewMarker>
+          );
+        }
+        // The common case: a native image marker. No React view to draw or track.
+        return (
           <Marker
-            key={`g-${item.id}-${item.count}`}
-            coordinate={{ latitude: item.lat, longitude: item.lon }}
-            tracksViewChanges={tracking}
+            key={item.key}
+            coordinate={{ latitude: court.lat, longitude: court.lon }}
+            image={item.joined ? JOINED_DOT[court.sport] : DOT[court.sport]}
             anchor={{ x: 0.5, y: 0.5 }}
-            zIndex={5}
-            onPress={() =>
-              map.current?.animateToRegion(
-                {
-                  latitude: item.lat,
-                  longitude: item.lon,
-                  latitudeDelta: region.latitudeDelta / 3,
-                  longitudeDelta: region.longitudeDelta / 3,
-                },
-                350,
-              )
-            }
-          >
-            <GroupBubble count={item.count} />
-          </Marker>
-        ) : (
-          <Marker
-            key={`${item.court.id}:${item.live}:${item.joined}:${icons}`}
-            coordinate={{ latitude: item.court.lat, longitude: item.court.lon }}
-            onPress={() => onSelect(item.court)}
-            tracksViewChanges={tracking}
-            anchor={{ x: 0.5, y: 0.5 }}
-            zIndex={item.live > 0 ? 100 + item.live : item.joined ? 20 : 10}
-          >
-            {item.live > 0 ? (
-              <LivePin court={item.court} live={item.live} />
-            ) : (
-              <CourtDot court={item.court} joined={item.joined} icon={icons} />
-            )}
-          </Marker>
-        ),
-      )}
+            tracksViewChanges={false}
+            zIndex={item.joined ? 20 : 10}
+            onPress={() => onSelect(court)}
+          />
+        );
+      })}
     </MapView>
   );
 }
 
-/** A quiet court: a small dot in its sport colour, or a sport icon when zoomed in. */
-function CourtDot({ court, joined, icon }: { court: Court; joined: boolean; icon: boolean }) {
-  const t = useTokens();
+/**
+ * A marker drawn from a React view. It has to track view changes until it's
+ * drawn once (Android draws it blank otherwise); after that tracking is off,
+ * which is what keeps the map smooth. Each marker does this on its own, so
+ * a zoom only redraws the markers that actually changed.
+ */
+function ViewMarker(props: { lat: number; lon: number; zIndex: number; onPress: () => void; children: ReactNode }) {
+  const [tracking, setTracking] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setTracking(false), 500);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <Marker
+      coordinate={{ latitude: props.lat, longitude: props.lon }}
+      anchor={{ x: 0.5, y: 0.5 }}
+      tracksViewChanges={tracking}
+      zIndex={props.zIndex}
+      onPress={props.onPress}
+    >
+      {props.children}
+    </Marker>
+  );
+}
+
+/** Zoomed in: the sport icon instead of a dot. */
+function IconPin({ court, joined }: { court: Court; joined: boolean }) {
   const sport = SPORTS[court.sport];
-  const size = icon ? 28 : joined ? 16 : 12;
   return (
     <View style={{ padding: 4 }}>
       <View
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
+          width: 30,
+          height: 30,
+          borderRadius: 15,
           backgroundColor: sport.color,
           borderWidth: joined ? 3 : 2,
-          borderColor: joined ? t.primary : '#FFFFFF',
+          borderColor: joined ? '#14181C' : '#FFFFFF',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {icon && <Text style={{ fontSize: 13 }}>{sport.emoji}</Text>}
+        <Text style={{ fontSize: 14 }}>{sport.emoji}</Text>
       </View>
     </View>
   );
@@ -267,9 +290,11 @@ function LivePin({ court, live }: { court: Court; live: number }) {
   );
 }
 
-/** Several courts close together, zoomed out. Neutral, so it doesn't compete with live pins. */
+/**
+ * Several courts close together, zoomed out. Always white with dark text (not
+ * the app theme): it sits on the map, which can be light or dark either way.
+ */
 function GroupBubble({ count }: { count: number }) {
-  const t = useTokens();
   const size = Math.min(26 + Math.log2(count) * 4, 44);
   return (
     <View style={{ padding: 4 }}>
@@ -278,15 +303,15 @@ function GroupBubble({ count }: { count: number }) {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: t.card,
+          backgroundColor: '#FFFFFF',
           borderWidth: 1,
-          borderColor: t.line,
+          borderColor: 'rgba(20, 24, 28, 0.15)',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 1px 4px rgba(20, 24, 28, 0.15)',
+          boxShadow: '0 1px 4px rgba(0, 0, 0, 0.25)',
         }}
       >
-        <Text style={{ fontSize: 12, fontWeight: '700', color: t.text, fontVariant: ['tabular-nums'] }}>{count}</Text>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: '#14181C', fontVariant: ['tabular-nums'] }}>{count}</Text>
       </View>
     </View>
   );
