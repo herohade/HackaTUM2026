@@ -1,0 +1,110 @@
+/**
+ * SQLite database (one file, default server/data/munich-sports.db).
+ *
+ * Courts come from OpenStreetMap in the app; this database stores what people
+ * do there. Times are milliseconds since 1970 (what the app uses).
+ * Privacy: nobody's location is stored. The check-in route gets the phone's
+ * position, computes the distance to the court and keeps only "verified".
+ */
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+const SCHEMA = `
+create table if not exists users (
+  id text primary key,
+  token_hash text not null unique,
+  name text not null check (length(trim(name)) between 1 and 30),
+  created_at integer not null
+);
+
+-- Copy of an OSM court the first time someone uses it (distance check, notification texts).
+create table if not exists courts (
+  id text primary key check (length(id) between 1 and 80),
+  sport text not null check (length(sport) <= 30),
+  name text check (name is null or length(name) <= 120),
+  lat real not null check (lat between -90 and 90),
+  lon real not null check (lon between -180 and 180),
+  created_at integer not null
+);
+
+create table if not exists memberships (
+  court_id text not null references courts (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  joined_at integer not null,
+  primary key (court_id, user_id)
+);
+create index if not exists memberships_user_idx on memberships (user_id);
+
+create table if not exists check_ins (
+  id text primary key,
+  court_id text not null references courts (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  created_at integer not null,
+  until integer not null,
+  -- The phone was within 150 m of the court. Only verified check-ins score.
+  verified integer not null check (verified in (0, 1))
+);
+create index if not exists check_ins_court_idx on check_ins (court_id, created_at);
+create index if not exists check_ins_user_idx on check_ins (user_id, until);
+
+create table if not exists matches (
+  id text primary key,
+  court_id text not null references courts (id) on delete cascade,
+  sport text not null check (length(sport) <= 30),
+  title text not null check (length(trim(title)) between 1 and 60),
+  starts_at integer not null,
+  spots integer not null check (spots between 2 and 22),
+  level text not null check (level in ('casual', 'intermediate', 'competitive')),
+  note text check (note is null or length(note) <= 280),
+  host_id text not null references users (id) on delete cascade,
+  created_at integer not null
+);
+create index if not exists matches_court_idx on matches (court_id, starts_at);
+
+create table if not exists match_players (
+  match_id text not null references matches (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  joined_at integer not null,
+  primary key (match_id, user_id)
+);
+
+create table if not exists votes (
+  court_id text not null references courts (id) on delete cascade,
+  topic text not null check (topic in ('access', 'hours')),
+  user_id text not null references users (id) on delete cascade,
+  value text not null check (length(value) <= 20),
+  updated_at integer not null,
+  primary key (court_id, topic, user_id)
+);
+
+-- Expo push tokens; never sent to other users.
+create table if not exists push_tokens (
+  token text primary key check (length(token) <= 200),
+  user_id text not null references users (id) on delete cascade,
+  updated_at integer not null
+);
+`;
+
+export type Db = DatabaseSync;
+
+export function openDb(path: string): Db {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 5000;');
+  db.exec(SCHEMA);
+  return db;
+}
+
+/** Runs fn in a transaction; rolls back if it throws. */
+export function tx<T>(db: Db, fn: () => T): T {
+  db.exec('begin immediate');
+  try {
+    const result = fn();
+    db.exec('commit');
+    return result;
+  } catch (e) {
+    db.exec('rollback');
+    throw e;
+  }
+}
