@@ -40,6 +40,11 @@ export type CourtMapProps = {
 };
 
 /*
+ * Markers follow design "3 Map" (design/screens/Map.dc.html): quiet spots are
+ * white (a small dot zoomed out, the white "0" pin zoomed in), clusters are white
+ * bubbles with the count, and spots with people or a holding district are the
+ * coloured pins with the number of people.
+ *
  * Performance notes (zooming used to lag):
  * - Quiet courts, your communities and clusters are pre-rendered PNGs
  *   (scripts/make-map-dots.mjs). The map draws those natively; React views
@@ -57,7 +62,7 @@ const MUNICH: Region = { latitude: 48.1374, longitude: 11.5755, latitudeDelta: 0
 const MAX_MARKERS = 200;
 /** Web-map zoom levels (+1 = twice as close). Above this, every court is shown on its own. */
 const CLUSTER_MAX_ZOOM = 15;
-/** From this zoom on, dots become bigger pins. */
+/** From this zoom on, quiet dots become the design's white "0" pins. */
 const PINS_FROM_ZOOM = 16;
 /** Courts closer than this many screen points are clustered. */
 const CLUSTER_RADIUS = 48;
@@ -323,11 +328,11 @@ export function CourtMap({
 /** The common case: a court as a native image. Nothing for React Native to draw. */
 const CourtMarker = memo(function CourtMarker(props: { court: Court; joined: boolean; big: boolean; onSelect: (c: Court) => void }) {
   const { court, joined, big, onSelect } = props;
-  const images = big ? (joined ? JOINED_PIN : PIN) : joined ? JOINED_DOT : DOT;
+  const image = big ? (joined ? JOINED_PIN : PIN) : joined ? JOINED_DOT : DOT;
   return (
     <Marker
       coordinate={{ latitude: court.lat, longitude: court.lon }}
-      image={images[court.sport]}
+      image={image}
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={false}
       zIndex={joined ? 20 : 10}
@@ -337,7 +342,7 @@ const CourtMarker = memo(function CourtMarker(props: { court: Court; joined: boo
   );
 });
 
-/** Several courts close together: a pre-rendered bubble in the colour of the most common sport. */
+/** Several courts close together: a pre-rendered white bubble with the count. */
 const GroupMarker = memo(function GroupMarker(props: {
   id: number;
   lat: number;
@@ -351,7 +356,7 @@ const GroupMarker = memo(function GroupMarker(props: {
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lon }}
-      image={GROUP[sport][i]}
+      image={GROUP[i]}
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={false}
       zIndex={5}
