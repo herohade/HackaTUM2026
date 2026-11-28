@@ -9,7 +9,6 @@ import { Toast } from '@/components/banner';
 import { Button } from '@/components/button';
 import { AppInfo } from '@/components/ranks-profile/app-info';
 import { DetailRow, DetailsCard, GroupTitle } from '@/components/ranks-profile/details-card';
-import { EditProfileCard } from '@/components/ranks-profile/edit-profile-card';
 import { HomeSpotCard } from '@/components/ranks-profile/home-spot-card';
 import { CheckedInCard, MyMatches, MySpots } from '@/components/ranks-profile/my-activity';
 import { ProfileHero } from '@/components/ranks-profile/profile-hero';
@@ -26,7 +25,9 @@ import { signOut, updateProfile, useMe, useProfile } from '@/features/profile/st
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, radius, space, type } from '@/theme/tokens';
 
-type Editing = 'none' | 'profile' | 'home-spot';
+type Editing = 'none' | 'home-spot';
+
+const toEdit = () => router.push('/profile/edit');
 
 export default function ProfileScreen() {
   const profile = useProfile();
@@ -57,23 +58,11 @@ export default function ProfileScreen() {
           subtitle={heroSubtitle(profile, home)}
           stats={stats}
           actionLabel={signedIn ? 'Edit' : 'Sign in'}
-          actionHint={signedIn ? 'Change your name and district' : 'Sign in to pick a name and a district team'}
-          onAction={signedIn ? () => setEditing('profile') : () => router.push('/welcome')}
+          actionHint={signedIn ? 'Change your name, avatar and district' : 'Sign in to pick a name and a district team'}
+          onAction={signedIn ? toEdit : () => router.push('/welcome')}
         />
         <CheckedInCard />
 
-        {editing === 'profile' && signedIn ? (
-          <EditProfileCard
-            name={profile.name}
-            district={profile.district}
-            onCancel={() => setEditing('none')}
-            onSave={(next) => {
-              updateProfile(next);
-              setEditing('none');
-              setToast('Profile saved');
-            }}
-          />
-        ) : null}
         {editing === 'home-spot' ? <HomeSpotCard current={homeId} onPick={pickHomeSpot} onCancel={() => setEditing('none')} /> : null}
         {editing === 'none' ? (
           <YourDetails profile={profile} home={home} onEdit={setEditing} />
@@ -117,7 +106,7 @@ function YourDetails({ profile, home, onEdit }: { profile: Profile; home?: Court
         <DetailRow
           label="District team"
           value={signedIn ? districtById(signedIn.district).short : 'No team yet'}
-          onPress={signedIn ? () => onEdit('profile') : signIn}
+          onPress={signedIn ? toEdit : signIn}
           accessibilityHint={signedIn ? 'Change your district team' : 'Sign in to join a district team'}
         />
         {/* English is the only language so far, so this row only shows it. */}

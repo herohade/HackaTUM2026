@@ -21,8 +21,10 @@ const HEAD_OFFSET_X = 50;
 export const kindlColors = {
   navy: '#1B1340',
   gold: '#FFC233',
+  /** The hood's inner ring, a deeper gold than the trim. */
+  ring: '#F5A800',
   skin: '#FFD9B8',
-  hair: '#8A5A2B',
+  hair: '#FFE14D',
   cheek: '#FF9C8A',
   mouth: '#7A3210',
   red: '#E5484D',
@@ -37,6 +39,7 @@ export const kindlColors = {
   band: colors.teal,
   bib: colors.inverse,
   ball: colors.inverse,
+  pin: colors.mint,
 } as const;
 
 const C = kindlColors;
@@ -44,7 +47,7 @@ const C = kindlColors;
 // ---------- head (200 x 200) ----------
 
 /** Face expressions. `grin` is the onboarding wave's open smile; the rest are the sheet's. */
-export type KindlExpression = 'smile' | 'grin' | 'cheer' | 'sleepy' | 'oops';
+export type KindlExpression = 'smile' | 'grin' | 'wink' | 'cheer' | 'sleepy' | 'oops';
 export type KindlHeadwear = 'none' | 'sweatband';
 
 function HeadBase({ headwear }: { headwear: KindlHeadwear }) {
@@ -52,9 +55,9 @@ function HeadBase({ headwear }: { headwear: KindlHeadwear }) {
     <>
       <Path d="M118 16 Q152 -6 170 22 Q148 20 138 36 Z" fill={C.navy} />
       <Path d="M100 8 C150 12 182 58 178 118 C176 160 150 190 100 192 C50 190 24 160 22 118 C18 58 50 12 100 8 Z" fill={C.navy} />
-      <Circle cx={100} cy={112} r={63} fill={C.gold} />
+      <Circle cx={100} cy={112} r={63} fill={C.ring} />
       <Circle cx={100} cy={114} r={54} fill={C.skin} />
-      <Path d="M50 100 Q68 60 100 64 Q134 60 150 100 Q126 80 100 84 Q74 80 50 100 Z" fill={C.hair} />
+      <Path d="M48 104 Q62 56 100 60 Q140 56 152 104 Q138 82 118 86 Q108 74 96 86 Q72 80 48 104 Z" fill={C.hair} />
       {headwear === 'sweatband' ? (
         <Path d="M30 78 Q100 26 170 78" fill="none" stroke={C.band} strokeWidth={14} strokeLinecap="round" />
       ) : null}
@@ -91,6 +94,16 @@ function Face({ expression }: { expression: KindlExpression }) {
         <>
           <OpenEyes />
           <Path d="M86 140 Q100 158 114 140 Z" fill={C.mouth} />
+        </>
+      );
+    case 'wink':
+      return (
+        <>
+          <Ellipse cx={80} cy={114} rx={13} ry={16} fill={C.eyeWhite} />
+          <Circle cx={82} cy={116} r={8} fill={C.pupil} />
+          <Circle cx={85} cy={112} r={3} fill={C.eyeWhite} />
+          <Path d="M106 116 Q120 104 134 116" fill="none" stroke={C.pupil} strokeWidth={6} strokeLinecap="round" />
+          <Path d="M84 140 Q100 156 116 140" fill={C.eyeWhite} stroke={C.mouth} strokeWidth={3.5} strokeLinejoin="round" />
         </>
       );
     case 'cheer':
@@ -161,7 +174,12 @@ export function Robe({ trim }: { trim: RobeTrim }) {
       <Ellipse cx={124} cy={330} rx={24} ry={11} fill={C.red} />
       <Ellipse cx={176} cy={330} rx={24} ry={11} fill={C.red} />
       <Path d="M112 180 Q150 168 188 180 L220 310 Q150 326 80 310 Z" fill={C.navy} />
-      {trim === 'stripe' ? <Path d="M150 182 V316" stroke={C.gold} strokeWidth={8} /> : null}
+      {trim === 'stripe' ? (
+        <>
+          <Path d="M150 182 V316" stroke={C.gold} strokeWidth={8} />
+          <Path d="M95 250 Q150 262 205 250" fill="none" stroke={C.gold} strokeWidth={8} />
+        </>
+      ) : null}
       <Path d="M80 310 Q150 326 220 310" fill="none" stroke={C.gold} strokeWidth={10} strokeLinecap="round" />
       {trim === 'bib' ? (
         <>
@@ -273,3 +291,98 @@ export function RightArmBasketball() {
     </>
   );
 }
+
+/** Left arm tucked in at the waist, open hand (onboarding: pointing at the map pin). */
+export function LeftArmTucked() {
+  return (
+    <>
+      <Sleeve d="M114 204 Q74 222 102 254" />
+      <Hand cuffX={104} cuffY={257} handX={104} handY={252} handR={13} />
+    </>
+  );
+}
+
+/** Right arm straight out, pointing at the map pin. Pivots around (186, 204). */
+export function RightArmPointing() {
+  return (
+    <>
+      <Sleeve d="M186 204 L242 184" />
+      <Hand cuffX={246} cuffY={185} handX={246} handY={180} handR={13} />
+    </>
+  );
+}
+/** Where the pointing arm meets the robe, in figure units. */
+export const POINT_PIVOT = { x: 186, y: 204 } as const;
+
+/** The map pin Kindl points at. Decorative teal (`mint`): it isn't a live court. */
+export function MapPin() {
+  return (
+    <>
+      <Path d="M270 138 L252 104 H288 Z" fill={C.pin} />
+      <Circle cx={270} cy={92} r={26} fill={C.pin} />
+      <Circle cx={270} cy={92} r={10} fill={C.eyeWhite} />
+    </>
+  );
+}
+
+/** Left arm up, holding the paddle high (onboarding: play together). */
+export function LeftArmPaddleUp() {
+  return (
+    <>
+      <Path d="M52 142 L44 118" stroke={C.paddleHandle} strokeWidth={12} strokeLinecap="round" />
+      <Circle cx={36} cy={88} r={30} fill={C.paddle} />
+      <Sleeve d="M114 204 Q60 198 54 148" />
+      <Hand cuffX={53} cuffY={145} handX={53} handY={140} handR={13} />
+    </>
+  );
+}
+
+/** Right arm up, open hand: it has just tossed the basketball. */
+export function RightArmTossing() {
+  return (
+    <>
+      <Sleeve d="M186 204 Q240 198 246 148" />
+      <Hand cuffX={247} cuffY={145} handX={247} handY={140} handR={13} />
+    </>
+  );
+}
+
+/** The tossed basketball, drawn on its own layer so it can fly and spin. */
+export const TOSSED_BALL = { cx: 250, cy: 86 } as const;
+export function TossedBasketball() {
+  return (
+    <>
+      <Circle cx={TOSSED_BALL.cx} cy={TOSSED_BALL.cy} r={34} fill={C.basketball} />
+      <Path
+        d="M250 52 v68 M216 86 h68 M227 63 q15 23 0 47 M273 63 q-15 23 0 47"
+        fill="none"
+        stroke={C.basketballLines}
+        strokeWidth={3}
+      />
+    </>
+  );
+}
+
+/** Left arm hanging at the side (the rally's players). */
+export function LeftArmDown() {
+  return (
+    <>
+      <Sleeve d="M114 204 Q92 220 96 246" />
+      <Hand cuffX={97} cuffY={252} handX={97} handY={247} handR={13} />
+    </>
+  );
+}
+
+/** Right arm swinging the paddle forward (the rally). Pivots around HIT_PIVOT. */
+export function RightArmHitting() {
+  return (
+    <>
+      <Path d="M250 182 L262 164" stroke={C.paddleHandle} strokeWidth={12} strokeLinecap="round" />
+      <Circle cx={272} cy={140} r={30} fill={C.paddle} />
+      <Sleeve d="M186 204 Q226 206 246 190" />
+      <Hand cuffX={248} cuffY={189} handX={248} handY={184} handR={13} />
+    </>
+  );
+}
+/** The bottom-left corner of the hitting arm, where the design rotates it from. */
+export const HIT_PIVOT = { x: 172, y: 218 } as const;
