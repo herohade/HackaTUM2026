@@ -29,7 +29,7 @@ before(async () => {
   await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
   const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
 
-  server = createApp(openDb(':memory:'), { pushUrl, photosDir });
+  server = createApp(openDb(':memory:'), { pushUrl, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -61,7 +61,7 @@ describe('accounts', () => {
   test('anonymous sign-up gives a token and a placeholder name', async () => {
     const a = await signUp();
     assert.match(a.user.name, /^Player [0-9A-F]{4}$/);
-    assert.deepEqual((await call('GET', '/me', a.token)).body, { ...a.user, email: null, homeCourtId: null, district: null });
+    assert.deepEqual((await call('GET', '/me', a.token)).body, { ...a.user, email: null, homeCourtId: null, district: null, avatarColor: null });
   });
   test('no or wrong token is rejected', async () => {
     assert.equal((await call('GET', '/state')).status, 401);
@@ -80,7 +80,7 @@ describe('email accounts', () => {
   test('sign up, log in on a second phone, both sessions work, log out ends only that one', async () => {
     const up = await call('POST', '/auth/signup', undefined, { name: 'Lena', email: '  Lena@Example.com ', password: pw });
     assert.equal(up.status, 201);
-    assert.deepEqual(up.body.user, { id: up.body.user.id, name: 'Lena', email: 'lena@example.com', homeCourtId: null, district: null });
+    assert.deepEqual(up.body.user, { id: up.body.user.id, name: 'Lena', email: 'lena@example.com', homeCourtId: null, district: null, avatarColor: null });
     const login = await call('POST', '/auth/login', undefined, { email: 'LENA@example.com', password: pw });
     assert.equal(login.status, 200);
     assert.equal(login.body.user.id, up.body.user.id);
@@ -132,6 +132,18 @@ describe('email accounts', () => {
     const codes: number[] = [];
     for (let i = 0; i < 12; i++) codes.push((await call('POST', '/auth/login', undefined, { email: 'eve@example.com', password: `Guess${i}abc` })).status);
     assert.ok(codes.includes(429), codes.join(','));
+  });
+});
+
+describe('avatar colour', () => {
+  test('is saved on your account and comes back with /me; unknown colours are refused', async () => {
+    const signup = await call('POST', '/auth/signup', undefined, { name: 'Ava', email: 'ava.colour@example.com', password: 'Testpass1' });
+    assert.equal(signup.status, 201);
+    const token = signup.body.token as string;
+    assert.equal((await call('GET', '/me', token)).body.avatarColor, null);
+    assert.equal((await call('POST', '/me/avatar', token, { color: 'teal' })).status, 200);
+    assert.equal((await call('GET', '/me', token)).body.avatarColor, 'teal');
+    assert.equal((await call('POST', '/me/avatar', token, { color: '#ff0000' })).status, 400);
   });
 });
 
@@ -393,5 +405,119 @@ describe('demo seed', () => {
     assert.equal(s2.hereNow, 150, '--online sets exactly how many are playing now');
     const live = (db.prepare('select count(distinct user_id) as n from check_ins where until > ?').get(Date.now()) as { n: number }).n;
     assert.equal(live, 150, 'each online player checked in once');
+  });
+});
+
+describe('buddy requests and 1v1 games', () => {
+  test('two players match over WebSocket, accept once, and confirm a two-sided score', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    await call('POST', '/me/name', a.token, { name: 'Alice' });
+    await call('POST', '/me/name', b.token, { name: 'Bob' });
+    await call('POST', '/courts', a.token, COURT);
+
+    const wsA = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=${a.token}`);
+    const messagesA: any[] = [];
+    wsA.onmessage = (e) => messagesA.push(JSON.parse(String(e.data)));
+    await new Promise((r) => (wsA.onopen = r));
+
+    // Bob finds Alice and sends a buddy request.
+    const reqRes = await call('POST', '/buddy-requests', b.token, { id: 'req-1', courtId: COURT.id, toUserId: a.user.id });
+    assert.equal(reqRes.status, 200);
+    assert.equal(reqRes.body.id, 'req-1');
+    assert.equal(reqRes.body.reused, false);
+
+    // Duplicate pending request between the same pair at the same court reuses the existing one.
+    const dupRes = await call('POST', '/buddy-requests', a.token, { id: 'req-2', courtId: COURT.id, toUserId: b.user.id });
+    assert.equal(dupRes.status, 200);
+    assert.equal(dupRes.body.id, 'req-1');
+    assert.equal(dupRes.body.reused, true);
+
+    await wait(100);
+    assert.ok(messagesA.some((m) => m.type === 'changed' && m.tables.includes('buddyRequests')));
+
+    // Alice sees the pending request from Bob.
+    const stateA = (await call('GET', '/state?tables=buddyRequests', a.token)).body;
+    const reqA = stateA.buddyRequests.find((r: any) => r.id === 'req-1');
+    assert.equal(reqA.from.id, b.user.id);
+    assert.equal(reqA.to.id, a.user.id);
+    assert.equal(reqA.answer, undefined);
+
+    // Either player accepts; second accept is idempotent.
+    const acc1 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-1' });
+    assert.equal(acc1.status, 200);
+    assert.equal(acc1.body.gameId, 'game-1');
+    const acc2 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-other' });
+    assert.equal(acc2.status, 200);
+    assert.equal(acc2.body.gameId, 'game-1');
+
+    // Two-sided score entry: players are [to (Alice), from (Bob)].
+    assert.equal((await call('POST', '/games/game-1/score', a.token, { score: [2, 1] })).status, 200);
+    assert.equal((await call('POST', '/games/game-1/score', b.token, { score: [2, 1] })).status, 200);
+
+    const { games } = (await call('GET', '/state?tables=games', a.token)).body;
+    const game = games.find((g: any) => g.id === 'game-1');
+    assert.equal(game.result.kind, 'ranked');
+    assert.equal(game.result.entries.length, 2);
+
+    // Confirmed games cannot be overwritten.
+    assert.equal((await call('POST', '/games/game-1/score', a.token, { score: [0, 2] })).status, 409);
+    wsA.close();
+  });
+
+  test('only a player can cancel a game, and only before a result is entered', async () => {
+    const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, COURT);
+    const gameIds = async () => ((await call('GET', '/state?tables=games', a.token)).body.games as any[]).map((g) => g.id);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-cancel', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-cancel/accept', a.token, { gameId: 'game-cancel' });
+    assert.equal((await call('POST', '/games/game-cancel/cancel', c.token)).status, 403);
+    assert.equal((await call('POST', '/games/game-cancel/cancel', b.token)).status, 200);
+    assert.ok(!(await gameIds()).includes('game-cancel'));
+    // Its request no longer hands out the deleted game.
+    assert.equal((await call('POST', '/buddy-requests/req-cancel/accept', a.token, { gameId: 'game-again' })).status, 409);
+    // Cancelling again (the other phone, a retry) is fine.
+    assert.equal((await call('POST', '/games/game-cancel/cancel', a.token)).status, 200);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-keep', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-keep/accept', a.token, { gameId: 'game-keep' });
+    await call('POST', '/games/game-keep/score', a.token, { score: [2, 0] });
+    assert.equal((await call('POST', '/games/game-keep/cancel', a.token)).status, 409);
+    assert.ok((await gameIds()).includes('game-keep'));
+  });
+
+  test('disputed scores can be settled by a decider or marked friendly, and decline rejects accept', async () => {
+    const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, COURT);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-dec', courtId: COURT.id, toUserId: a.user.id });
+    assert.equal((await call('POST', '/buddy-requests/req-dec/decline', c.token)).status, 403);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/decline', a.token)).status, 200);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', b.token)).status, 409);
+
+    await call('POST', '/buddy-requests', b.token, { id: 'req-play', courtId: COURT.id, toUserId: a.user.id });
+    await call('POST', '/buddy-requests/req-play/accept', a.token, { gameId: 'game-disp' });
+
+    // Invalid score is rejected.
+    assert.equal((await call('POST', '/games/game-disp/score', a.token, { score: [1, 1] })).status, 400);
+    // Disputed scores: [2, 1] vs [1, 2].
+    assert.equal((await call('POST', '/games/game-disp/score', a.token, { score: [2, 1] })).status, 200);
+    assert.equal((await call('POST', '/games/game-disp/score', b.token, { score: [1, 2] })).status, 200);
+
+    const dec = await call('POST', '/games/game-disp/decider', a.token, { deciderId: 'game-dec-1' });
+    assert.equal(dec.status, 200);
+    assert.equal(dec.body.gameId, 'game-dec-1');
+    // Second decider call returns the existing decider id.
+    const dec2 = await call('POST', '/games/game-disp/decider', b.token, { deciderId: 'game-dec-2' });
+    assert.equal(dec2.status, 200);
+    assert.equal(dec2.body.gameId, 'game-dec-1');
+
+    // Decider is best-of-1 and can be marked friendly.
+    assert.equal((await call('POST', '/games/game-dec-1/score', a.token, { score: [2, 0] })).status, 400);
+    assert.equal((await call('POST', '/games/game-dec-1/friendly', b.token)).status, 200);
+    const { games } = (await call('GET', '/state?tables=games', b.token)).body;
+    const decGame = games.find((g: any) => g.id === 'game-dec-1');
+    assert.equal(decGame.bestOf, 1);
+    assert.equal(decGame.result.kind, 'friendly');
   });
 });

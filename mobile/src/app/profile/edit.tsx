@@ -3,7 +3,8 @@
  * Your avatar colour, nickname and district team (the app's teams, not in the
  * design), your home spot, and a link to reset your password. Nothing changes
  * until "Save changes". Your name reaches the server from the root layout;
- * the avatar colour stays on this phone.
+ * the avatar colour, home spot and district are saved with the account
+ * (features/profile/save-my-info.ts).
  *
  * Not here yet, unlike the design: changing your email (the server has no
  * route for it) and a language picker (English is the only language).
@@ -34,7 +35,8 @@ import {
   type NameCheck,
   type SignedInProfile,
 } from '@/features/profile/profile';
-import { ME_ID, updateProfile, useProfile } from '@/features/profile/store';
+import { saveMyInfo } from '@/features/profile/save-my-info';
+import { ME_ID, useProfile } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, radius, space, type } from '@/theme/tokens';
 
@@ -66,20 +68,37 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
   const [error, setError] = useState<string | null>(null);
   const home = homeCourtId ? courts.get(homeCourtId) : undefined;
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (saving) return;
     const checked = checkName(name);
     if (!checked.ok) {
       setError(NAME_ERROR[checked.reason]);
       return;
     }
-    updateProfile({ name: checked.name, district, avatarColor: avatar, ...(homeCourtId ? { homeCourtId } : {}) });
-    router.back();
+    setSaving(true);
+    setSaveError(null);
+    const saved = await saveMyInfo({ name: checked.name, district, avatarColor: avatar, home });
+    setSaving(false);
+    if (saved.ok) router.back();
+    else setSaveError("Your home spot couldn't be saved. Check your connection and try again.");
   };
 
   return (
     <ScreenWithFooter
       contentStyle={{ gap: space.lg }}
-      footer={<Button label="Save changes" size="lg" onPress={save} style={{ borderRadius: 22 }} />}
+      footer={
+        <>
+          {saveError ? (
+            <Text accessibilityRole="alert" style={[type.caption, { color: colors.danger, textAlign: 'center' }]}>
+              {saveError}
+            </Text>
+          ) : null}
+          <Button label={saving ? 'Saving…' : 'Save changes'} size="lg" disabled={saving} onPress={save} style={{ borderRadius: 22 }} />
+        </>
+      }
     >
       <View style={{ marginTop: -space.md }}>
         <ScreenHeader title="Change my info" backLabel="Back to Me" />

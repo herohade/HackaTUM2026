@@ -53,8 +53,11 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `HTTP ${res.status}`);
+    // A body cut off mid-way (the phone switching networks) doesn't parse: an error, so callers retry,
+    // not an empty object that later fails as "cannot read property 'map' of undefined".
+    const data: unknown = await res.json().catch(() => undefined);
+    if (!res.ok) throw new ApiError(res.status, (data as { error?: string } | undefined)?.error ?? `HTTP ${res.status}`);
+    if (data === undefined && res.status !== 204) throw new Error(`${method} ${path}: the server's answer was cut off or not JSON`);
     return data as T;
   } finally {
     clearTimeout(timer);

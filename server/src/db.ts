@@ -103,18 +103,60 @@ create table if not exists sessions (
   created_at integer not null
 );
 create index if not exists sessions_user_idx on sessions (user_id);
+
+create table if not exists buddy_requests (
+  id text primary key check (length(id) between 1 and 80),
+  court_id text not null references courts (id) on delete cascade,
+  sport text not null check (length(sport) <= 30),
+  from_user_id text not null references users (id) on delete cascade,
+  to_user_id text not null references users (id) on delete cascade,
+  created_at integer not null,
+  expires_at integer not null,
+  answer_kind text check (answer_kind is null or answer_kind in ('accepted', 'declined')),
+  answer_at integer,
+  game_id text
+);
+create index if not exists buddy_requests_court_idx on buddy_requests (court_id, created_at);
+create index if not exists buddy_requests_users_idx on buddy_requests (from_user_id, to_user_id, created_at);
+
+create table if not exists games (
+  id text primary key check (length(id) between 1 and 80),
+  court_id text not null references courts (id) on delete cascade,
+  sport text not null check (length(sport) <= 30),
+  player_a_id text not null references users (id) on delete cascade,
+  player_b_id text not null references users (id) on delete cascade,
+  created_at integer not null,
+  best_of integer not null check (best_of in (1, 3)),
+  request_id text references buddy_requests (id) on delete set null,
+  decider_of text,
+  decider_id text,
+  result_kind text not null check (result_kind in ('open', 'friendly', 'ranked')),
+  friendly_at integer
+);
+create index if not exists games_court_idx on games (court_id, created_at);
+create index if not exists games_players_idx on games (player_a_id, player_b_id, created_at);
+
+create table if not exists game_entries (
+  game_id text not null references games (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  score_a integer not null check (score_a >= 0),
+  score_b integer not null check (score_b >= 0),
+  entered_at integer not null,
+  primary key (game_id, user_id)
+);
 `;
 
 /**
  * Columns added to tables that already exist in older database files.
  * users: email accounts (email + scrypt password hash) and the account's home spot,
- * so they follow the account to another phone. Anonymous accounts leave them null.
+ * and avatar colour, so they follow the account to another phone. Anonymous accounts leave them null.
  */
 const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: 'users', column: 'email', type: 'text' },
   { table: 'users', column: 'password_hash', type: 'text' },
   { table: 'users', column: 'home_court_id', type: 'text' },
   { table: 'users', column: 'district', type: 'text' },
+  { table: 'users', column: 'avatar_color', type: 'text' },
 ];
 
 function migrate(db: DatabaseSync) {

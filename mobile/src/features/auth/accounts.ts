@@ -11,6 +11,7 @@
  * TODO(auth): password reset needs the server to send email (a 30-minute link).
  */
 import '@/lib/session-storage';
+import type { AvatarColorId } from '@/features/profile/profile';
 
 import { isDistrictId, type DistrictId } from '@/features/districts/districts';
 import { equalBytes, fromHex, pbkdf2Sha256, toHex, utf8 } from '@/features/auth/pbkdf2';
@@ -32,7 +33,7 @@ const LOCKOUT_MS = 30_000;
 export type AccountHome = { district: DistrictId; homeCourtId?: string };
 
 /** What screens get: never the hash. */
-export type LocalAccount = { email: string; name: string; home?: AccountHome };
+export type LocalAccount = { email: string; name: string; home?: AccountHome; avatarColor?: AvatarColorId };
 
 type StoredAccount = LocalAccount & { salt: string; hash: string; iterations: number; createdAt: number };
 
