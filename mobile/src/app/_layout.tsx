@@ -13,6 +13,7 @@ import { View } from 'react-native';
 
 import { OfflineBanner, OfflineInsets } from '@/components/offline-banner';
 import { useOpenArrivingRequests } from '@/components/use-arriving-requests';
+import { useResumeGame } from '@/components/use-resume-game';
 import { useQuestNotifications } from '@/features/coins/hooks';
 import { useHomeSpotReminder } from '@/features/community/home-reminder';
 import { restoreSession } from '@/features/auth/session';
@@ -31,8 +32,9 @@ SplashScreen.preventAutoHideAsync();
  * App-wide side effects: the saved session and with it the backend connection (or the demo seed without it),
  * court data into the community store, your profile name to your account,
  * courts opened from notifications, quests, your home spot's open hour
- * reminder, the connection check (iOS/Android), and buddy requests that arrive
- * while you're on another screen.
+ * reminder, the connection check (iOS/Android), buddy requests that arrive
+ * while you're on another screen, and the running game (or a score to
+ * confirm) reopened after the app was killed mid-game.
  */
 function CommunityBootstrap() {
   const { data } = useCourts();
@@ -51,6 +53,7 @@ function CommunityBootstrap() {
   useQuestNotifications();
   useHomeSpotReminder();
   useOpenArrivingRequests();
+  useResumeGame();
   return null;
 }
 
