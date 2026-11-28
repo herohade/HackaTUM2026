@@ -1,57 +1,120 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CourtMap } from '@/components/court-map';
-import { Chip, tap } from '@/components/ui';
-import { useLiveCounts } from '@/features/community/store';
-import type { Sport } from '@/features/courts/osm';
+import { tap } from '@/components/ui';
+import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
+import type { Court, Sport } from '@/features/courts/osm';
 import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
 import { radius, space, type, useTokens } from '@/theme/tokens';
+
+type Filter = 'all' | 'mine' | Sport;
+
+const filterLabel = (f: Filter) => (f === 'all' ? 'All sports' : f === 'mine' ? 'My courts' : `${SPORTS[f].emoji} ${SPORTS[f].label}`);
 
 export default function CourtsScreen() {
   const t = useTokens();
   const insets = useSafeAreaInsets();
   const { data: courts = [] } = useCourts();
   const liveCounts = useLiveCounts();
+  const access = useAccessByCourt(courts);
+  const joined = useMyCommunities();
   const location = useUserLocation();
-  const [sport, setSport] = useState<Sport | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
 
-  const shown = useMemo(() => (sport ? courts.filter((c) => c.sport === sport) : courts), [courts, sport]);
+  const shown = useMemo(
+    () => (filter === 'all' ? courts : filter === 'mine' ? courts.filter((c) => joined.has(c.id)) : courts.filter((c) => c.sport === filter)),
+    [courts, filter, joined],
+  );
+  const countBySport = useMemo(() => {
+    const m = new Map<Sport, number>();
+    for (const c of courts) m.set(c.sport, (m.get(c.sport) ?? 0) + 1);
+    return m;
+  }, [courts]);
+
   const playingNow = [...liveCounts.values()].reduce((a, b) => a + b, 0);
+  const busiest = useMemo(() => {
+    let best: Court | undefined;
+    for (const c of shown) if ((liveCounts.get(c.id) ?? 0) > (best ? liveCounts.get(best.id) ?? 0 : 0)) best = c;
+    return best;
+  }, [shown, liveCounts]);
+
+  const openCourt = (court: Court) => router.push({ pathname: '/court/[id]', params: { id: court.id } });
+  const options: Filter[] = ['all', ...(joined.size > 0 ? (['mine'] as const) : []), ...SPORT_ORDER];
+  const floating = { boxShadow: '0 4px 12px rgba(20, 24, 28, 0.16)' };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <CourtMap
         courts={shown}
         liveCounts={liveCounts}
+        access={access}
+        joined={joined}
         userLocation={location}
         recenterKey={recenterKey}
-        onSelect={(court) => router.push({ pathname: '/court/[id]', params: { id: court.id } })}
+        onSelect={openCourt}
       />
 
-      {/* Sport filter floats over the map */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ position: 'absolute', top: insets.top + space.sm, left: 0, right: 0, flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm }}
-      >
-        <Chip label="All sports" selected={sport === null} onPress={() => setSport(null)} />
-        {SPORT_ORDER.map((s) => (
-          <Chip
-            key={s}
-            label={`${SPORTS[s].emoji} ${SPORTS[s].label}`}
-            color={SPORTS[s].color}
-            selected={sport === s}
-            onPress={() => setSport(sport === s ? null : s)}
-          />
-        ))}
-      </ScrollView>
+      {/* One filter button instead of a row of chips */}
+      <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, gap: space.sm }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Filter: ${filterLabel(filter)}`}
+          onPress={() => {
+            tap();
+            setMenuOpen((o) => !o);
+          }}
+          style={{
+            alignSelf: 'flex-start',
+            backgroundColor: filter === 'all' ? t.card : t.primary,
+            borderRadius: radius.pill,
+            paddingVertical: 10,
+            paddingHorizontal: space.lg,
+            ...floating,
+          }}
+        >
+          <Text style={[type.label, { color: filter === 'all' ? t.text : t.inverse }]}>
+            {filterLabel(filter)} {menuOpen ? '▴' : '▾'}
+          </Text>
+        </Pressable>
+
+        {menuOpen && (
+          <View style={{ backgroundColor: t.card, borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: space.xs, minWidth: 220, ...floating }}>
+            {options.map((f) => {
+              const n = f === 'all' ? courts.length : f === 'mine' ? joined.size : countBySport.get(f) ?? 0;
+              return (
+                <Pressable
+                  key={f}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === f }}
+                  onPress={() => {
+                    tap();
+                    setFilter(f);
+                    setMenuOpen(false);
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    gap: space.lg,
+                    paddingVertical: space.sm + 2,
+                    paddingHorizontal: space.lg,
+                    backgroundColor: pressed || filter === f ? t.bg : 'transparent',
+                  })}
+                >
+                  <Text style={[type.label, { color: t.text, fontWeight: filter === f ? '800' : '600' }]}>{filterLabel(f)}</Text>
+                  <Text style={[type.small, { color: t.muted, fontVariant: ['tabular-nums'] }]}>{n}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
 
       <View
         pointerEvents="box-none"
@@ -66,20 +129,20 @@ export default function CourtsScreen() {
           justifyContent: 'space-between',
         }}
       >
-        {playingNow > 0 ? (
-          <View
-            style={{
-              backgroundColor: t.live,
-              borderRadius: radius.pill,
-              paddingVertical: 10,
-              paddingHorizontal: space.lg,
-              boxShadow: '0 4px 12px rgba(20, 24, 28, 0.18)',
+        {playingNow > 0 && busiest ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Opens the busiest court"
+            onPress={() => {
+              tap();
+              openCourt(busiest);
             }}
+            style={{ backgroundColor: t.live, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: space.lg, ...floating }}
           >
             <Text style={[type.label, { color: t.onLive, fontVariant: ['tabular-nums'] }]}>
-              {playingNow} {playingNow === 1 ? 'person' : 'people'} playing right now
+              {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
             </Text>
-          </View>
+          </Pressable>
         ) : (
           <View />
         )}
@@ -91,24 +154,21 @@ export default function CourtsScreen() {
               setRecenterKey((k) => k + 1);
             }}
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
+              width: 44,
+              height: 44,
+              borderRadius: 22,
               backgroundColor: t.card,
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(20, 24, 28, 0.18)',
+              ...floating,
             }}
           >
-            <Text style={{ fontSize: 20 }}>📍</Text>
+            <Text style={{ fontSize: 18 }}>📍</Text>
           </Pressable>
         )}
       </View>
 
-      <Text
-        style={{ position: 'absolute', right: space.sm, bottom: 2, fontSize: 10, color: t.muted }}
-        pointerEvents="none"
-      >
+      <Text style={{ position: 'absolute', right: space.sm, bottom: 2, fontSize: 10, color: t.muted }} pointerEvents="none">
         © OpenStreetMap contributors
       </Text>
     </View>
