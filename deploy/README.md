@@ -2,7 +2,7 @@
 
 The backend is published as a Docker image for amd64 and arm64:
 `ghcr.io/herohade/hackatum2026-server`. GitHub Actions builds it
-(`.github/workflows/server-image.yml`) after the tests pass and a vulnerability
+(`.github/workflows/ci.yml`) after the tests pass and a vulnerability
 scan finds no fixable critical or high issues.
 
 | Tag | What |

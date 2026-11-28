@@ -1,31 +1,58 @@
-# Backend image: test, scan, then build for amd64 and arm64 and push to GHCR.
+# CI for the whole repo. One workflow, always started, so its jobs can be
+# required checks on master (a skipped job counts as passed):
 #
-# - Pull requests: tests and a scanned build, nothing pushed.
-# - Push to master: ghcr.io/<owner>/<repo>-server:latest and :master-<sha>.
-# - Tag v1.2.3: :1.2.3, :1.2 and :1.
-name: Server image
+# - server-test: typecheck and tests, when server/ changed.
+# - mobile-check: typecheck, lint and the rule checks, when mobile/ changed.
+# - server-image: scan, then build for amd64 and arm64; pushed to GHCR only
+#   from master (:latest, :master-<sha>) and v* tags (:1.2.3, :1.2, :1).
+#
+# Pull requests run only what they touch; pushes to master and tags run all.
+name: CI
 
 on:
   push:
     branches: [master]
     tags: ['v*']
-    paths: ['server/**', '.github/workflows/server-image.yml']
   pull_request:
-    paths: ['server/**', '.github/workflows/server-image.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: server-image-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  test:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Not a pull request (master, tags, manual): everything runs.
+      server: ${{ github.event_name != 'pull_request' || steps.filter.outputs.server == 'true' }}
+      mobile: ${{ github.event_name != 'pull_request' || steps.filter.outputs.mobile == 'true' }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            server:
+              - 'server/**'
+              - '.github/workflows/ci.yml'
+            mobile:
+              - 'mobile/**'
+              - '.github/workflows/ci.yml'
+
+  server-test:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,8 +68,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  image:
-    needs: test
+  mobile-check:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check-points
+      - run: npm run check-clusters
+      - run: npm run check-resume
+
+  server-image:
+    needs: [changes, server-test]
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
