@@ -55,7 +55,7 @@ export function HomeHeader() {
         onPress={() => router.push('/wallet')}
         style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
       >
-        <CoinBadge amount={coins} />
+        <CoinBadge amount={coins} size="lg" />
       </Pressable>
     </View>
   );
