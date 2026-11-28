@@ -153,7 +153,7 @@ const ANSWER_REFUSALS: Record<AnswerRefusal, string> = {
   'not-found': 'That request is gone.',
   expired: 'Too late, that request has closed.',
   'already-answered': 'You already answered that one.',
-  'needs-profile': 'Sign in to play. It only takes a name and your district.',
+  'needs-profile': 'Log in to play. It only takes an email and a password.',
 };
 
 /** Toast text when Accept / Not now can't go through. */

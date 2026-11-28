@@ -3,28 +3,104 @@
  * React or the store; store.ts calls these and keeps the UI state.
  * The server returns rows already shaped like the app's types.
  */
-import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
+import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, Vote } from '@/features/community/types';
 import type { Court } from '@/features/courts/osm';
+import { isDistrictId, type DistrictId } from '@/features/districts/districts';
 import type { LatLon } from '@/features/location/use-location';
 import { api, apiEnabled, ApiError, photoUrl, realtimeUrl, session } from '@/lib/api';
 
 export const backendEnabled = apiEnabled;
 
 // ---------- auth ----------
+// Email accounts (POST /auth/signup, /auth/login). The app no longer makes
+// anonymous accounts: without a saved session token you are a guest, who sees
+// the courts but no community data (every other route needs the token).
 
-/** Signs in with the saved anonymous account, or creates one. */
-export async function signIn(): Promise<User> {
-  if (session.get()) {
-    try {
-      return await api<User>('GET', '/me');
-    } catch (e) {
-      // The server forgot us (e.g. its database was reset): start a new account.
-      if (!(e instanceof ApiError && e.status === 401)) throw e;
-    }
+/** Your account as the server returns it. `homeCourtId` and `district` stay null until you pick a home spot. */
+export type ServerAccount = { id: string; name: string; email: string; homeCourtId: string | null; district: DistrictId | null };
+
+/** The server keeps the district as text; anything that isn't one of ours counts as none. */
+function districtFrom(value: unknown): DistrictId | null {
+  let id = NaN;
+  if (typeof value === 'number') id = value;
+  if (typeof value === 'string' && value.trim() !== '') id = Number(value);
+  return isDistrictId(id) ? id : null;
+}
+
+/** Checks the server's user once, here. Null for an account without an email: an old anonymous one. */
+function parseAccount(raw: unknown): ServerAccount | null {
+  if (typeof raw !== 'object' || raw === null) throw new Error('The server sent no account');
+  const v = raw as Record<string, unknown>;
+  if (typeof v.id !== 'string' || typeof v.name !== 'string') throw new Error('The server sent an account without id or name');
+  if (typeof v.email !== 'string') return null;
+  return {
+    id: v.id,
+    name: v.name,
+    email: v.email,
+    homeCourtId: typeof v.homeCourtId === 'string' ? v.homeCourtId : null,
+    district: districtFrom(v.district),
+  };
+}
+
+/** Sign-up and log-in answer { user, token }: keeps the token on this phone and returns the account. */
+function startSession(response: { user?: unknown; token?: unknown }): ServerAccount {
+  const account = parseAccount(response.user);
+  if (!account || typeof response.token !== 'string' || response.token === '') throw new Error('The server sent no session');
+  session.set(response.token);
+  return account;
+}
+
+export function hasSession(): boolean {
+  return session.get() !== null;
+}
+
+/**
+ * The account behind the saved session token, or null (stay a guest) when
+ * there is none or the server no longer knows it.
+ */
+export async function restoreAccount(): Promise<ServerAccount | null> {
+  if (!hasSession()) return null;
+  let account: ServerAccount | null;
+  try {
+    account = parseAccount(await api<unknown>('GET', '/me'));
+  } catch (e) {
+    // The session ended on the server (logged out elsewhere, or its database was reset).
+    if (!(e instanceof ApiError && e.status === 401)) throw e;
+    account = null;
   }
-  const { user, token } = await api<{ user: User; token: string }>('POST', '/auth/anonymous');
-  session.set(token);
-  return user;
+  // Null here also covers a token of the anonymous account older versions made: it's dropped, not reused.
+  if (!account) session.set(null);
+  return account;
+}
+
+/** The caller checked the input with features/auth/validation.ts; the server checks it again (400 with a message). */
+export async function signUp({ name, email, password }: { name: string; email: string; password: string }): Promise<ServerAccount> {
+  return startSession(await api<{ user?: unknown; token?: unknown }>('POST', '/auth/signup', { name, email, password }));
+}
+
+export async function logIn(email: string, password: string): Promise<ServerAccount> {
+  return startSession(await api<{ user?: unknown; token?: unknown }>('POST', '/auth/login', { email, password }));
+}
+
+/** Ends the session on the server. This phone forgets the token even when that fails. */
+export async function logOut() {
+  const token = session.get();
+  if (!token) return;
+  try {
+    await api('POST', '/auth/logout');
+  } finally {
+    // Unless a new log-in already replaced it while the request was out.
+    if (session.get() === token) session.set(null);
+  }
+}
+
+/**
+ * Your home spot and district team, kept with your account so the next log-in
+ * skips onboarding. The server stores the district as text (districtFrom reads it back).
+ */
+export async function saveHome(court: Court, district: DistrictId): Promise<void> {
+  await ensureCourt(court);
+  await api('POST', '/me/home', { courtId: court.id, district: String(district) });
 }
 
 export async function rename(name: string) {

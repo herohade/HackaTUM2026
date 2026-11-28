@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button } from '@/components/button';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Animate, RISE_EASING, Spin } from '@/components/motion';
@@ -142,6 +143,7 @@ export default function GoalReachedScreen() {
             size="lg"
             accessibilityHint={isWorn ? 'Opens the shop' : 'Makes this the badge you wear and opens the shop'}
             onPress={() => {
+              if (!requireAccount()) return;
               wearBadge(id);
               setWearing(true);
               router.push('/shop');

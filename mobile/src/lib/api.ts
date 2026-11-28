@@ -12,7 +12,7 @@ const TOKEN_KEY = 'munich-sports.token';
 
 export const apiEnabled = base != null;
 
-/** The anonymous account's token survives restarts (localStorage is SQLite-backed on phones). */
+/** Your account's session token survives restarts (localStorage is SQLite-backed on phones). None: a guest. */
 export const session = {
   get: (): string | null => {
     try {

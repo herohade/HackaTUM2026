@@ -1,8 +1,9 @@
 /**
  * Design "22 Log in with email" (Login.dc.html), opened by Welcome's
- * "Continue with email". Checks a local account on this phone (TODO(auth): the
- * server). An account that already picked its home spot goes straight home;
- * otherwise onboarding continues with Kindl.
+ * "Continue with email" and by "Log in to play". Logs in on the server, or with
+ * a local account in demo mode (features/auth/session.ts). An account that
+ * already picked its home spot goes straight home; otherwise onboarding
+ * continues with Kindl.
  */
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,15 +14,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoginHeaderArt } from '@/components/auth/auth-art';
 import { AuthField } from '@/components/auth/auth-field';
 import { FooterLink } from '@/components/auth/footer-link';
-import { continueWithGoogle, enterApp } from '@/components/auth/navigation';
+import { enterApp, explainGoogleSignIn } from '@/components/auth/navigation';
 import { OrDivider } from '@/components/auth/or-divider';
 import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
-import { logInLocal, type LogInResult } from '@/features/auth/accounts';
 import { signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
+import { logIn, type LogInResult } from '@/features/auth/session';
 import { checkEmail, MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '@/features/auth/validation';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -38,8 +39,16 @@ const EMAIL_PROBLEM = {
 } as const;
 
 function problemFor(result: Exclude<LogInResult, { ok: true }>): string {
-  if (result.reason === 'locked') return `Too many tries. Wait ${result.secondsLeft} seconds, then try again.`;
-  return 'That email and password don’t match an account on this phone.';
+  switch (result.reason) {
+    case 'locked':
+      return `Too many tries. Wait ${result.secondsLeft} seconds, then try again.`;
+    case 'rate-limited':
+      return 'Too many tries. Wait a minute, then try again.';
+    case 'unavailable':
+      return 'Couldn’t reach Come Play. Check your connection and try again.';
+    case 'mismatch':
+      return 'That email and password don’t match an account.';
+  }
 }
 
 /** Where a successful log-in goes: home if onboarding is done, else Kindl's intro. */
@@ -75,7 +84,7 @@ export default function LoginScreen() {
       return;
     }
     setBusy(true);
-    const result = await logInLocal(email, password);
+    const result = await logIn(email, password);
     setBusy(false);
     if (result.ok) {
       afterLogIn(result);
@@ -164,7 +173,13 @@ export default function LoginScreen() {
 
         <Button label={busy ? 'Logging in…' : 'Log in'} size="lg" disabled={busy} onPress={() => void submit()} />
         <OrDivider />
-        <Button label="Continue with Google" variant="card" depth={4} accessibilityHint="Google sign-in isn't connected yet; sets up a profile on this phone" onPress={continueWithGoogle} />
+        <Button
+          label="Continue with Google"
+          variant="card"
+          depth={4}
+          accessibilityHint="Google sign-in isn't available yet"
+          onPress={() => explainGoogleSignIn()}
+        />
 
         <View style={{ marginTop: 'auto' }}>
           <FooterLink prompt="New here?" label="Create an account" onPress={() => router.push('/signup')} />

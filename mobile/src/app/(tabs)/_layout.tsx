@@ -1,10 +1,8 @@
-import { Redirect } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import type { ViewStyle } from 'react-native';
 
 import { TabBar, TabButton } from '@/components/tab-bar';
 import { useMyCheckIn } from '@/features/community/store';
-import { useProfile } from '@/features/profile/store';
 
 /**
  * TabSlot's container defaults to `flexShrink: 0` with an auto basis
@@ -15,12 +13,12 @@ import { useProfile } from '@/features/profile/store';
  */
 const TAB_SLOT_STYLE: ViewStyle = { flexShrink: 1, flexBasis: 0 };
 
-/** Play / Map / Ranks with the design's floating bar. First run goes to the welcome screen. */
+/**
+ * Play / Map / Ranks with the design's floating bar. The map is open to guests;
+ * Play and Ranks send them to Welcome themselves (components/auth/account-gate.tsx).
+ */
 export default function TabLayout() {
-  const profile = useProfile();
   const checkedIn = useMyCheckIn();
-
-  if (profile.status === 'new') return <Redirect href="/welcome" />;
 
   return (
     <Tabs>

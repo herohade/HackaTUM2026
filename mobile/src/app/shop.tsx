@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Banner, Toast } from '@/components/banner';
 import { Chip } from '@/components/chip';
 import { CoinBadge } from '@/components/coin-badge';
@@ -33,12 +34,14 @@ export default function ShopScreen() {
   const items = itemsIn(category);
 
   const buy = (item: ShopItem) => {
+    if (!requireAccount()) return;
     const result = buyItem(item.id);
     if (result.ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
     else if (result.reason === 'not-enough-coins') setToast(`You need ${item.price - balance} more coins`);
     // 'already-owned' and 'unknown-item': the card re-renders with the right button; nothing to tell.
   };
   const wear = (item: ShopItem) => {
+    if (!requireAccount()) return;
     if (wearItem(item.id).ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
   };
 

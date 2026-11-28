@@ -1,13 +1,14 @@
 /**
- * Email accounts that live on this phone, until the server has real ones.
+ * Email accounts that live on this phone: demo mode only (no
+ * EXPO_PUBLIC_API_URL). With the backend, accounts are on the server; screens
+ * reach either through features/auth/session.ts.
  *
- * TODO(auth): the server only knows anonymous accounts. Sign up, log in and
- * password reset should become server calls (the password hashed there with
- * argon2 or bcrypt, a reset email with a 30-minute link). Until then an
- * account is a record in this phone's storage (SQLite-backed localStorage,
+ * An account is a record in this phone's storage (SQLite-backed localStorage,
  * see lib/session-storage): the email, the name, a salted PBKDF2 hash of the
  * password (never the password itself), and the onboarding answers, so that
  * logging in again after a restart skips onboarding.
+ *
+ * TODO(auth): password reset needs the server to send email (a 30-minute link).
  */
 import '@/lib/session-storage';
 

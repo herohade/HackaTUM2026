@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { AccountGate } from '@/components/auth/account-gate';
 import { Toast } from '@/components/banner';
 import { HomeHeader } from '@/components/home-notifications/home-header';
 import { HomeSpotCard } from '@/components/home-notifications/home-spot-card';
@@ -14,7 +15,16 @@ import { Screen } from '@/components/screen';
 import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/tab-bar';
 import { colors, type } from '@/theme/tokens';
 
-export default function HomeScreen() {
+/** Guests go to Welcome: the app opens there until you log in or pick "Just look at the map first". */
+export default function HomeTab() {
+  return (
+    <AccountGate>
+      <HomeScreen />
+    </AccountGate>
+  );
+}
+
+function HomeScreen() {
   const tabBarInset = useTabBarInset();
   const [message, setMessage] = useState<string | null>(null);
   const hideMessage = useCallback(() => setMessage(null), []);
