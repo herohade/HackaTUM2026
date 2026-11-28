@@ -148,3 +148,28 @@ export function Empty({ text }: { text: string }) {
   const t = useTokens();
   return <Text style={[type.body, { color: t.muted }]}>{text}</Text>;
 }
+
+export function Stepper({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTokens();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: t.card,
+        borderWidth: 1,
+        borderColor: t.line,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={[type.heading, { color: t.text }]}>{label}</Text>
+    </Pressable>
+  );
+}

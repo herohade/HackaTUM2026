@@ -209,10 +209,13 @@ The challenge asks for a responsive MVP that works, so the build is a web page w
 
 ### What's built so far
 
-- Map of every public court in Munich from OpenStreetMap, filterable by sport; neighbouring tables of one sport form one spot
-- Spot page: who's here now, one-tap check-in, matches at that spot
+- Map of every public court in Munich from OpenStreetMap. Zoomed out, nearby courts group into count bubbles; busy courts glow and grow with the number of people there
+- Every spot is a community: join it and get a notification when someone checks in there
+- Check-in needs your location (within 150 m of the court); only those check-ins score
+- Leaderboard per spot, "Regulars this month": days you showed up (once per day) plus matches played; #1 is the regular of the spot
+- Votes on who can play (public / sometimes / private) and opening hours, starting from OSM data
 - Create and join matches; Matches tab and You tab
-- Check-ins and matches are still in memory per phone (`TODO(backend)`)
+- Everything community-related is still in memory per phone, with demo data (`TODO(backend)`); notifications are local for now
 
 ### Getting started
 

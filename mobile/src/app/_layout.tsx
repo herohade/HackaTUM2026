@@ -1,16 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { seedDemoData } from '@/features/community/store';
+import { registerCourts, seedDemoData } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
+import { onNotificationTap } from '@/features/notifications/notify';
 import { useTokens } from '@/theme/tokens';
 
-function DemoSeeder() {
+/** Wires court data into the community store and opens courts from notifications. */
+function CommunityBootstrap() {
   const { data } = useCourts();
   useEffect(() => {
-    if (data) seedDemoData(data);
+    if (!data) return;
+    registerCourts(data);
+    seedDemoData(data); // TODO(backend): remove
   }, [data]);
+  useEffect(() => onNotificationTap((id) => router.push({ pathname: '/court/[id]', params: { id } })), []);
   return null;
 }
 
@@ -20,7 +25,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DemoSeeder />
+      <CommunityBootstrap />
       <Stack screenOptions={{ contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen

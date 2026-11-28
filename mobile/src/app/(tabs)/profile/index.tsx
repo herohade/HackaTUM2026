@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
 
 import { Button, Card, Empty, Section } from '@/components/ui';
-import { checkOut, isPlaying, useCommunity, useMyCheckIn } from '@/features/community/store';
+import { checkOut, isPlaying, useCommunity, useLiveCounts, useMyCheckIn, useMyCommunities } from '@/features/community/store';
 import { courtTitle, formatTime, formatWhen } from '@/features/courts/format';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt, useCourts } from '@/features/courts/use-courts';
@@ -14,7 +14,10 @@ export default function ProfileScreen() {
   const here = useCourt(myCheckIn?.courtId);
   const { matches } = useCommunity();
   const { data: courts = [] } = useCourts();
+  const myCommunities = useMyCommunities();
   const mine = matches.filter(isPlaying).sort((a, b) => a.startsAt - b.startsAt);
+  const joined = courts.filter((c) => myCommunities.has(c.id));
+  const live = useLiveCounts();
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.xxl }}>
@@ -29,6 +32,31 @@ export default function ProfileScreen() {
           </Card>
         ) : (
           <Empty text="You're not at a court. Check in from the map when you get there, so others know someone's playing." />
+        )}
+      </Section>
+
+      <Section title="Your communities">
+        {joined.length === 0 ? (
+          <Empty text="Join a court from the map. You'll get a notification when someone starts playing there." />
+        ) : (
+          joined.map((c) => {
+            const n = live.get(c.id) ?? 0;
+            return (
+              <Card key={c.id}>
+                <Text style={[type.label, { color: t.text }]}>
+                  {SPORTS[c.sport].emoji} {courtTitle(c)}
+                </Text>
+                <Text style={[type.small, { color: n > 0 ? t.text : t.muted, fontWeight: n > 0 ? '700' : '500' }]}>
+                  {n > 0 ? `${n} playing now` : 'Nobody there right now'}
+                </Text>
+                <Button
+                  label="Open court"
+                  variant="quiet"
+                  onPress={() => router.push({ pathname: '/court/[id]', params: { id: c.id } })}
+                />
+              </Card>
+            );
+          })
         )}
       </Section>
 

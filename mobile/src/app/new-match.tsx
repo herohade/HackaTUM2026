@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
-import { Button, Chip, Empty, tap } from '@/components/ui';
+import { Button, Chip, Empty, Stepper } from '@/components/ui';
 import { createMatch } from '@/features/community/store';
 import type { Level } from '@/features/community/types';
 import { courtTitle } from '@/features/courts/format';
@@ -151,30 +151,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <Text style={[type.label, { color: t.muted }]}>{label}</Text>
       {children}
     </View>
-  );
-}
-
-function Stepper({ label, onPress }: { label: string; onPress: () => void }) {
-  const t = useTokens();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: t.card,
-        borderWidth: 1,
-        borderColor: t.line,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={[type.heading, { color: t.text }]}>{label}</Text>
-    </Pressable>
   );
 }
