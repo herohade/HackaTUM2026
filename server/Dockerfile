@@ -12,13 +12,13 @@
 
 ARG NODE_VERSION=22
 
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS deps
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && mkdir -p /data/photos
 
-FROM gcr.io/distroless/nodejs${NODE_VERSION}-debian12:nonroot AS runtime
+FROM gcr.io/distroless/nodejs${NODE_VERSION}-debian13:nonroot AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

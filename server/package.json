@@ -14,7 +14,7 @@
     "seed": "node --disable-warning=ExperimentalWarning src/seed.ts"
   },
   "dependencies": {
-    "ws": "^8.18.3"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.19.1",
