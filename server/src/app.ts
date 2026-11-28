@@ -1,8 +1,9 @@
 /**
  * HTTP API + realtime WebSocket for the app (mobile/src/features/community/backend.ts).
  *
- * Auth: POST /auth/anonymous creates an account and returns a token; every
- * other route needs `Authorization: Bearer <token>`. Everyone signed in can
+ * Auth: POST /auth/signup and /auth/login (email + password) return a session
+ * token; POST /auth/anonymous (older clients, tests) still makes a nameless
+ * account. Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
  * read community data; you can only change your own.
  * Realtime: clients connect to /realtime?token=…; after every write the server
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
@@ -13,6 +14,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { join } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 
+import { DUMMY_HASH, hashPassword, normaliseEmail, passwordProblem, verifyPassword } from './accounts.ts';
 import { tx, type Db } from './db.ts';
 import { sendPush } from './push.ts';
 
@@ -96,12 +98,25 @@ function rateLimit(max: number, windowMs: number) {
 
 export function createApp(db: Db, opts: Options) {
   const limitSignups = rateLimit(30, 3600000);
+  const limitEmailSignups = rateLimit(30, 3600000);
+  // Password guessing: per phone/IP and per account.
+  const limitLogins = rateLimit(20, 15 * 60000);
+  const limitLoginEmail = rateLimit(10, 15 * 60000);
   const limitPhotos = rateLimit(10, 3600000);
   mkdirSync(opts.photosDir, { recursive: true });
   const photoFile = (id: string, mime: string) => join(opts.photosDir, `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`);
 
   const q = {
     userByToken: db.prepare('select id, name from users where token_hash = ?'),
+    userBySession: db.prepare('select u.id, u.name from sessions s join users u on u.id = s.user_id where s.token_hash = ?'),
+    insertSession: db.prepare('insert into sessions (token_hash, user_id, created_at) values (?, ?, ?)'),
+    deleteSession: db.prepare('delete from sessions where token_hash = ?'),
+    userByEmail: db.prepare('select id, password_hash from users where email = ?'),
+    insertEmailUser: db.prepare(
+      'insert into users (id, token_hash, name, created_at, email, password_hash) values (?, ?, ?, ?, ?, ?)',
+    ),
+    profile: db.prepare('select id, name, email, home_court_id as homeCourtId, district from users where id = ?'),
+    setHome: db.prepare('update users set home_court_id = ?, district = ? where id = ?'),
     insertUser: db.prepare('insert into users (id, token_hash, name, created_at) values (?, ?, ?, ?)'),
     rename: db.prepare('update users set name = ? where id = ?'),
     court: db.prepare('select * from courts where id = ?'),
@@ -193,8 +208,47 @@ export function createApp(db: Db, opts: Options) {
     for (const ws of sockets) if (ws.readyState === ws.OPEN) ws.send(msg);
   };
 
-  const userFor = (token: string | undefined): User | undefined =>
-    token ? (q.userByToken.get(hash(token)) as User | undefined) : undefined;
+  const userFor = (token: string | undefined): User | undefined => {
+    if (!token) return undefined;
+    const h = hash(token);
+    // Email sessions first; anonymous accounts keep their single token on the user row.
+    return (q.userBySession.get(h) ?? q.userByToken.get(h)) as User | undefined;
+  };
+
+  /** A new session for this phone; returns the token (only its hash is stored). */
+  const newSession = (userId: string) => {
+    const token = randomBytes(32).toString('hex');
+    q.insertSession.run(hash(token), userId, Date.now());
+    return token;
+  };
+
+  async function signUp(body: Record<string, unknown>) {
+    const name = str(body.name, 'name', 24);
+    const email = normaliseEmail(body.email);
+    if (!email) throw bad('Enter a valid email address');
+    const problem = passwordProblem(body.password);
+    if (problem) throw bad(problem);
+    if (q.userByEmail.get(email)) throw new HttpError(409, 'An account with this email already exists');
+    const passwordHash = await hashPassword(body.password as string);
+    const id = randomUUID();
+    const token = tx(db, () => {
+      // token_hash is required on users; email accounts log in through sessions, so it gets an unused random value.
+      q.insertEmailUser.run(id, hash(randomBytes(32).toString('hex')), name, Date.now(), email, passwordHash);
+      return newSession(id);
+    });
+    return { user: q.profile.get(id), token };
+  }
+
+  async function logIn(body: Record<string, unknown>) {
+    const email = normaliseEmail(body.email);
+    if (email) limitLoginEmail(email);
+    const row = email ? (q.userByEmail.get(email) as { id: string; password_hash: string | null } | undefined) : undefined;
+    const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
+    // Always run scrypt, so a wrong email takes as long as a wrong password.
+    const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
+    if (!row || !row.password_hash || !ok) throw new HttpError(401, 'Email or password is wrong');
+    return { user: q.profile.get(row.id), token: newSession(row.id) };
+  }
 
   function needCourt(id: unknown) {
     if (typeof id !== 'string' || !q.court.get(id)) throw new HttpError(404, 'Unknown court; send it to POST /courts first');
@@ -202,13 +256,23 @@ export function createApp(db: Db, opts: Options) {
   }
 
   // ----- routes -----
-  type Ctx = { user: User; body: Record<string, unknown>; params: string[]; url: URL };
+  type Ctx = { user: User; token: string; body: Record<string, unknown>; params: string[]; url: URL };
   type Handler = (ctx: Ctx) => unknown;
   const routes: { method: string; pattern: RegExp; handler: Handler; maxBody?: number }[] = [];
   const route = (method: string, path: string, handler: Handler, maxBody?: number) =>
     routes.push({ method, pattern: new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), handler, maxBody });
 
-  route('GET', '/me', ({ user }) => user);
+  route('GET', '/me', ({ user }) => q.profile.get(user.id));
+
+  route('POST', '/auth/logout', ({ token }) => {
+    q.deleteSession.run(hash(token));
+    return { ok: true };
+  });
+
+  route('POST', '/me/home', ({ user, body }) => {
+    q.setHome.run(str(body.courtId, 'courtId', 80), str(body.district, 'district', 40), user.id);
+    return q.profile.get(user.id);
+  });
 
   route('POST', '/me/name', ({ user, body }) => {
     const name = str(body.name, 'name', 30);
@@ -414,13 +478,23 @@ export function createApp(db: Db, opts: Options) {
         return send(201, { user: { id, name }, token });
       }
 
-      const user = userFor(req.headers.authorization?.replace(/^Bearer /, ''));
-      if (!user) throw new HttpError(401, 'Sign in first (POST /auth/anonymous)');
+      if (req.method === 'POST' && url.pathname === '/auth/signup') {
+        limitEmailSignups(req.socket.remoteAddress ?? '?');
+        return send(201, await signUp(await readJson(req, 4096)));
+      }
+      if (req.method === 'POST' && url.pathname === '/auth/login') {
+        limitLogins(req.socket.remoteAddress ?? '?');
+        return send(200, await logIn(await readJson(req, 4096)));
+      }
+
+      const token = req.headers.authorization?.replace(/^Bearer /, '') ?? '';
+      const user = userFor(token);
+      if (!user) throw new HttpError(401, 'Log in first');
       const r = routes.find((x) => x.method === req.method && x.pattern.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
       const params = (url.pathname.match(r.pattern) ?? []).slice(1).map(decodeURIComponent);
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req, r.maxBody);
-      return send(200, await r.handler({ user, body, params, url }));
+      return send(200, await r.handler({ user, token, body, params, url }));
     } catch (e) {
       if (e instanceof HttpError) return send(e.status, { error: e.message });
       // SQLite CHECK / FK failures are client errors too.
