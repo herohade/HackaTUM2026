@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Banner, Toast } from '@/components/banner';
 import { Chip } from '@/components/chip';
 import { CoinBadge } from '@/components/coin-badge';
@@ -17,6 +18,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { DressedAvatar, wornPhrase } from '@/components/shop/dressed-avatar';
 import { ShopItemCard } from '@/components/shop/shop-item-card';
 import { SpotBadgeCard } from '@/components/shop/spot-badge-card';
+import { useWornSpotBadge } from '@/components/shop/use-spot-badges';
 import { useCoins } from '@/features/coins/hooks';
 import { itemsIn, itemState, SHOP_CATEGORIES, type ShopCategory, type ShopItem } from '@/features/coins/shop-items';
 import { buyItem, wearItem, useWardrobe, useWornItems } from '@/features/coins/wardrobe';
@@ -32,12 +34,14 @@ export default function ShopScreen() {
   const items = itemsIn(category);
 
   const buy = (item: ShopItem) => {
+    if (!requireAccount()) return;
     const result = buyItem(item.id);
     if (result.ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
     else if (result.reason === 'not-enough-coins') setToast(`You need ${item.price - balance} more coins`);
     // 'already-owned' and 'unknown-item': the card re-renders with the right button; nothing to tell.
   };
   const wear = (item: ShopItem) => {
+    if (!requireAccount()) return;
     if (wearItem(item.id).ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
   };
 
@@ -85,7 +89,7 @@ export default function ShopScreen() {
 /** You, wearing what you picked: the same avatar as on your rank row. */
 function YouLook() {
   const me = useMe();
-  const worn = wornPhrase(useWornItems());
+  const worn = wornPhrase(useWornItems(), useWornSpotBadge()?.badge);
   return (
     <View
       style={{

@@ -14,7 +14,8 @@ import { OfflineBanner, OfflineInsets } from '@/components/offline-banner';
 import { useOpenArrivingRequests } from '@/components/use-arriving-requests';
 import { useQuestNotifications } from '@/features/coins/hooks';
 import { useHomeSpotReminder } from '@/features/community/home-reminder';
-import { registerCourts, seedDemoData, setMyName, startCommunity } from '@/features/community/store';
+import { restoreSession } from '@/features/auth/session';
+import { registerCourts, seedDemoData, setMyName } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
 import { watchConnection } from '@/features/network/welcome-reachability-probe';
 import { onNotificationTap } from '@/features/notifications/notify';
@@ -26,7 +27,7 @@ import { colors, fonts } from '@/theme/tokens';
 SplashScreen.preventAutoHideAsync();
 
 /**
- * App-wide side effects: the backend connection (or the demo seed without it),
+ * App-wide side effects: the saved session and with it the backend connection (or the demo seed without it),
  * court data into the community store, your profile name to your account,
  * courts opened from notifications, quests, your home spot's open hour
  * reminder, the connection check (iOS/Android), and buddy requests that arrive
@@ -39,8 +40,9 @@ function CommunityBootstrap() {
     registerCourts(data);
     seedDemoData(data); // no-op with the backend (EXPO_PUBLIC_API_URL set)
   }, [data]);
+  // With the backend: logs back in with the saved session, which also starts the community data.
   useEffect(() => {
-    startCommunity();
+    restoreSession();
   }, []);
   useShareMyName();
   useEffect(() => onNotificationTap((id) => router.push({ pathname: '/court/[id]', params: { id } })), []);
@@ -121,6 +123,11 @@ function AppStack() {
         options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
       />
       <Stack.Screen name='offline' />
+      {/* "Log in to play": a card over the screen a guest tried to act on (components/auth/require-account.ts). */}
+      <Stack.Screen
+        name='account-needed'
+        options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+      />
     </Stack>
   );
 }

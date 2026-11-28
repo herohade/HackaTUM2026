@@ -13,7 +13,9 @@ type SportMeta = {
 
 export const SPORTS: Record<Sport, SportMeta> = {
   table_tennis: { label: 'Table tennis', unit: ['table', 'tables'], emoji: '🏓', color: '#1F7A5A' },
-  basketball: { label: 'Basketball', unit: ['court', 'courts'], emoji: '🏀', color: '#E06A1B' },
+  // "Streetball" as in the design and onboarding. The unit stays "courts", not the
+  // design's "hoops": the count is OSM pitches, and a full court has two hoops.
+  basketball: { label: 'Streetball', unit: ['court', 'courts'], emoji: '🏀', color: '#E06A1B' },
   soccer: { label: 'Football', unit: ['pitch', 'pitches'], emoji: '⚽', color: '#3B8C3B' },
   beachvolleyball: { label: 'Beach volleyball', unit: ['court', 'courts'], emoji: '🏐', color: '#C9962E' },
   volleyball: { label: 'Volleyball', unit: ['court', 'courts'], emoji: '🏐', color: '#2E63C9' },

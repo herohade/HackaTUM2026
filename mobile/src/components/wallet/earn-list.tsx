@@ -22,7 +22,7 @@ const RULES: Rule[] = [
   { label: 'Play any game, friends included', rewards: [coins(COINS.gamePlayed)] },
   { label: 'First game with a new buddy', rewards: [coins(COINS.newBuddy), points(`${POINTS.newBuddy} points`)] },
   { label: 'Welcome a first-time visitor', rewards: [points(`${POINTS.welcome} points`)] },
-  { label: "A spot that's new to you", rewards: [coins(COINS.newSpot), points(`${POINTS.newSpot} points`)] },
+  { label: "Visit a spot that's new to you", rewards: [coins(COINS.newSpot), points(`${POINTS.newSpot} points`)] },
   { label: 'Same buddy again this week', rewards: [points(REPEAT)] },
   {
     label: 'Finish a weekly quest',

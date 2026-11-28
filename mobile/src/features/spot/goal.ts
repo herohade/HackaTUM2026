@@ -10,7 +10,7 @@
  *
  * The goal is set from the spot's previous weeks, so it never moves during a
  * week: a bit more than its recent average, rounded up to a round number,
- * never below GOAL_MIN.
+ * never below GOAL_MIN, and after a reached week a step above that week's goal.
  */
 import { berlinWeek, counted, type GamePoints } from '@/features/points/rules';
 
@@ -50,8 +50,18 @@ export function spotPointsInWeek(records: readonly GamePoints[], courtId: string
   return sum;
 }
 
-/** The goal for `week`, from the LOOKBACK_WEEKS before it (weeks without any points don't drag it down). */
-export function weeklyGoal(records: readonly GamePoints[], courtId: string, week: number): number {
+/** How many different people played a counted game at `courtId` in Berlin week `week`. */
+export function spotPlayersInWeek(records: readonly GamePoints[], courtId: string, week: number): number {
+  const players = new Set<string>();
+  for (const r of counted(records)) {
+    if (r.courtId !== courtId || berlinWeek(r.at) !== week) continue;
+    for (const p of r.players) players.add(p.userId);
+  }
+  return players.size;
+}
+
+/** A bit more than the LOOKBACK_WEEKS before `week` (weeks without any points don't drag it down). */
+function averageGoal(records: readonly GamePoints[], courtId: string, week: number): number {
   const previous: number[] = [];
   for (let w = week - LOOKBACK_WEEKS; w < week; w++) {
     const points = spotPointsInWeek(records, courtId, w);
@@ -62,13 +72,36 @@ export function weeklyGoal(records: readonly GamePoints[], courtId: string, week
   return roundUp(average * GOAL_STRETCH);
 }
 
+/** The step up after a reached goal. Goals are multiples of GOAL_STEP and at least GOAL_MIN, so this is always at least one step higher. */
 export function nextGoal(goal: number): number {
   return roundUp(goal * GOAL_GROWTH);
+}
+
+/**
+ * `averageGoal`, but never below `nextGoal` of last week's goal when last week reached it, so the
+ * "Next week's goal" promised on the celebration is exactly what the spot page shows next week.
+ * Looks back at most LOOKBACK_WEEKS goals; older ones no longer move the average either.
+ */
+function goalForWeek(records: readonly GamePoints[], courtId: string, week: number, depth: number): number {
+  const base = averageGoal(records, courtId, week);
+  if (depth === 0) return base;
+  const lastGoal = goalForWeek(records, courtId, week - 1, depth - 1);
+  const lastReached = spotPointsInWeek(records, courtId, week - 1) >= lastGoal;
+  return lastReached ? Math.max(base, nextGoal(lastGoal)) : base;
+}
+
+/** The goal for Berlin week `week`; it only depends on the weeks before, so it never moves during the week. */
+export function weeklyGoal(records: readonly GamePoints[], courtId: string, week: number): number {
+  return goalForWeek(records, courtId, week, LOOKBACK_WEEKS);
 }
 
 export function spotGoal(records: readonly GamePoints[], courtId: string, now: number): SpotGoal {
   const week = berlinWeek(now);
   const points = spotPointsInWeek(records, courtId, week);
   const goal = weeklyGoal(records, courtId, week);
-  return { week, points, goal, reached: points >= goal, progress: Math.min(1, points / goal), next: nextGoal(goal) };
+  const reached = points >= goal;
+  // Once reached, next week's goal is what weeklyGoal will say then (it counts this week's points), which
+  // is at least one GOAL_STEP above this week's. Before that, it is the step up reaching it would bring.
+  const next = reached ? weeklyGoal(records, courtId, week + 1) : nextGoal(goal);
+  return { week, points, goal, reached, progress: Math.min(1, points / goal), next };
 }

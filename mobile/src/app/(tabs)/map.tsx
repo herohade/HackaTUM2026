@@ -7,7 +7,7 @@
  * (Home's sport cards); with `?search=1` it focuses the search ("Location is off").
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
 
 import { Toast } from '@/components/banner';
@@ -41,6 +41,9 @@ import { colors, radius, space, type } from '@/theme/tokens';
 
 /** react-native-maps has no web build; there the "map" is a list and can't fly to you. */
 const HAS_MAP = process.env.EXPO_OS !== 'web';
+/** The map credit is a corner caption, smaller than `type.caption`. */
+const CREDIT_FONT_SIZE = 10;
+const CREDIT_LINE_HEIGHT = 13;
 
 export default function MapScreen() {
   const tabBarInset = useTabBarInset();
@@ -65,9 +68,11 @@ export default function MapScreen() {
   const [bottomHeight, setBottomHeight] = useState(0);
   const searchRef = useRef<TextInputInstance>(null);
 
+  // Typing stays responsive: the search over every court runs at low priority, behind the keystroke.
+  const searched = useDeferredValue(query);
   const visible = useMemo(
-    () => visibleSpots(courts, { filters, query, liveCounts, joined, access }),
-    [courts, filters, query, liveCounts, joined, access],
+    () => visibleSpots(courts, { filters, query: searched, liveCounts, joined, access }),
+    [courts, filters, searched, liveCounts, joined, access],
   );
   const sports = useMemo(() => sportsOnMap(courts), [courts]);
   const sportCounts = useMemo(() => countBySport(courts), [courts]);
@@ -151,8 +156,8 @@ export default function MapScreen() {
         />
       );
     }
-    if (visible.length === 0 && isFiltered(filters, query)) {
-      return <NothingMatches message={nothingMatchesMessage(filters, query)} onClear={clearFilters} />;
+    if (visible.length === 0 && isFiltered(filters, searched)) {
+      return <NothingMatches message={nothingMatchesMessage(filters, searched)} onClear={clearFilters} />;
     }
     if (playingSpots.length > 0) {
       return (
@@ -224,7 +229,15 @@ export default function MapScreen() {
             pointerEvents="none"
             style={{ flexShrink: 1, backgroundColor: colors.mapBg, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: space.xxs }}
           >
-            <Text style={[type.caption, { color: colors.muted }]}>{MAP_CREDIT}</Text>
+            {/* One small line: shrinks a little rather than wrap on narrow phones. */}
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[type.caption, { fontSize: CREDIT_FONT_SIZE, lineHeight: CREDIT_LINE_HEIGHT, color: colors.muted }]}
+            >
+              {MAP_CREDIT}
+            </Text>
           </View>
           {HAS_MAP ? (
             <IconButton icon="locate" accessibilityLabel="Centre on my location" variant="float" size={50} iconSize={24} onPress={onLocate} />

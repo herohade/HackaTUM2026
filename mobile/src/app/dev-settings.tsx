@@ -1,4 +1,5 @@
 import { ScrollView, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Section } from '@/components/ui';
 import { ME, serverAccountId, useCommunity } from '@/features/community/store';
@@ -10,9 +11,16 @@ export default function DevSettingsScreen() {
   const t = useTokens();
   const flags = useFlags();
   const { backend } = useCommunity();
+  const insets = useSafeAreaInsets();
+  // iOS already adds the bottom inset through contentInsetAdjustmentBehavior.
+  const bottomInset = process.env.EXPO_OS === 'ios' ? 0 : insets.bottom;
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.xxl }}>
+    // Bottom padding keeps "Reset to defaults" and the last card above Android's navigation bar.
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + bottomInset, gap: space.xxl }}
+    >
       <Section title="Features">
         {(Object.keys(FLAGS) as Flag[]).map((flag) => (
           <Card key={flag} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

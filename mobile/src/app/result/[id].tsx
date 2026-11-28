@@ -44,7 +44,8 @@ import {
 import { ANSWER_WINDOW_MS, isCompleteScore, opponentOf, scoreFrom, type Game, type GameStatus } from '@/features/games/results';
 import { demoOpponentDisputes, markFriendly, submitScore, useGame, useMyGames } from '@/features/games/store';
 import { isRepeatThisWeek } from '@/features/points/repeat';
-import { useGamePoints } from '@/features/points/store';
+import type { PlayerPoints } from '@/features/points/rules';
+import { useGamePoints, useScoringDistrict } from '@/features/points/store';
 import { ME_ID, useMe, useSettings } from '@/features/profile/store';
 import { HOUR } from '@/features/time/week';
 import { space } from '@/theme/tokens';
@@ -103,7 +104,7 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
       {friendlyOnly ? <FriendlyOnlyActions onDone={() => warnIfUnexpected(markFriendly(game.id))} /> : null}
       {editing ? <Entering game={game} view={view} draft={draft} /> : null}
       {view.kind === 'waiting' ? <WaitingNote theirName={them.name} answerHours={ANSWER_WINDOW_MS / HOUR} /> : null}
-      {view.kind === 'done' ? <Done game={game} outcome={view.outcome} /> : null}
+      {view.kind === 'done' ? <Done game={game} outcome={view.outcome} mine={mine} /> : null}
       {view.kind === 'replaced' ? (
         <ReplacedNote onOpenDecider={() => router.replace({ pathname: '/result/[id]', params: { id: view.deciderId } })} />
       ) : null}
@@ -133,8 +134,11 @@ function Entering({ game, view, draft }: { game: Game; view: ResultView; draft: 
   );
 }
 
-function Done({ game, outcome }: { game: Game; outcome: 'confirmed' | 'friendly' | 'no-result' }) {
-  const me = useMe();
+type DoneOutcome = 'confirmed' | 'friendly' | 'no-result';
+
+function Done({ game, outcome, mine }: { game: Game; outcome: DoneOutcome; mine: PlayerPoints | undefined }) {
+  // The spot's district, not your team: that's where Ranks counts these points.
+  const district = useScoringDistrict(game.courtId);
   const ledger = useMyLedger();
   const myGames = useMyGames();
   const { lines, total } = resultCoins(ledger, game, myGames);
@@ -143,10 +147,20 @@ function Done({ game, outcome }: { game: Game; outcome: 'confirmed' | 'friendly'
       outcome={outcome}
       lines={lines}
       total={total}
-      district={me.district === undefined ? undefined : districtById(me.district).short}
+      district={district === undefined ? undefined : districtById(district).short}
+      communityPoints={communityPointsOf(outcome, mine)}
       onSeeRanks={() => router.dismissTo('/ranks')}
     />
   );
+}
+
+/**
+ * Only a confirmed game earns community points (README "Fair play"); friendly
+ * and no-result games earn coins alone, so they get no team strip. `mine` is
+ * undefined when a confirmed game didn't count (no verified check-in).
+ */
+function communityPointsOf(outcome: DoneOutcome, mine: PlayerPoints | undefined): number {
+  return outcome === 'confirmed' ? (mine?.total ?? 0) : 0;
 }
 
 /**

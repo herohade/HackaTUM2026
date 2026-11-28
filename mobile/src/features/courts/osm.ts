@@ -90,8 +90,11 @@ export const SOURCE_CREDITS: Record<CourtSource, string> = {
     '(opendata.muenchen.de/dataset/oeffentliche-spielplaetze-muenchen), dl-de/by-2-0 (govdata.de/dl-de/by-2-0); ' +
     'filtered to table tennis and merged with OpenStreetMap',
 };
-/** Short form for the map corner; the full notes are on the court and profile screens. */
-export const MAP_CREDIT = '© OpenStreetMap contributors (ODbL) · Landeshauptstadt München, dl-de/by-2-0, modified';
+/**
+ * Short form for the map corner, kept to one line on a phone ("© OpenStreetMap" is the OSMF's accepted
+ * short attribution); the full notes are on the court and profile screens.
+ */
+export const MAP_CREDIT = '© OpenStreetMap (ODbL) · LH München, dl-de/by-2-0, modified';
 
 export type OsmAccess = 'public' | 'restricted';
 
@@ -99,8 +102,8 @@ const PUBLIC_ACCESS = new Set(['yes', 'permissive', 'public']);
 const RESTRICTED_ACCESS = new Set(['customers', 'members', 'permit', 'limited', 'school', 'destination']);
 const HIDDEN_ACCESS = new Set(['private', 'no']);
 
-/** Munich city area (south, west, north, east). */
-export const MUNICH_BBOX = [48.061, 11.36, 48.248, 11.723] as const;
+/** Munich city area plus the TUM Garching campus to the north (south, west, north, east). */
+export const MUNICH_BBOX = [48.061, 11.36, 48.275, 11.723] as const;
 
 /**
  * Public Overpass instances, tried in order. overpass-api.de asks regular users

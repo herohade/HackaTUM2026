@@ -7,7 +7,9 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { CourtPhotos } from '@/components/court-photos';
@@ -16,10 +18,11 @@ import { Icon } from '@/components/icon';
 import { MatchRow } from '@/components/match-row';
 import { NewMatchForm } from '@/components/new-match-form';
 import { Pill, type PillTone } from '@/components/pill';
-import { ACCESS_FACT, accessOf } from '@/components/ranks-profile/court-header';
-import { CustomHours } from '@/components/ranks-profile/custom-hours';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { goBack, ScreenHeader } from '@/components/screen-header';
+import { ACCESS_FACT, accessOf } from '@/components/spot/court-facts';
+import { CustomHours } from '@/components/spot/custom-hours';
+import { HereNow } from '@/components/spot/here-now';
 import { RegularsStrip } from '@/components/spot/regulars-strip';
 import { SpotActions } from '@/components/spot/spot-actions';
 import { badgeName } from '@/components/spot/spot-badge';
@@ -35,18 +38,18 @@ import {
   leaveCommunity,
   useCourtCommunity,
   useCourtFacts,
-  useLeaderboard,
   useNow,
   useOpenHour,
   vote,
 } from '@/features/community/store';
 import type { Match } from '@/features/community/types';
-import { spotName } from '@/features/courts/format';
+import { courtDetails, spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { districtOfCourt } from '@/features/districts/districts';
 import { useFlag } from '@/features/flags/flags';
+import { useUserLocation } from '@/features/location/use-location';
 import { ME_ID } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { spotGoal } from '@/features/spot/goal';
@@ -78,17 +81,21 @@ export default function CourtScreen() {
 
 function SpotPage({ court }: { court: Court }) {
   const { hereNow, matches, recent, isMember } = useCourtCommunity(court.id);
-  const standings = useLeaderboard(court.id);
   const records = usePointsRecords();
+  const location = useUserLocation();
   const openHour = useOpenHour(court.id);
   const homeId = useHomeSpotId();
   const photosOn = useFlag('courtPhotos');
   const now = useNow();
   const wall = useSpotWall(court.id);
+  const insets = useSafeAreaInsets();
 
   const title = spotName(court);
   const district = districtOfCourt(court);
-  const eyebrow = homeId === court.id ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  const isHome = homeId === court.id;
+  const eyebrow = isHome ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  // How many tables (or "number unknown"), floodlit, how far; with the sport when the name doesn't say it.
+  const details = isHome && court.name ? `${SPORTS[court.sport].label}, ${courtDetails(court, location)}` : courtDetails(court, location);
   const goal = useMemo(() => spotGoal(records, court.id, now), [records, court.id, now]);
   const { rows, regulars, hosts, iAmHost } = useSpotPeople(court.id);
   const isRegular = isMember || rows.some((r) => r.userId === ME_ID);
@@ -104,8 +111,9 @@ function SpotPage({ court }: { court: Court }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} liveCount={hereNow.length} goal={goal} />
+      {/* Edge to edge on Android: the end of the page (court data credits) must clear the navigation bar. */}
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} details={details} liveCount={hereNow.length} goal={goal} />
 
         <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space.gutter, paddingTop: space.lg, gap: space.xl }}>
           {/* Photos behind the courtPhotos feature flag (Developer settings). */}
@@ -124,9 +132,10 @@ function SpotPage({ court }: { court: Court }) {
             ) : null}
           </View>
 
-          <RegularsStrip regulars={regulars} standings={standings} />
+          <RegularsStrip regulars={regulars} onSeeRanks={isHome ? () => router.dismissTo('/ranks') : undefined} />
           <SpotWall pinned={wall.pinned} posts={wall.posts} now={now} />
           <Matches court={court} matches={matches} recent={recent} />
+          <HereNow hereNow={hereNow} />
           <SpotActions court={court} />
           <CourtInfo court={court} />
         </View>
@@ -177,7 +186,11 @@ function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) 
           variant={isMember ? 'outline' : 'primary'}
           size="sm"
           accessibilityHint={isMember ? 'Leave this spot' : 'Hear when someone starts playing here'}
-          onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+          onPress={() => {
+            if (!requireAccount()) return;
+            if (isMember) leaveCommunity(court.id);
+            else joinCommunity(court.id);
+          }}
         />
       </View>
     </View>
@@ -189,7 +202,10 @@ function Matches({ court, matches, recent }: { court: Court; matches: Match[]; r
   const [planning, setPlanning] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? matches : matches.slice(0, FIRST_MATCHES);
-  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={() => setPlanning(true)} />;
+  const startPlanning = () => {
+    if (requireAccount()) setPlanning(true);
+  };
+  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={startPlanning} />;
 
   return (
     <Section title="Matches" action={newMatch}>
@@ -219,6 +235,11 @@ function CourtInfo({ court }: { court: Court }) {
   const facts = useCourtFacts(court);
   const [editing, setEditing] = useState(false);
   const access = accessOf(facts.access.answer);
+  // Voting needs an account; closing the votes again doesn't.
+  const toggleEditing = () => {
+    if (!editing && !requireAccount()) return;
+    setEditing((v) => !v);
+  };
 
   return (
     <Section title="Court info">
@@ -230,7 +251,7 @@ function CourtInfo({ court }: { court: Court }) {
           note={sourceNote(facts.hours, court)}
         />
       </Card>
-      <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={() => setEditing((v) => !v)} />
+      <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={toggleEditing} />
       {editing ? (
         <View style={{ gap: space.md }}>
           <VoteCard

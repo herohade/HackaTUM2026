@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
+import { promptForAccount } from '@/components/auth/require-account';
 import { LiveDot } from '@/components/live-dot';
 import { NotFound } from '@/components/match-result-dispute/not-found';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
@@ -80,10 +81,10 @@ export default function MatchRequestScreen() {
   );
 }
 
-/** Browsing without a profile can't play: the welcome screen sets one up. Other refusals show as the phase. */
+/** A guest can't play: "Log in to play" opens. Other refusals show as the phase. */
 function accept(request: BuddyRequest) {
   const result = acceptRequest(request.id);
-  if (!result.ok && result.reason === 'needs-profile') router.push('/welcome');
+  if (!result.ok && result.reason === 'needs-profile') promptForAccount();
 }
 
 function openResult(request: BuddyRequest) {

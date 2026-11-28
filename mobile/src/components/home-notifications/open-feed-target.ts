@@ -19,5 +19,8 @@ export function openFeedTarget(target: FeedTarget) {
       return;
     case 'ranks':
       router.navigate('/ranks');
+      return;
+    case 'recap':
+      router.push({ pathname: '/recap', params: { week: String(target.week) } });
   }
 }

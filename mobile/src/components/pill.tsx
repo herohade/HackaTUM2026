@@ -57,8 +57,8 @@ export function Pill({ label, tone = 'primarySoft', leading, trailing, round = f
       ]}
     >
       {leading}
-      <Text style={[type.caption, { color: t.fg, fontFamily: type.chip.fontFamily }, labelStyle]}>{label}</Text>
-      {trailing ? <Text style={[type.caption, { color: t.fg, fontFamily: type.chip.fontFamily }, labelStyle]}>{trailing}</Text> : null}
+      <Text textBreakStrategy="simple" style={[type.caption, { color: t.fg, fontFamily: type.chip.fontFamily }, labelStyle]}>{label}</Text>
+      {trailing ? <Text textBreakStrategy="simple" style={[type.caption, { color: t.fg, fontFamily: type.chip.fontFamily }, labelStyle]}>{trailing}</Text> : null}
     </View>
   );
 }

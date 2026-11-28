@@ -9,6 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { Stepper } from '@/components/ui';
@@ -89,7 +90,8 @@ export default function HostToolsScreen() {
         <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
           The {HOSTS_PER_SEASON} most active regulars host each season.
         </Text>
-        <TextLink tone="light" label="See the ranks" onPress={() => router.push('/ranks')} />
+        <TextLink tone="light" label="See the ranks" onPress={() => router.dismissTo('/ranks')} />
+        <OsmCredit />
       </View>
     </Screen>
   );
@@ -234,9 +236,13 @@ function Newcomers({ courtId }: { courtId: string }) {
             {/* TODO(backend): send the Servus as a notification to them. */}
             <Button
               label={done ? 'Servus sent' : 'Say Servus'}
-              variant={done ? 'card' : 'orange'}
+              variant="orange"
               size="sm"
               disabled={done}
+              // Greeted: the design's flat teal chip, at full strength rather than faded like a disabled button.
+              depth={done ? 0 : undefined}
+              style={done ? { backgroundColor: colors.liveSoft, opacity: 1 } : undefined}
+              labelStyle={done ? { color: colors.onLiveSoft } : undefined}
               accessibilityLabel={done ? `Servus sent to ${user.name}` : `Say Servus to ${user.name}`}
               onPress={() => greet(courtId, user.id)}
             />
@@ -266,8 +272,22 @@ function RepairReports({ courtId }: { courtId: string }) {
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Button label="Yes, it's broken" size="sm" style={{ flex: 1 }} onPress={() => reviewReport(r.id, true)} />
-            <Button label="Looks fine" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => reviewReport(r.id, false)} />
+            {/* The design's flat ink and amber-outline buttons on the orange card. */}
+            <Button
+              label="Yes, it's broken"
+              size="sm"
+              depth={0}
+              style={{ flex: 1, backgroundColor: colors.text }}
+              onPress={() => reviewReport(r.id, true)}
+            />
+            <Button
+              label="Looks fine"
+              variant="outline"
+              size="sm"
+              style={{ flex: 1, borderColor: colors.amber }}
+              labelStyle={{ color: colors.onOrangeSoft }}
+              onPress={() => reviewReport(r.id, false)}
+            />
           </View>
         </View>
       ))}

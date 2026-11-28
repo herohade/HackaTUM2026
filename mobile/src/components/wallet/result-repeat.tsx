@@ -19,8 +19,8 @@ import { pastOpponents, type Game } from '@/features/games/results';
 import { findAnotherBuddy, useMyGames } from '@/features/games/store';
 import { repeatIntro, weekSteps, type WeekStep } from '@/features/points/repeat';
 import { POINTS, type PlayerPoints } from '@/features/points/rules';
-import { useWeekWith } from '@/features/points/store';
-import { ME_ID, useMe } from '@/features/profile/store';
+import { useScoringDistrict, useWeekWith } from '@/features/points/store';
+import { ME_ID } from '@/features/profile/store';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 type Props = { game: Game; them: User; score: Sides | undefined; mine: PlayerPoints };
@@ -31,12 +31,13 @@ type Props = { game: Game; them: User; score: Sides | undefined; mine: PlayerPoi
  * points follow the weekly rule, explained as a reason to meet someone new.
  */
 export function ResultRepeat({ game, them, score, mine }: Props) {
-  const me = useMe();
   const ledger = useMyLedger();
   const myGames = useMyGames();
   const coins = resultCoins(ledger, game, myGames).total;
   const spot = useSpotNamer()(game.courtId);
-  const team = me.district === undefined ? undefined : districtById(me.district).short;
+  // The spot's district, not your team: that's where Ranks counts these points.
+  const district = useScoringDistrict(game.courtId);
+  const team = district === undefined ? undefined : districtById(district).short;
   const scoreText = score ? `${score.mine} : ${score.theirs} · both confirmed` : 'Both confirmed';
 
   return (
@@ -66,9 +67,12 @@ export function ResultRepeat({ game, them, score, mine }: Props) {
       <SomeoneNew game={game} them={them} />
       <View style={{ marginTop: 'auto', gap: space.snug }}>
         <Button label="Find a new buddy" variant="orange" size="lg" onPress={() => findNewBuddy(game)} />
-        {/* TODO(games): a direct rematch request needs a games-store action; until then the spot's page lets you find a buddy again. */}
+        {/*
+          TODO(games): the design's "Play Lena again" sends a rematch request, which needs a games-store
+          action (shared file). Until then the button says what it does: the spot's page, to plan a game there.
+        */}
         <Button
-          label={`Play ${them.name} again`}
+          label={`Back to ${spot}`}
           variant="outline"
           onPress={() => router.push({ pathname: '/court/[id]', params: { id: game.courtId } })}
         />

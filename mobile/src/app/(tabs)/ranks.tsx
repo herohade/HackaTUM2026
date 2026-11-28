@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { AccountGate } from '@/components/auth/account-gate';
 import { Button } from '@/components/button';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { RankHead } from '@/components/ranks-profile/rank-head';
@@ -25,7 +26,16 @@ import { colors, space, type } from '@/theme/tokens';
 /** How your own row is spoken in each scope. */
 const MINE_NOUN: Record<RankScope, string> = { spot: 'you', district: 'your home spot', city: 'your district' };
 
-export default function RanksScreen() {
+/** Your ranks need an account: guests go to Welcome, like Home. */
+export default function RanksTab() {
+  return (
+    <AccountGate>
+      <RanksScreen />
+    </AccountGate>
+  );
+}
+
+function RanksScreen() {
   const tabBarInset = useTabBarInset();
   const [scope, setScope] = useState<RankScope>('spot');
   const district = useMyDistrict();
@@ -67,7 +77,8 @@ export default function RanksScreen() {
           <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>{result.view.foot}</Text>
         </>
       )}
-      {scope === 'district' ? <OsmCredit /> : null}
+      {/* "My spot" names your home spot, the district scope its spots; only Munich's districts aren't court data. */}
+      {scope !== 'city' ? <OsmCredit /> : null}
     </Screen>
   );
 }

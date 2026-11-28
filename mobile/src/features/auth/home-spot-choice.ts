@@ -2,8 +2,8 @@
  * "Pick your home spot" (design: Onboarding.dc.html): the spots near you,
  * filtered by what you play. Pure.
  */
+import { amountLabel } from '@/features/courts/format';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 
 /** The design's three toggles. "Anything" lifts the filter. */
 export type SportChoice = 'table_tennis' | 'basketball' | 'anything';
@@ -58,16 +58,9 @@ export function shortDistance(meters: number): string {
   return meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
 }
 
-/** "2 tables", or "tables" when the city's list doesn't say how many. */
-function pitches(court: Court): string {
-  const [one, many] = SPORTS[court.sport].unit;
-  if (!court.countKnown) return many;
-  return `${court.count} ${court.count === 1 ? one : many}`;
-}
-
 /** The row's second line: "350 m · 2 tables · 4 here now". Distance only when we know where you are. */
 export function spotMeta(option: SpotOption, located: boolean): string {
-  const parts = [pitches(option.court), option.hereNow > 0 ? `${option.hereNow} here now` : 'quiet right now'];
+  const parts = [amountLabel(option.court), option.hereNow > 0 ? `${option.hereNow} here now` : 'quiet right now'];
   if (located) parts.unshift(shortDistance(option.meters));
   return parts.join(' · ');
 }

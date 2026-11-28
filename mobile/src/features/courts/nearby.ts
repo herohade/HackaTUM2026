@@ -38,7 +38,8 @@ export function countPitches(courts: Iterable<Court>, sport: Sport): PitchCount 
 
 /** "12 tables nearby": pitches of one sport within the radius. */
 export function countNearby(courts: Court[], sport: Sport, from: Point, radiusM = NEARBY_RADIUS_M): PitchCount {
-  const near = courts.filter((c) => distanceMeters(from.lat, from.lon, c.lat, c.lon) <= radiusM);
+  // Sport first: the distance is the costly part, and most courts are another sport.
+  const near = courts.filter((c) => c.sport === sport && distanceMeters(from.lat, from.lon, c.lat, c.lon) <= radiusM);
   return countPitches(near, sport);
 }
 
@@ -58,11 +59,27 @@ export function sortLiveThenNearest(courts: Court[], liveCounts: Map<string, num
 export function searchCourts(courts: Court[], query: string): Court[] {
   const q = normalize(query);
   if (!q) return courts;
-  return courts.filter((c) => {
-    const district = districtOfCourt(c);
-    const haystack = normalize(`${courtTitle(c)} ${SPORTS[c.sport].label} ${district.name} ${district.short}`);
-    return haystack.includes(q);
-  });
+  return courts.filter((c) => haystackOf(c).includes(q));
+}
+
+/** Other names people type for a sport, beyond its label ("basketball" finds the streetball courts). */
+const SEARCH_ALIASES: Partial<Record<Sport, string[]>> = { basketball: ['Basketball'] };
+
+/**
+ * Each court's normalized search text, built once: the map searches ~1,800
+ * courts on every keystroke. Court objects don't change after use-courts
+ * builds them, and a new list brings new objects, so the cache can't go stale.
+ */
+const haystacks = new WeakMap<Court, string>();
+
+function haystackOf(court: Court): string {
+  const cached = haystacks.get(court);
+  if (cached !== undefined) return cached;
+  const district = districtOfCourt(court);
+  const words = [courtTitle(court), SPORTS[court.sport].label, ...(SEARCH_ALIASES[court.sport] ?? []), district.name, district.short];
+  const haystack = normalize(words.join(' '));
+  haystacks.set(court, haystack);
+  return haystack;
 }
 
 function normalize(s: string): string {
