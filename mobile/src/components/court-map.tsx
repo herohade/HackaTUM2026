@@ -3,8 +3,9 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Circle, Marker, type MapStyleElement, type Region } from 'react-native-maps';
 import Supercluster from 'supercluster';
 
-import { DOT, GROUP, GROUP_LABELS, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
+import { DOT, GROUP, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
 import type { Access } from '@/features/community/facts';
+import { GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
 import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import type { LatLon } from '@/features/location/use-location';
@@ -67,28 +68,11 @@ type Item =
   | { kind: 'live'; key: string; court: Court; live: number }
   | { kind: 'group'; key: string; id: number; lat: number; lon: number; count: number; sport: Sport };
 
-/** Per cluster: how many courts of each sport, to colour it by the most common one. */
-type SportCounts = Partial<Record<Sport, number>>;
-
 /** Web-map zoom for a region (256 pt tiles), which is what supercluster works in. */
 const zoomOf = (region: Region, width: number) =>
   Math.log2((360 * (width / 256)) / Math.max(region.longitudeDelta, 1e-9));
 /** And back: the longitude span that shows `zoom` at this screen width. */
 const deltaFor = (zoom: number, width: number) => (360 * (width / 256)) / 2 ** zoom;
-
-function topSport(counts: SportCounts): Sport {
-  let best: Sport = 'table_tennis';
-  let n = -1;
-  for (const [sport, c] of Object.entries(counts) as [Sport, number][]) if (c > n) [best, n] = [sport, c];
-  return best;
-}
-
-/** Bubble for a cluster: exact up to 9, then 10+, 25+, 50+, 100+, 250+. */
-function groupIndex(count: number) {
-  if (count < 10) return Math.max(2, count) - 2;
-  const steps = [250, 100, 50, 25, 10];
-  return GROUP_LABELS.indexOf(`${steps.find((s) => count >= s)}+` as (typeof GROUP_LABELS)[number]);
-}
 
 export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLocation, recenterKey }: CourtMapProps) {
   const map = useRef<MapView>(null);

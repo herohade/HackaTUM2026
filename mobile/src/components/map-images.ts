@@ -53,7 +53,7 @@ export const JOINED_PIN: SportImages = {
   boules: require('@/assets/map/joined-pin-boules.png'),
 };
 
-/** Cluster bubbles per sport, in the order of GROUP_LABELS. */
+/** Cluster bubbles per sport, in the order of GROUP_LABELS (features/courts/clusters.ts). */
 export const GROUP: Record<Sport, ImageRequireSource[]> = {
   table_tennis: [
     require('@/assets/map/group-table_tennis-2.png'),
@@ -176,5 +176,3 @@ export const GROUP: Record<Sport, ImageRequireSource[]> = {
     require('@/assets/map/group-boules-250plus.png'),
   ],
 };
-
-export const GROUP_LABELS = ["2","3","4","5","6","7","8","9","10+","25+","50+","100+","250+"] as const;
