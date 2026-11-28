@@ -18,6 +18,7 @@ type Props = {
 };
 
 const FOOTER: Record<Tally['source'], (total: number) => string> = {
+  host: () => "A host of this spot set this. Votes count again if no host has set it.",
   votes: (total) => `${total} ${total === 1 ? 'vote' : 'votes'}. Tap your answer again to take it back.`,
   osm: () => 'OpenStreetMap says this. Been there? Vote to confirm or correct it.',
   none: () => 'Nobody has said yet. Been there? Tell others.',
