@@ -1,15 +1,29 @@
 import { Text, View } from 'react-native';
 
 import type { User } from '@/features/community/types';
-import { initialOf } from '@/features/profile/profile';
-import { ME_ID } from '@/features/profile/store';
+import { initialOf, isSignedIn, type AvatarColorId, type Profile } from '@/features/profile/profile';
+import { getProfile, ME_ID, useProfile } from '@/features/profile/store';
 import { colors, space, type } from '@/theme/tokens';
 
-/** You are lilac; everyone else gets one of these, fixed per person (the design's avatar palette). */
+/** You are lilac unless you picked another on Change my info; everyone else gets one of these, fixed per person. */
 const OTHERS = [colors.mint, colors.orangeLight, colors.pink, colors.sky] as const;
 
+/** The colours you can pick for yourself, with their spoken names (the design's avatar palette). */
+export const MY_AVATAR_COLORS: Record<AvatarColorId, { name: string; color: string }> = {
+  violet: { name: 'Violet', color: colors.lilac },
+  teal: { name: 'Teal', color: colors.mint },
+  orange: { name: 'Orange', color: colors.orangeLight },
+  pink: { name: 'Pink', color: colors.pink },
+  blue: { name: 'Blue', color: colors.sky },
+};
+
+function myColor(profile: Profile): string {
+  return MY_AVATAR_COLORS[(isSignedIn(profile) && profile.avatarColor) || 'violet'].color;
+}
+
+/** Yours comes from the profile (`Avatar` subscribes to it, so a new pick shows at once). */
 export function avatarColor(userId: string): string {
-  if (userId === ME_ID) return colors.lilac;
+  if (userId === ME_ID) return myColor(getProfile());
   let hash = 0;
   for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
   return OTHERS[Math.abs(hash) % OTHERS.length];
@@ -31,6 +45,8 @@ type Props = {
 const RING_WIDTH = 4;
 
 export function Avatar({ name, id, size = 40, ring = false, color }: Props) {
+  const profile = useProfile();
+  const fill = color ?? (id === ME_ID ? myColor(profile) : avatarColor(id));
   return (
     <View
       aria-hidden
@@ -38,7 +54,7 @@ export function Avatar({ name, id, size = 40, ring = false, color }: Props) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: color ?? avatarColor(id),
+        backgroundColor: fill,
         borderWidth: ring ? RING_WIDTH : 0,
         borderColor: colors.card,
         alignItems: 'center',

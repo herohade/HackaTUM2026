@@ -1,5 +1,5 @@
 /**
- * Design "1 Welcome and sign in" (Main.dc.html). The app opens here for a
+ * Design "4 Welcome" (Welcome.dc.html), after Kindl's intro (intro.tsx). The app opens here for a
  * guest: Home and Ranks redirect here (components/auth/account-gate.tsx), and
  * signing out lands here. The Meetball lockup sits top left; "Log in" and
  * "Register" open their screens, and "Just look at the map first" opens the

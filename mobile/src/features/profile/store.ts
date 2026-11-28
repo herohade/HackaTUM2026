@@ -9,6 +9,7 @@ import type { User } from '@/features/community/types';
 import type { DistrictId } from '@/features/districts/districts';
 import {
   DEFAULT_SETTINGS,
+  type AvatarColorId,
   isSignedIn,
   type Profile,
   type Settings,
@@ -36,7 +37,7 @@ export function signIn(input: { method: SignInMethod; name: string; district: Di
   store.set({ profile: { status: 'signed-in', ...input } });
 }
 
-export function updateProfile(patch: { name?: string; district?: DistrictId; homeCourtId?: string }) {
+export function updateProfile(patch: { name?: string; district?: DistrictId; homeCourtId?: string; avatarColor?: AvatarColorId }) {
   const { profile } = store.get();
   if (!isSignedIn(profile)) return;
   store.set({ profile: { ...profile, ...patch } });
