@@ -53,6 +53,18 @@ Every route except `/auth/anonymous` and `/health` needs `Authorization: Bearer 
 
 **Push:** after a verified check-in, the server sends an Expo push to every other member of that court. For phones to get push tokens, give the app an EAS project id once: `cd mobile && npx eas-cli init`. iOS works in Expo Go; Android needs a development build, because Expo Go can't receive push there. Without push, the app still shows in-app notifications while it's open.
 
+## Demo data
+
+No real players yet? Fill the courts around a point with demo players, 30 days of visits (leaderboards), people playing right now (heat on the map), past and upcoming matches, and votes:
+
+```bash
+npm run seed                          # around Marienplatz; running it again replaces the demo data
+npm run seed -- --near 48.265,11.671  # around another point (lat,lon)
+npm run seed -- --remove              # remove all demo data
+```
+
+Demo players' ids start with `demo-` and nobody can sign in as them. Real accounts are never touched. Reload the app afterwards. "Playing right now" lasts about an hour, so seed again before a demo.
+
 ## Tests
 
 ```bash
