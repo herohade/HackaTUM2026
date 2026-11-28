@@ -26,6 +26,9 @@ const SPORTS = new Set(['table_tennis', 'basketball', 'soccer', 'beachvolleyball
 const LEVELS = new Set(['casual', 'intermediate', 'competitive']);
 const VOTE_VALUES = /^(public|restricted|private|24\/7|dusk|after-school|[0-2][0-9]-[0-2][0-9])$/;
 const ACCESS_VALUES = new Set(['public', 'restricted', 'private']);
+/** The avatar colours the app offers (mobile/src/features/profile/profile.ts, AVATAR_COLOR_IDS). */
+const AVATAR_COLORS = ['violet', 'teal', 'orange', 'pink', 'blue'];
+
 const TABLES = ['members', 'checkIns', 'matches', 'votes', 'photos', 'buddyRequests', 'games'] as const;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 type Table = (typeof TABLES)[number];
@@ -140,7 +143,8 @@ export function createApp(db: Db, opts: Options) {
     insertEmailUser: db.prepare(
       'insert into users (id, token_hash, name, created_at, email, password_hash) values (?, ?, ?, ?, ?, ?)',
     ),
-    profile: db.prepare('select id, name, email, home_court_id as homeCourtId, district from users where id = ?'),
+    profile: db.prepare('select id, name, email, home_court_id as homeCourtId, district, avatar_color as avatarColor from users where id = ?'),
+    setAvatar: db.prepare('update users set avatar_color = ? where id = ?'),
     setHome: db.prepare('update users set home_court_id = ?, district = ? where id = ?'),
     userById: db.prepare('select id, name from users where id = ?'),
     insertUser: db.prepare('insert into users (id, token_hash, name, created_at) values (?, ?, ?, ?)'),
@@ -401,6 +405,13 @@ export function createApp(db: Db, opts: Options) {
     q.rename.run(name, user.id);
     broadcast('checkIns', 'matches', 'buddyRequests', 'games');
     return { id: user.id, name };
+  });
+
+  /** Your avatar colour (Change my info). One of the app's palette names. */
+  route('POST', '/me/avatar', ({ user, body }) => {
+    if (typeof body.color !== 'string' || !AVATAR_COLORS.includes(body.color)) throw bad('Unknown avatar colour');
+    q.setAvatar.run(body.color, user.id);
+    return { ok: true };
   });
 
   route('GET', '/state', ({ user, url }) => {

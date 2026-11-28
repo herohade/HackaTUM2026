@@ -149,13 +149,14 @@ create table if not exists game_entries (
 /**
  * Columns added to tables that already exist in older database files.
  * users: email accounts (email + scrypt password hash) and the account's home spot,
- * so they follow the account to another phone. Anonymous accounts leave them null.
+ * and avatar colour, so they follow the account to another phone. Anonymous accounts leave them null.
  */
 const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: 'users', column: 'email', type: 'text' },
   { table: 'users', column: 'password_hash', type: 'text' },
   { table: 'users', column: 'home_court_id', type: 'text' },
   { table: 'users', column: 'district', type: 'text' },
+  { table: 'users', column: 'avatar_color', type: 'text' },
 ];
 
 function migrate(db: DatabaseSync) {
