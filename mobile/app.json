@@ -29,8 +29,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#35238F",
-          "image": "./assets/images/logo-mark.png",
-          "imageWidth": 220
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200
         }
       ],
       [
