@@ -13,8 +13,8 @@ const FRIENDLY_HEIGHT = 48;
 
 type EnterProps = {
   view: 'enter' | 'fix';
-  /** First to `setsToWin` sets; the confirm button waits for a finished score. */
-  setsToWin: number;
+  /** Why "Confirm result" is still off: what a finished score needs (features/games/format.ts). */
+  confirmHint: string;
   canConfirm: boolean;
   onConfirm: () => void;
   onFriendly: () => void;
@@ -25,7 +25,7 @@ type EnterProps = {
 };
 
 /** "Confirm result" and "Just a friendly game". */
-export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendly, onOtherOptions, onDevDispute }: EnterProps) {
+export function EnterActions({ view, confirmHint, canConfirm, onConfirm, onFriendly, onOtherOptions, onDevDispute }: EnterProps) {
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
       {view === 'fix' ? (
@@ -35,7 +35,7 @@ export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendl
         label="Confirm result"
         size="lg"
         disabled={!canConfirm}
-        accessibilityHint={canConfirm ? undefined : `Set the score first. The first to ${setsToWin} sets wins.`}
+        accessibilityHint={canConfirm ? undefined : confirmHint}
         onPress={onConfirm}
       />
       <Button label="Just a friendly game" variant="outline" size="md" style={{ minHeight: FRIENDLY_HEIGHT }} onPress={onFriendly} />
