@@ -1,0 +1,33 @@
+# The backend. HTTPS comes from your own reverse proxy (nginx, cloudflared,
+# Traefik...): point it at the published port, and let it pass WebSocket
+# upgrades through for /realtime.
+#
+#   cp .env.example .env
+#   docker compose up -d
+#
+# The app then uses EXPO_PUBLIC_API_URL=https://<your domain>.
+services:
+  server:
+    image: ghcr.io/herohade/hackatum2026-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Only this machine by default, so the proxy is the way in. Set BIND=0.0.0.0:8787 to open it.
+    ports:
+      - '${BIND:-127.0.0.1:8787}:8787'
+    environment:
+      # Rate limits use the client IP from the proxy's X-Forwarded-For / CF-Connecting-IP header.
+      # Keep BIND on 127.0.0.1 with this on, or clients could fake their IP.
+      TRUST_PROXY: '1'
+    volumes:
+      # The SQLite database and uploaded photos: back this up.
+      - server-data:/data
+    # Hardening: read-only image, no Linux capabilities, no privilege escalation.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+
+volumes:
+  server-data:
