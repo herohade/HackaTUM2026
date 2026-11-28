@@ -1,14 +1,17 @@
 /**
  * Demo community for testing and pitching: fake players at the courts around
- * a centre point, with members, 30 days of visits (so leaderboards fill up),
- * people checked in right now (heat on the map), past and upcoming matches,
- * and votes. Demo players have ids starting with "demo-" and can't sign in.
+ * a centre point, with memberships, 30 days of visits (so leaderboards fill
+ * up), people checked in right now (heat on the map), past and upcoming
+ * matches, and votes. Demo players have ids starting with "demo-" and nobody
+ * can sign in as them.
  *
- *   npm run seed                       around Marienplatz (replaces earlier demo data)
- *   npm run seed -- --near 48.15,11.58 around another point
- *   npm run seed -- --remove           remove all demo data
+ *   npm run seed                           1000 players around Marienplatz
+ *   npm run seed -- --players 200          fewer players
+ *   npm run seed -- --near 48.265,11.671   around another point (lat,lon)
+ *   npm run seed -- --remove               remove all demo data
  *
- * Real accounts and their data are never touched. Reload the app afterwards.
+ * Running it again replaces the earlier demo data. Real accounts are never
+ * touched. Reload the app afterwards.
  */
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -18,12 +21,16 @@ import { openDb, tx, type Db } from './db.ts';
 
 type Court = { id: string; sport: string; name?: string; lat: number; lon: number };
 
-const NAMES = [
-  'Lena', 'Max', 'Aylin', 'Jonas', 'Sophie', 'Luca', 'Mia', 'Elias', 'Hanna', 'Noah', 'Emre', 'Clara',
-  'Felix', 'Yara', 'Paul', 'Ida', 'Mateo', 'Greta', 'Ben', 'Selin', 'Anton', 'Lea', 'Karim', 'Frieda',
+const FIRST = [
+  'Lena', 'Max', 'Aylin', 'Jonas', 'Sophie', 'Luca', 'Mia', 'Elias', 'Hanna', 'Noah', 'Emre', 'Clara', 'Felix', 'Yara',
+  'Paul', 'Ida', 'Mateo', 'Greta', 'Ben', 'Selin', 'Anton', 'Lea', 'Karim', 'Frieda', 'Leon', 'Emma', 'Finn', 'Lina',
+  'Jakob', 'Marie', 'Tim', 'Nora', 'David', 'Lara', 'Samuel', 'Zoe', 'Ali', 'Amira', 'Moritz', 'Johanna', 'Niklas',
+  'Sara', 'Kai', 'Elif', 'Simon', 'Anna', 'Omar', 'Julia', 'Vincent', 'Leonie', 'Tobias', 'Maya', 'Lukas', 'Nina',
+  'Jan', 'Ronja', 'Mehmet', 'Pia', 'Oskar', 'Hannah',
 ];
+const INITIALS = 'ABCDEFGHIJKLMNOPRSTUVWZ';
 const SPORTS = new Set(['table_tennis', 'basketball', 'beachvolleyball']);
-const TITLES = ['After-work round', 'Sunday doubles', 'Quick game', 'Round the table', '3 on 3, all welcome'];
+const TITLES = ['After-work round', 'Sunday doubles', 'Quick game', 'Round the table', '3 on 3, all welcome', 'Beginners welcome'];
 const MIN = 60000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
@@ -43,13 +50,19 @@ export function removeDemo(db: Db) {
   return Number(db.prepare("delete from users where id like 'demo-%'").run().changes);
 }
 
-export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: number }, now = Date.now()) {
+export type SeedOptions = { players?: number; now?: number };
+
+export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: number }, opts: SeedOptions = {}) {
+  const players = Math.max(10, Math.min(opts.players ?? 1000, FIRST.length * INITIALS.length));
+  const now = opts.now ?? Date.now();
   const rand = random(42);
   const pick = <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
+  // About 12 players per court: 1000 players → 83 courts around the centre.
+  const courtCount = Math.max(2, Math.min(Math.round(players / 12), 150));
   const near = courts
     .filter((c) => SPORTS.has(c.sport))
     .sort((a, b) => (a.lat - centre.lat) ** 2 + (a.lon - centre.lon) ** 2 - ((b.lat - centre.lat) ** 2 + (b.lon - centre.lon) ** 2))
-    .slice(0, 8);
+    .slice(0, courtCount);
 
   const q = {
     user: db.prepare('insert into users (id, token_hash, name, created_at) values (?, ?, ?, ?)'),
@@ -63,53 +76,65 @@ export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: nu
     vote: db.prepare('insert or replace into votes (court_id, topic, user_id, value, updated_at) values (?, ?, ?, ?, ?)'),
   };
   let n = 0;
-  const id = (kind: string) => `demo-${kind}-${(n++).toString(36)}-${randomBytes(3).toString('hex')}`;
-  const stats = { courts: near.length, players: NAMES.length, visits: 0, hereNow: 0, matches: 0 };
+  const id = (kind: string) => `demo-${kind}-${(n++).toString(36)}`;
+  const stats = { players, courts: near.length, memberships: 0, visits: 0, hereNow: 0, matches: 0 };
+  if (near.length === 0) return { ...stats, near: [] as string[] };
 
   tx(db, () => {
     removeDemo(db);
-    // Token hashes are random, so nobody can sign in as a demo player.
-    const users = NAMES.map((name, i) => {
-      const userId = `demo-${i}`;
-      q.user.run(userId, randomBytes(32).toString('hex'), name, now - 40 * DAY);
-      return userId;
-    });
+    for (const c of near) q.court.run(c.id, c.sport, c.name ?? null, c.lat, c.lon, now - 60 * DAY);
 
-    near.forEach((court, i) => {
-      q.court.run(court.id, court.sport, court.name ?? null, court.lat, court.lon, now - 40 * DAY);
-      // A few players are regulars at several courts, like in real life.
-      const members = [...new Set(users.slice(i * 2, i * 2 + 8 + Math.floor(rand() * 10)).concat(users.slice(0, 2)))];
-      for (const [k, userId] of members.entries()) {
-        q.member.run(court.id, userId, now - (20 + k) * DAY);
-        // Keen regulars come most days, others now and then: a real-looking leaderboard.
-        const visits = Math.floor(rand() * (k < 3 ? 16 : 6)) + 1;
+    const membersOf = new Map<string, string[]>(near.map((c) => [c.id, []]));
+    for (let i = 0; i < players; i++) {
+      const userId = `demo-${i}`;
+      // "Lena K.": unique first name + initial combinations. Random tokens: nobody can sign in.
+      const name = `${FIRST[i % FIRST.length]} ${INITIALS[Math.floor(i / FIRST.length) % INITIALS.length]}.`;
+      q.user.run(userId, randomBytes(16).toString('hex'), name, now - 60 * DAY);
+
+      // A home court (closer courts get more players) and sometimes a second one.
+      const home = near[Math.floor(rand() ** 1.6 * near.length)];
+      const courtsOf = rand() < 0.3 ? [home, pick(near)] : [home];
+      // Some people are keen (most days), most come now and then.
+      const keenness = rand() < 0.15 ? 14 : rand() < 0.5 ? 6 : 2;
+      for (const [k, court] of courtsOf.entries()) {
+        q.member.run(court.id, userId, now - (5 + Math.floor(rand() * 50)) * DAY);
+        membersOf.get(court.id)!.push(userId);
+        stats.memberships++;
+        const visits = Math.floor(rand() * (k === 0 ? keenness : 2)) + (k === 0 ? 1 : 0);
         for (let v = 0; v < visits; v++) {
           const start = now - (1 + Math.floor(rand() * 29)) * DAY - Math.floor(rand() * 10) * HOUR;
           q.checkIn.run(id('c'), court.id, userId, start, start + HOUR);
           stats.visits++;
         }
       }
-      // People there right now (heat on the map), for about an hour.
-      const hereNow = [3, 1, 2, 0, 4, 1, 0, 2][i] ?? 0;
-      for (let p = 0; p < hereNow; p++) {
-        q.checkIn.run(id('c'), court.id, members[p], now - 10 * MIN, now + (50 + 15 * p) * MIN);
+      // About 4% are at their home court right now (heat on the map).
+      if (rand() < 0.04) {
+        q.checkIn.run(id('c'), home.id, userId, now - Math.floor(rand() * 30) * MIN, now + (40 + Math.floor(rand() * 60)) * MIN);
         stats.hereNow++;
       }
-      // Two past matches and one upcoming one.
-      for (const [k, startsAt] of [now - (2 + i) * DAY, now - (5 + i) * DAY, Math.ceil(now / HOUR) * HOUR + (1 + (i % 3)) * HOUR].entries()) {
+    }
+
+    for (const court of near) {
+      const members = membersOf.get(court.id)!;
+      if (members.length < 2) continue;
+      // Two past matches and one upcoming one per court.
+      const starts = [now - (1 + Math.floor(rand() * 6)) * DAY, now - (8 + Math.floor(rand() * 14)) * DAY, Math.ceil(now / HOUR) * HOUR + (1 + Math.floor(rand() * 30)) * HOUR];
+      for (const startsAt of starts) {
         const matchId = id('m');
-        const host = members[k % members.length];
-        q.match.run(matchId, court.id, court.sport, pick(TITLES), startsAt, 4, host, now - 7 * DAY);
-        for (const p of [host, members[(k + 1) % members.length], ...(startsAt < now ? [members[(k + 2) % members.length]] : [])]) {
-          q.player.run(matchId, p, now - 6 * DAY);
-        }
+        const host = pick(members);
+        const spots = court.sport === 'basketball' ? 6 : 4;
+        q.match.run(matchId, court.id, court.sport, pick(TITLES), startsAt, spots, host, now - 10 * DAY);
+        const joined = new Set([host]);
+        const want = startsAt < now ? spots - Math.floor(rand() * 2) : 1 + Math.floor(rand() * (spots - 1));
+        for (let tries = 0; joined.size < Math.min(want, members.length) && tries < 20; tries++) joined.add(pick(members));
+        for (const p of joined) q.player.run(matchId, p, now - 9 * DAY);
         stats.matches++;
       }
-      for (const [k, userId] of members.slice(0, 4).entries()) {
-        q.vote.run(court.id, 'access', userId, k === 3 ? 'restricted' : 'public', now);
-        q.vote.run(court.id, 'hours', userId, k % 3 === 2 ? '24/7' : 'dusk', now);
+      for (const userId of members.slice(0, 5)) {
+        q.vote.run(court.id, 'access', userId, rand() < 0.85 ? 'public' : 'restricted', now);
+        q.vote.run(court.id, 'hours', userId, rand() < 0.7 ? 'dusk' : '24/7', now);
       }
-    });
+    }
   });
   return { ...stats, near: near.map((c) => c.id) };
 }
@@ -118,18 +143,21 @@ export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: nu
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
+  const arg = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const db = openDb(process.env.DB_PATH ?? fileURLToPath(new URL('../data/munich-sports.db', import.meta.url)));
   if (args.includes('--remove')) {
     console.log(`Removed ${removeDemo(db)} demo players and everything they did.`);
   } else {
-    const nearArg = args[args.indexOf('--near') + 1];
-    const [lat, lon] = args.includes('--near') ? nearArg.split(',').map(Number) : [48.1374, 11.5755];
+    const [lat, lon] = (arg('--near') ?? '48.1374,11.5755').split(',').map(Number);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Use --near <lat>,<lon>, e.g. --near 48.15,11.58');
+    const players = arg('--players') ? Number(arg('--players')) : undefined;
     const courts = JSON.parse(readFileSync(new URL('../../mobile/src/data/courts-snapshot.json', import.meta.url), 'utf8')) as Court[];
-    const s = seedDemo(db, courts, { lat, lon });
+    const started = Date.now();
+    const s = seedDemo(db, courts, { lat, lon }, { players });
     console.log(
-      `Seeded ${s.players} demo players at ${s.courts} courts near ${lat},${lon}: ${s.visits} past visits, ` +
-        `${s.hereNow} playing right now, ${s.matches} matches. Reload the app to see them.`,
+      `Seeded ${s.players} demo players at ${s.courts} courts near ${lat},${lon} in ${Date.now() - started} ms: ` +
+        `${s.memberships} memberships, ${s.visits} past visits, ${s.hereNow} playing right now, ${s.matches} matches. ` +
+        'Reload the app to see them.',
     );
   }
   db.close();
