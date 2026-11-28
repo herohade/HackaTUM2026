@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { CourtPhotos } from '@/components/court-photos';
 import { Leaderboard } from '@/components/leaderboard';
 import { MatchRow } from '@/components/match-row';
+import { NewMatchForm } from '@/components/new-match-form';
 import { Avatars, Button, Empty, Stepper, tap } from '@/components/ui';
 import { VoteCard } from '@/components/vote-card';
 import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Access } from '@/features/community/facts';
@@ -69,6 +70,7 @@ function CourtDetail({ court }: { court: Court }) {
   const now = useNow();
   const [allRegulars, setAllRegulars] = useState(false);
   const [allMatches, setAllMatches] = useState(false);
+  const [planning, setPlanning] = useState(false);
 
   const sport = SPORTS[court.sport];
   const access = facts.access.answer as Access | undefined;
@@ -128,7 +130,8 @@ function CourtDetail({ court }: { court: Court }) {
         <Leaderboard standings={standings} limit={allRegulars ? 50 : 3} />
       </Block>
 
-      <Block title="Matches" action={{ label: 'New match', onPress: () => router.push({ pathname: '/new-match', params: { courtId: court.id } }) }}>
+      <Block title="Matches" action={planning ? undefined : { label: 'New match', onPress: () => setPlanning(true) }}>
+        {planning && <NewMatchForm court={court} onDone={() => setPlanning(false)} />}
         {matches.length === 0 ? (
           <Empty text="Nothing planned yet. Start a match and people nearby can join." />
         ) : (

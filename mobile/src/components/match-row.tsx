@@ -36,13 +36,18 @@ export function MatchRow({ match, past = false }: { match: Match; past?: boolean
         <Text style={[type.label, { color: t.text }]} numberOfLines={1}>
           {match.title}
         </Text>
-        <Text style={[type.small, { color: t.muted, fontVariant: ['tabular-nums'] }]}>
-          {past
-            ? `${match.players.length} played`
-            : left > 0
-              ? `${left} of ${match.spots} spots open`
-              : 'Full'}
+        <Text style={[type.small, { color: t.muted, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+          {[
+            past ? `${match.players.length} played` : left > 0 ? `${left} of ${match.spots} spots open` : 'Full',
+            match.level,
+            hosting ? 'your match' : `by ${match.host.name}`,
+          ].join(', ')}
         </Text>
+        {match.note && !past ? (
+          <Text style={[type.small, { color: t.text }]} numberOfLines={2}>
+            {match.note}
+          </Text>
+        ) : null}
       </View>
       {past ? (
         <Avatars users={match.players} max={3} />

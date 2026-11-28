@@ -33,7 +33,6 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* A full page, not a sheet: an expandable sheet fights with scrolling on Android. */}
         <Stack.Screen name="court/[id]" options={{ title: '', headerBackTitle: 'Map', contentStyle: { backgroundColor: t.bg } }} />
-        <Stack.Screen name="new-match" options={{ presentation: 'modal', title: 'New match' }} />
         <Stack.Screen name="dev-settings" options={{ presentation: 'modal', title: 'Developer settings' }} />
       </Stack>
     </QueryClientProvider>
