@@ -1,0 +1,42 @@
+/**
+ * Starts the backend on this computer.
+ *
+ *   cd server && npm install && npm start
+ *
+ * Env: PORT (8787), HOST (0.0.0.0 = reachable from phones on the same network),
+ * DB_PATH (server/data/munich-sports.db), EXPO_PUSH_URL (only for tests).
+ */
+import { networkInterfaces } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+import { createApp } from './app.ts';
+import { openDb } from './db.ts';
+
+const port = Number(process.env.PORT ?? 8787);
+const host = process.env.HOST ?? '0.0.0.0';
+const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/munich-sports.db', import.meta.url));
+
+const db = openDb(dbPath);
+const server = createApp(db, { pushUrl: process.env.EXPO_PUSH_URL, log: true });
+
+server.listen(port, host, () => {
+  console.log(`Munich sports backend running (SQLite: ${dbPath})`);
+  // Skip Docker/VM bridges; phones can't reach those.
+  const lan = Object.entries(networkInterfaces())
+    .filter(([name]) => !/^(docker|br-|veth|virbr|vmnet)/.test(name))
+    .flatMap(([, addrs]) => addrs ?? [])
+    .filter((i) => i.family === 'IPv4' && !i.internal)
+    .map((i) => i.address);
+  console.log(`  This computer: http://localhost:${port}`);
+  for (const ip of lan) console.log(`  Phones:        EXPO_PUBLIC_API_URL=http://${ip}:${port}`);
+});
+
+const shutdown = () => {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 2000).unref();
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
