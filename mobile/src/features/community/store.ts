@@ -7,15 +7,16 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import type { CheckIn, Match, NewMatch, User } from '@/features/community/types';
+import { ACCESS_OPTIONS, HOURS_PRESETS, hoursFromOsm, tally, type Access } from '@/features/community/facts';
+import type { CheckIn, Match, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import type { Court } from '@/features/courts/osm';
 
 // TODO(auth): replace with the signed-in user.
 export const ME: User = { id: 'me', name: 'You' };
 
-type State = { checkIns: CheckIn[]; matches: Match[]; seeded: boolean };
+type State = { checkIns: CheckIn[]; matches: Match[]; votes: Vote[]; seeded: boolean };
 
-let state: State = { checkIns: [], matches: [], seeded: false };
+let state: State = { checkIns: [], matches: [], votes: [], seeded: false };
 const listeners = new Set<() => void>();
 
 function setState(next: Partial<State>) {
@@ -69,6 +70,14 @@ export function leaveMatch(matchId: string) {
   });
 }
 
+/** One vote per person per topic. Voting for your current answer again takes the vote back. */
+export function vote(courtId: string, topic: Topic, value: string) {
+  const mine = (v: Vote) => v.courtId === courtId && v.topic === topic && v.userId === ME.id;
+  const current = state.votes.find(mine);
+  const rest = state.votes.filter((v) => !mine(v));
+  setState({ votes: current?.value === value ? rest : [...rest, { courtId, topic, value, userId: ME.id }] });
+}
+
 // ---------- hooks ----------
 
 export function useCommunity(): State {
@@ -113,6 +122,33 @@ export function useMyCheckIn(): CheckIn | undefined {
   const { checkIns } = useCommunity();
   const now = useNow();
   return checkIns.find((c) => c.user.id === ME.id && isActive(c, now));
+}
+
+const ACCESS_VALUES = ACCESS_OPTIONS.map((o) => o.value);
+const HOURS_VALUES = HOURS_PRESETS.map((o) => o.value);
+
+/** Vote results for one court. */
+export function useCourtFacts(court: Court) {
+  const { votes } = useCommunity();
+  return {
+    access: tally(votes, court.id, 'access', ME.id, ACCESS_VALUES, court.access),
+    hours: tally(votes, court.id, 'hours', ME.id, HOURS_VALUES, hoursFromOsm(court.hours)),
+  };
+}
+
+/** courtId → what people (or OSM) say about access, for dimming pins on the map. */
+export function useAccessByCourt(courts: Court[]): Map<string, Access> {
+  const { votes } = useCommunity();
+  return useMemo(() => {
+    const out = new Map<string, Access>();
+    for (const c of courts) if (c.access) out.set(c.id, c.access);
+    const voted = new Set(votes.filter((v) => v.topic === 'access').map((v) => v.courtId));
+    for (const id of voted) {
+      const t = tally(votes, id, 'access', ME.id, ACCESS_VALUES, undefined);
+      if (t.answer) out.set(id, t.answer as Access);
+    }
+    return out;
+  }, [courts, votes]);
 }
 
 export const isPlaying = (m: Match) => m.players.some((p) => p.id === ME.id);
@@ -162,5 +198,14 @@ export function seedDemoData(courts: Court[]) {
     }
   });
 
-  setState({ checkIns, matches, seeded: true });
+  // Some votes so the vote UI isn't empty in a demo.
+  const votes: Vote[] = [];
+  near.slice(0, 5).forEach((court, i) => {
+    for (let p = 0; p < 2 + i; p++) {
+      votes.push({ courtId: court.id, topic: 'access', value: p === 3 ? 'restricted' : 'public', userId: `demo-${p}` });
+      votes.push({ courtId: court.id, topic: 'hours', value: p % 3 === 2 ? '24/7' : 'dusk', userId: `demo-${p}` });
+    }
+  });
+
+  setState({ checkIns, matches, votes, seeded: true });
 }
