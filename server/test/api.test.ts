@@ -287,3 +287,31 @@ describe('court photos', () => {
     assert.deepEqual(statuses, [...Array(10).fill(200), 429]);
   });
 });
+
+describe('demo seed', () => {
+  test('fills leaderboards, live check-ins and matches, and removes cleanly without touching real users', async () => {
+    const { seedDemo, removeDemo } = await import('../src/seed.ts');
+    const db = openDb(':memory:');
+    db.prepare("insert into users (id, token_hash, name, created_at) values ('real', 'x', 'Real', 0)").run();
+    const courts = [
+      { id: 'table_tennis-node-1', sport: 'table_tennis', lat: 48.137, lon: 11.575 },
+      { id: 'basketball-way-2', sport: 'basketball', lat: 48.138, lon: 11.576 },
+      { id: 'soccer-way-3', sport: 'soccer', lat: 48.137, lon: 11.575 },
+    ];
+    const now = Date.now();
+    const s = seedDemo(db, courts, { lat: 48.137, lon: 11.575 }, now);
+    assert.deepEqual(s.near, ['table_tennis-node-1', 'basketball-way-2'], 'only community sports, nearest first');
+    const count = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+    assert.ok(count("select count(*) as n from check_ins where verified = 1 and created_at < " + (now - 86400000)) > 10, 'visit history');
+    assert.equal(count(`select count(*) as n from check_ins where until > ${now}`), 4, 'people here now (3 + 1)');
+    assert.equal(count(`select count(*) as n from matches where starts_at > ${now}`), 2, 'one upcoming match per court');
+    assert.equal(count(`select count(*) as n from matches where starts_at < ${now}`), 4, 'two past matches per court');
+    // Seeding again replaces instead of duplicating.
+    seedDemo(db, courts, { lat: 48.137, lon: 11.575 }, now);
+    assert.equal(count(`select count(*) as n from check_ins where until > ${now}`), 4);
+    assert.ok(removeDemo(db) > 0);
+    assert.equal(count("select count(*) as n from users where id like 'demo-%'"), 0);
+    assert.equal(count('select count(*) as n from check_ins'), 0);
+    assert.equal(count("select count(*) as n from users where id = 'real'"), 1, 'real users untouched');
+  });
+});
