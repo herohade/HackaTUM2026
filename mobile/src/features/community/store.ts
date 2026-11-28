@@ -97,6 +97,11 @@ export function getCommunity(): State {
   return store.get();
 }
 
+/** For other stores that derive from community data (points/store.ts rescores on new check-ins). */
+export function subscribeCommunity(listener: () => void): () => void {
+  return store.subscribe(listener);
+}
+
 // ---------- backend sync ----------
 
 /**
@@ -549,7 +554,13 @@ export function useNow(ms = 30000): number {
   return now;
 }
 
-const isActive = (c: CheckIn, now: number) => c.until > now;
+/**
+ * Still checked in. `now` is the hooks' clock, which ticks every 30 s; a
+ * check-out ends the visit at the real time, which can be later than that
+ * tick, so compare against whichever is later. Otherwise "Leave" (yours or
+ * someone else's) kept showing you as there for up to half a minute.
+ */
+const isActive = (c: CheckIn, now: number) => c.until > Math.max(now, Date.now());
 /** Matches stay listed until an hour after kick-off. */
 export const isUpcoming = (m: Match, now: number) => m.startsAt > now - 3600000;
 const isMemberOf = (courtId: string) => store.get().members.some((m) => m.courtId === courtId && m.userId === ME.id);

@@ -49,7 +49,7 @@ import {
 } from '@/features/games/results';
 import { runWhenOnline } from '@/features/network/use-online';
 import { hasFeedItem, markRequestRead, pushFeed } from '@/features/notifications/store';
-import { recordGamePoints } from '@/features/points/store';
+import { recordGamePoints, rescoreServerGames } from '@/features/points/store';
 import { isSignedIn } from '@/features/profile/profile';
 import { currentUser, getProfile, getSettings, ME_ID } from '@/features/profile/store';
 import { createStore, uid, useStore } from '@/features/store/create-store';
@@ -179,9 +179,9 @@ function applyServerGames(rows: Game[]) {
   const next = [...mapped, ...extra];
   store.set({ games: next });
 
+  rescoreServerGames(mapped);
   const chronological = [...mapped].sort((a, b) => a.createdAt - b.createdAt);
   for (const g of chronological) {
-    recordGamePoints(g);
     if (!gamesInitialized || !g.players.some((p) => p.id === ME_ID)) continue;
 
     const status = gameStatus(g, now);
