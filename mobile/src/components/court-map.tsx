@@ -78,6 +78,7 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
   const map = useRef<MapView>(null);
   const { width } = useWindowDimensions();
   const [region, setRegion] = useState<Region>(MUNICH);
+  const regionRef = useRef(region);
 
   useEffect(() => {
     if (recenterKey > 0 && userLocation) {
@@ -88,7 +89,10 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
     }
   }, [recenterKey, userLocation]);
 
-  const onRegionChangeComplete = useCallback((r: Region) => setRegion(r), []);
+  const onRegionChangeComplete = useCallback((r: Region) => {
+    regionRef.current = r;
+    setRegion(r);
+  }, []);
 
   const shown = useMemo(() => courts.filter((c) => access.get(c.id) !== 'private'), [courts, access]);
   const byId = useMemo(() => new Map(shown.map((c) => [c.id, c])), [shown]);
@@ -116,12 +120,16 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
     return sc;
   }, [shown, liveCounts, joined]);
 
-  /** Tapping a cluster zooms in just far enough to split it. Stable, so cluster markers don't re-render. */
+  /**
+   * Tapping a cluster zooms in on it until it splits into smaller clusters or
+   * courts: at least one zoom level per tap, so it always visibly opens up.
+   */
   const expand = useCallback(
     (clusterId: number, lat: number, lon: number) => {
-      const zoom = Math.min(index.getClusterExpansionZoom(clusterId), CLUSTER_MAX_ZOOM + 1);
-      const delta = deltaFor(zoom, width);
-      map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: delta, longitudeDelta: delta }, 350);
+      const current = zoomOf(regionRef.current, width);
+      const target = Math.min(Math.max(index.getClusterExpansionZoom(clusterId), Math.floor(current) + 1), CLUSTER_MAX_ZOOM + 2);
+      const delta = deltaFor(target, width);
+      map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: delta, longitudeDelta: delta }, 500);
     },
     [index, width],
   );
@@ -168,6 +176,8 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
       style={{ flex: 1 }}
       initialRegion={MUNICH}
       onRegionChangeComplete={onRegionChangeComplete}
+      // Android would otherwise centre on a tapped marker and fight our zoom animation.
+      moveOnMarkerPress={false}
       mapType={process.env.EXPO_OS === 'ios' ? 'mutedStandard' : 'standard'}
       customMapStyle={QUIET_MAP}
       showsUserLocation

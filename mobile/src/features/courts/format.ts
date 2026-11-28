@@ -33,3 +33,15 @@ export function formatWhen(ms: number): string {
   const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : weekday.format(d);
   return `${day} ${formatTime(ms)}`;
 }
+
+/** For things that happened: "Today 18:00", "Yesterday 18:00", "3 days ago". */
+export function formatPast(ms: number): string {
+  const d = new Date(ms);
+  const today = new Date();
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(today) - startOf(d)) / 86400000);
+  if (days <= 0) return `Today ${formatTime(ms)}`;
+  if (days === 1) return `Yesterday ${formatTime(ms)}`;
+  return `${days} days ago`;
+}
+

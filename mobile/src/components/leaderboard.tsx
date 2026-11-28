@@ -5,10 +5,11 @@ import { WINDOW_DAYS, type Standing } from '@/features/community/leaderboard';
 import { ME } from '@/features/community/store';
 import { radius, space, type, useTokens } from '@/theme/tokens';
 
-const SHOWN = 5;
+const MEDAL = ['🥇', '🥈', '🥉'];
 
-/** Top regulars of one court, plus your own row if you're further down. */
-export function Leaderboard({ standings }: { standings: Standing[] }) {
+/** Top regulars of one court (`limit` rows), plus your own row if you're further down. */
+export function Leaderboard({ standings, limit = 3 }: { standings: Standing[]; limit?: number }) {
+  const SHOWN = limit;
   const t = useTokens();
   if (standings.length === 0) {
     return <Empty text={`No visits in the last ${WINDOW_DAYS} days. Check in here to take the top spot.`} />;
@@ -36,11 +37,12 @@ export function Leaderboard({ standings }: { standings: Standing[] }) {
               borderTopColor: t.line,
             }}
           >
-            <Text style={[type.label, { color: t.muted, width: 28, fontVariant: ['tabular-nums'] }]}>{s.rank}</Text>
+            <Text style={[type.label, { color: t.muted, width: 28, fontVariant: ['tabular-nums'], fontSize: s.rank <= 3 ? 20 : 14 }]}>
+              {MEDAL[s.rank - 1] ?? s.rank}
+            </Text>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.label, { color: t.text }]}>
                 {mine ? 'You' : s.user.name}
-                {s.rank === 1 ? '  👑' : ''}
               </Text>
               <Text style={[type.small, { color: t.muted }]}>
                 {s.rank === 1 ? 'Regular of the spot, ' : ''}
