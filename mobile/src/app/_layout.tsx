@@ -31,17 +31,8 @@ export default function RootLayout() {
       <CommunityBootstrap />
       <Stack screenOptions={{ contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="court/[id]"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: [0.6, 1],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 24,
-            headerShown: false,
-            contentStyle: { backgroundColor: t.bg },
-          }}
-        />
+        {/* A full page, not a sheet: an expandable sheet fights with scrolling on Android. */}
+        <Stack.Screen name="court/[id]" options={{ title: '', headerBackTitle: 'Map', contentStyle: { backgroundColor: t.bg } }} />
         <Stack.Screen name="new-match" options={{ presentation: 'modal', title: 'New match' }} />
         <Stack.Screen name="dev-settings" options={{ presentation: 'modal', title: 'Developer settings' }} />
       </Stack>

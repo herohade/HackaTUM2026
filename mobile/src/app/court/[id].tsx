@@ -1,12 +1,12 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { CourtPhotos } from '@/components/court-photos';
 import { Leaderboard } from '@/components/leaderboard';
-import { MatchCard } from '@/components/match-card';
-import { Avatars, Button, Chip, Empty, Section, Stepper } from '@/components/ui';
+import { MatchRow } from '@/components/match-row';
+import { Avatars, Button, Empty, Stepper, tap } from '@/components/ui';
 import { VoteCard } from '@/components/vote-card';
 import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Access } from '@/features/community/facts';
 import {
@@ -26,14 +26,13 @@ import { courtDetails, courtTitle, formatDistance, formatTime } from '@/features
 import { distanceMeters, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
+import { useFlag } from '@/features/flags/flags';
 import { useUserLocation } from '@/features/location/use-location';
 import { radius, space, type, useTokens } from '@/theme/tokens';
 
-const DURATIONS = [
-  { label: '30 min', minutes: 30 },
-  { label: '1 hour', minutes: 60 },
-  { label: '2 hours', minutes: 120 },
-];
+/** Tapping the duration cycles through these. */
+const DURATIONS = [60, 120, 30];
+const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} h`);
 
 const ACCESS_SUMMARY: Record<Access, string> = {
   public: 'Public',
@@ -56,207 +55,248 @@ export default function CourtScreen() {
   return <CourtDetail court={court} />;
 }
 
+/**
+ * A court's community page. People first (who's here, regulars, matches);
+ * facts and voting are folded away under "Court info".
+ */
 function CourtDetail({ court }: { court: Court }) {
   const t = useTokens();
   const location = useUserLocation();
-  const { hereNow, matches, memberCount, isMember } = useCourtCommunity(court.id);
+  const { hereNow, matches, recent, memberCount, isMember } = useCourtCommunity(court.id);
   const standings = useLeaderboard(court.id);
   const facts = useCourtFacts(court);
-  const myCheckIn = useMyCheckIn();
+  const photosOn = useFlag('courtPhotos');
   const now = useNow();
-  const [minutes, setMinutes] = useState(60);
-  const [checkInError, setCheckInError] = useState<string | null>(null);
-
-  const distance = location ? distanceMeters(location.lat, location.lon, court.lat, court.lon) : null;
-  const tryCheckIn = () => {
-    if (distance == null) {
-      setCheckInError('Turn on location so we can see you are at the court.');
-    } else if (distance > CHECK_IN_RADIUS_M) {
-      setCheckInError(`You're ${formatDistance(distance)}. Check in when you're at the court.`);
-    } else {
-      setCheckInError(null);
-      checkIn(court.id, minutes, location);
-    }
-  };
+  const [allRegulars, setAllRegulars] = useState(false);
+  const [allMatches, setAllMatches] = useState(false);
 
   const sport = SPORTS[court.sport];
-  const imHere = myCheckIn?.courtId === court.id;
-  const elsewhere = myCheckIn && !imHere;
   const access = facts.access.answer as Access | undefined;
   const open = facts.hours.answer ? isOpenAt(facts.hours.answer, new Date(now)) : null;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.xxl }}>
-      {/* Photos (feature flag courtPhotos, Developer settings) */}
-      <CourtPhotos court={court} isMember={isMember} />
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, gap: space.xl }}>
 
-      {/* Header */}
-      <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'center' }}>
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: radius.md,
-              borderCurve: 'continuous',
-              backgroundColor: sport.color,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 28 }}>{sport.emoji}</Text>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[type.title, { color: t.text }]} numberOfLines={2}>
-              {courtTitle(court)}
-            </Text>
-            <Text style={[type.small, { color: t.muted }]}>
-              {court.name ? `${sport.label}, ` : ''}
-              {courtDetails(court, location)}
-            </Text>
-          </View>
+      {/* Header: photo (feature flag courtPhotos) or a sport-coloured band */}
+      {photosOn ? (
+        <CourtPhotos court={court} isMember={isMember} />
+      ) : (
+        <View style={{ height: 96, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: sport.color, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 44 }}>{sport.emoji}</Text>
         </View>
+      )}
 
-        {/* What you need to know before going: answered by votes, else OSM */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Fact
-            text={access ? ACCESS_SUMMARY[access] : 'Access unknown'}
-            tone={access === 'private' ? 'bad' : access === 'public' ? 'good' : 'neutral'}
-          />
-          {court.school && <Fact text="On school grounds" tone="neutral" />}
-          {facts.hours.answer && (
-            <Fact
-              text={`${open === true ? 'Open now' : open === false ? 'Closed now' : 'Hours'}: ${hoursLabel(facts.hours.answer)}`}
-              tone={open === false ? 'bad' : open ? 'good' : 'neutral'}
+      <View style={{ gap: space.sm }}>
+        <Text style={[type.title, { color: t.text }]} numberOfLines={2}>
+          {courtTitle(court)}
+        </Text>
+        <Text style={[type.small, { color: t.muted }]}>
+          {court.name ? `${sport.label}, ` : ''}
+          {courtDetails(court, location)}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs }}>
+          {access && <Fact text={ACCESS_SUMMARY[access]} tone={access === 'private' ? 'bad' : access === 'public' ? 'good' : 'neutral'} />}
+          {facts.hours.answer && open != null && <Fact text={open ? 'Open now' : 'Closed now'} tone={open ? 'good' : 'bad'} />}
+          {court.school && <Fact text="School grounds" tone="neutral" />}
+        </View>
+      </View>
+
+      {/* Community: join to hear when people play */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.label, { color: t.text }]}>
+            {memberCount === 0 ? 'No members yet' : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`}
+          </Text>
+          <Text style={[type.small, { color: t.muted }]}>
+            {isMember ? "You'll hear when someone starts playing." : 'Join to hear when someone starts playing.'}
+          </Text>
+        </View>
+        <Button
+          label={isMember ? 'Joined ✓' : 'Join'}
+          variant={isMember ? 'quiet' : 'primary'}
+          style={{ paddingVertical: 10, paddingHorizontal: space.xl }}
+          onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+        />
+      </View>
+
+      <HereNow court={court} hereNow={hereNow} location={location} />
+
+      <Block
+        title="Regulars this month"
+        action={standings.length > 3 ? { label: allRegulars ? 'Top 3' : 'Show all', onPress: () => setAllRegulars((v) => !v) } : undefined}
+      >
+        <Leaderboard standings={standings} limit={allRegulars ? 50 : 3} />
+      </Block>
+
+      <Block title="Matches" action={{ label: 'New match', onPress: () => router.push({ pathname: '/new-match', params: { courtId: court.id } }) }}>
+        {matches.length === 0 ? (
+          <Empty text="Nothing planned yet. Start a match and people nearby can join." />
+        ) : (
+          <>
+            {(allMatches ? matches : matches.slice(0, 2)).map((m) => (
+              <MatchRow key={m.id} match={m} />
+            ))}
+            {matches.length > 2 && (
+              <TextButton label={allMatches ? 'Show fewer' : `Show all ${matches.length}`} onPress={() => setAllMatches((v) => !v)} />
+            )}
+          </>
+        )}
+        {recent.length > 0 && (
+          <View style={{ gap: space.sm, marginTop: space.sm }}>
+            <Text style={[type.small, { color: t.muted, fontWeight: '700' }]}>Recent</Text>
+            {recent.slice(0, 3).map((m) => (
+              <MatchRow key={m.id} match={m} past />
+            ))}
+          </View>
+        )}
+      </Block>
+
+      <CourtInfo court={court} facts={facts} />
+    </ScrollView>
+  );
+}
+
+/** Who's here, and the one button that matters most at a court. */
+function HereNow({ court, hereNow, location }: { court: Court; hereNow: ReturnType<typeof useCourtCommunity>['hereNow']; location: { lat: number; lon: number } | null }) {
+  const t = useTokens();
+  const myCheckIn = useMyCheckIn();
+  const [minutes, setMinutes] = useState(DURATIONS[0]);
+  const [error, setError] = useState<string | null>(null);
+  const imHere = myCheckIn?.courtId === court.id;
+  const live = hereNow.length > 0;
+  const fg = live ? t.onLive : t.text;
+
+  const tryCheckIn = () => {
+    const distance = location ? distanceMeters(location.lat, location.lon, court.lat, court.lon) : null;
+    if (distance == null) setError('Turn on location so we can see you are at the court.');
+    else if (distance > CHECK_IN_RADIUS_M) setError(`You're ${formatDistance(distance)}. Check in when you're at the court.`);
+    else {
+      setError(null);
+      checkIn(court.id, minutes, location);
+    }
+  };
+
+  return (
+    <View style={{ backgroundColor: live ? t.live : t.card, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.lg, gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+        <Text style={[type.heading, { color: fg, flex: 1 }]}>
+          {live ? `${hereNow.length} playing now` : 'Nobody here right now'}
+        </Text>
+        {live && <Avatars users={hereNow.map((c) => c.user)} max={4} />}
+      </View>
+
+      {imHere ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Text style={[type.body, { color: fg, flex: 1 }]}>You&apos;re here until {formatTime(myCheckIn.until)}</Text>
+          <Button label="Leave" variant="primary" style={{ paddingVertical: 10 }} onPress={checkOut} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Button label="I'm here" variant={live ? 'primary' : 'live'} style={{ flex: 1 }} onPress={tryCheckIn} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Stay for ${durationLabel(minutes)}, tap to change`}
+            onPress={() => {
+              tap();
+              setMinutes(DURATIONS[(DURATIONS.indexOf(minutes) + 1) % DURATIONS.length]);
+            }}
+            style={{ paddingVertical: 14, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: live ? 'rgba(20,24,28,0.25)' : t.line }}
+          >
+            <Text style={[type.label, { color: fg, fontVariant: ['tabular-nums'] }]}>for {durationLabel(minutes)}</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {error && (
+        <View style={{ gap: space.sm }}>
+          <Text selectable style={[type.small, { color: live ? t.onLive : t.danger }]}>
+            {error}
+          </Text>
+          {__DEV__ && (
+            // Testing only (dev builds / Expo Go): demos rarely happen at a court.
+            <TextButton
+              label="Check in anyway (testing)"
+              onPress={() => {
+                setError(null);
+                checkIn(court.id, minutes, { lat: court.lat, lon: court.lon });
+              }}
             />
           )}
         </View>
+      )}
+    </View>
+  );
+}
 
-        {/* Community: members hear about every check-in here */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Text style={[type.small, { color: t.muted, flex: 1 }]}>
-            {memberCount === 0
-              ? 'No members yet. Join to hear when someone starts playing here.'
-              : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}. ${
-                  isMember ? "You'll get a notification when someone checks in." : 'Join to hear when someone starts playing.'
-                }`}
-          </Text>
-          <Button
-            label={isMember ? 'Joined' : 'Join'}
-            variant={isMember ? 'quiet' : 'primary'}
-            style={{ paddingVertical: 10, paddingHorizontal: space.lg }}
-            onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+/** Access and opening hours in two lines; the voting is behind one button. */
+function CourtInfo({ court, facts }: { court: Court; facts: ReturnType<typeof useCourtFacts> }) {
+  const t = useTokens();
+  const [editing, setEditing] = useState(false);
+  const access = facts.access.answer as Access | undefined;
+  const row = (label: string, value: string, votes: number, source: string) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+      <Text style={[type.body, { color: t.muted }]}>{label}</Text>
+      <Text style={[type.body, { color: t.text, flex: 1, textAlign: 'right' }]}>
+        {value}
+        <Text style={[type.small, { color: t.muted }]}>{source === 'votes' ? `  (${votes} votes)` : source === 'osm' ? '  (OSM)' : ''}</Text>
+      </Text>
+    </View>
+  );
+
+  return (
+    <Block title="Court info">
+      <View style={{ backgroundColor: t.card, borderRadius: radius.md, borderCurve: 'continuous', padding: space.lg, gap: space.sm }}>
+        {row('Who can play', access ? ACCESS_SUMMARY[access] : 'Not known yet', facts.access.total, facts.access.source)}
+        {row('Opening hours', facts.hours.answer ? hoursLabel(facts.hours.answer) : 'Not known yet', facts.hours.total, facts.hours.source)}
+      </View>
+      <TextButton label={editing ? 'Done' : 'Help improve this info'} onPress={() => setEditing((v) => !v)} />
+      {editing && (
+        <View style={{ gap: space.md }}>
+          <VoteCard
+            title="Can anyone play here?"
+            tally={facts.access}
+            labelOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.label ?? v}
+            hintOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.hint}
+            onVote={(v) => vote(court.id, 'access', v)}
           />
+          <VoteCard title="When is it open?" tally={facts.hours} labelOf={hoursLabel} onVote={(v) => vote(court.id, 'hours', v)}>
+            <CustomHours onSubmit={(v) => vote(court.id, 'hours', v)} />
+          </VoteCard>
         </View>
+      )}
+      <Button label="Get directions" variant="quiet" onPress={() => openDirections(court.lat, court.lon, courtTitle(court))} />
+      <Text style={[type.small, { color: t.muted, textAlign: 'center' }]}>Court data © OpenStreetMap contributors</Text>
+    </Block>
+  );
+}
+
+function Block({ title, action, children }: { title: string; action?: { label: string; onPress: () => void }; children: React.ReactNode }) {
+  const t = useTokens();
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={[type.heading, { color: t.text }]}>{title}</Text>
+        {action && <TextButton label={action.label} onPress={action.onPress} />}
       </View>
+      {children}
+    </View>
+  );
+}
 
-      {/* Here now + check-in: the heart of the app */}
-      <View
-        style={{
-          backgroundColor: hereNow.length > 0 ? t.live : t.card,
-          borderRadius: radius.lg,
-          borderCurve: 'continuous',
-          padding: space.xl,
-          gap: space.lg,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[type.heading, { color: hereNow.length > 0 ? t.onLive : t.text, fontVariant: ['tabular-nums'] }]}>
-            {hereNow.length === 0
-              ? 'Nobody here right now'
-              : `${hereNow.length} ${hereNow.length === 1 ? 'person' : 'people'} here now`}
-          </Text>
-          {hereNow.length > 0 && <Avatars users={hereNow.map((c) => c.user)} />}
-        </View>
-
-        {imHere ? (
-          <View style={{ gap: space.md }}>
-            <Text style={[type.body, { color: t.onLive }]}>You&apos;re checked in until {formatTime(myCheckIn.until)}.</Text>
-            <Button label="Leave court" variant="primary" onPress={checkOut} />
-          </View>
-        ) : (
-          <View style={{ gap: space.md }}>
-            <Text style={[type.small, { color: hereNow.length > 0 ? t.onLive : t.muted }]}>
-              {elsewhere
-                ? 'Checking in here ends your other check-in.'
-                : 'Check in so others know the court is in use and can come join.'}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              {DURATIONS.map((d) => (
-                <Chip key={d.minutes} label={d.label} selected={minutes === d.minutes} onPress={() => setMinutes(d.minutes)} />
-              ))}
-            </View>
-            <Button label="I'm here" variant={hereNow.length > 0 ? 'primary' : 'live'} onPress={tryCheckIn} />
-            {checkInError && (
-              <View style={{ gap: space.sm }}>
-                <Text selectable style={[type.small, { color: hereNow.length > 0 ? t.onLive : t.danger }]}>
-                  {checkInError}
-                </Text>
-                {__DEV__ && (
-                  // Testing only (dev builds / Expo Go): demos rarely happen at a court.
-                  <Button
-                    label="Check in anyway (testing)"
-                    variant="quiet"
-                    onPress={() => {
-                      setCheckInError(null);
-                      // Pretend to stand at the court. Dev builds only.
-                      checkIn(court.id, minutes, { lat: court.lat, lon: court.lon });
-                    }}
-                  />
-                )}
-              </View>
-            )}
-          </View>
-        )}
-      </View>
-
-      <Section title="Regulars this month">
-        <Leaderboard standings={standings} />
-      </Section>
-
-      <Section
-        title="Matches"
-        action={
-          <Button
-            label="New match"
-            variant="quiet"
-            style={{ paddingVertical: 8, paddingHorizontal: space.lg }}
-            onPress={() => router.push({ pathname: '/new-match', params: { courtId: court.id } })}
-          />
-        }
-      >
-        {matches.length === 0 ? (
-          <Empty text="No matches planned here. Start one and people nearby can join." />
-        ) : (
-          matches.map((m) => <MatchCard key={m.id} match={m} />)
-        )}
-      </Section>
-
-      <Section title="Know this court?">
-        <VoteCard
-          title="Can anyone play here?"
-          tally={facts.access}
-          labelOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.label ?? v}
-          hintOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.hint}
-          onVote={(v) => vote(court.id, 'access', v)}
-        />
-        <VoteCard
-          title="When is it open?"
-          tally={facts.hours}
-          labelOf={hoursLabel}
-          onVote={(v) => vote(court.id, 'hours', v)}
-        >
-          <CustomHours onSubmit={(v) => vote(court.id, 'hours', v)} />
-        </VoteCard>
-      </Section>
-
-      <View style={{ gap: space.md }}>
-        <Button label="Get directions" variant="quiet" onPress={() => openDirections(court.lat, court.lon, courtTitle(court))} />
-        <Text style={[type.small, { color: t.muted, textAlign: 'center' }]}>
-          Court data © OpenStreetMap contributors. Something wrong? Fix it on openstreetmap.org.
-        </Text>
-      </View>
-    </ScrollView>
+function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTokens();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({ paddingVertical: space.xs, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text style={[type.label, { color: t.text, textDecorationLine: 'underline' }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -264,15 +304,7 @@ function Fact({ text, tone }: { text: string; tone: 'good' | 'bad' | 'neutral' }
   const t = useTokens();
   const color = tone === 'good' ? t.good : tone === 'bad' ? t.danger : t.muted;
   return (
-    <View
-      style={{
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: color,
-        paddingVertical: 4,
-        paddingHorizontal: space.md,
-      }}
-    >
+    <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: color, paddingVertical: 3, paddingHorizontal: space.md }}>
       <Text style={[type.small, { color, fontWeight: '700' }]}>{text}</Text>
     </View>
   );
@@ -300,9 +332,7 @@ function CustomHours({ onSubmit }: { onSubmit: (value: string) => void }) {
             <Text style={[type.small, { color: t.muted }]}>{f.label}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
               <Stepper label="−" onPress={() => f.set(f.value - 1)} />
-              <Text style={[type.heading, { color: t.text, fontVariant: ['tabular-nums'], minWidth: 56, textAlign: 'center' }]}>
-                {f.value}:00
-              </Text>
+              <Text style={[type.heading, { color: t.text, fontVariant: ['tabular-nums'], minWidth: 56, textAlign: 'center' }]}>{f.value}:00</Text>
               <Stepper label="+" onPress={() => f.set(f.value + 1)} />
             </View>
           </View>
