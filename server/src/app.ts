@@ -41,6 +41,12 @@ type Options = {
   photosDir: string;
   /** Anonymous sign-ups per IP per hour (default 30); the tests make many accounts from one IP. */
   signupsPerHour?: number;
+  /**
+   * Behind a reverse proxy (nginx, cloudflared): take the client's IP for the rate limits from the
+   * proxy's header instead of the socket, which is always the proxy. Only set this when every request
+   * comes through the proxy, or anyone could pick their own IP.
+   */
+  trustProxy?: boolean;
 };
 
 class HttpError extends Error {
@@ -131,6 +137,17 @@ function rateLimit(max: number, windowMs: number) {
 // ---------- server ----------
 
 export function createApp(db: Db, opts: Options) {
+  /** Who a request is from, for rate limits. Cloudflare's header first, then the proxy's X-Forwarded-For. */
+  const clientIp = (req: IncomingMessage): string => {
+    if (opts.trustProxy) {
+      const cf = req.headers['cf-connecting-ip'];
+      if (typeof cf === 'string' && cf) return cf;
+      const forwarded = req.headers['x-forwarded-for'];
+      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
+      if (first) return first;
+    }
+    return req.socket.remoteAddress ?? '?';
+  };
   const limitSignups = rateLimit(opts.signupsPerHour ?? 30, 3600000);
   const limitEmailSignups = rateLimit(30, 3600000);
   // Password guessing: per phone/IP and per account.
@@ -805,7 +822,7 @@ export function createApp(db: Db, opts: Options) {
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/anonymous') {
-        limitSignups(req.socket.remoteAddress ?? '?');
+        limitSignups(clientIp(req));
         const token = randomBytes(32).toString('hex');
         const id = randomUUID();
         const name = `Player ${id.slice(0, 4).toUpperCase()}`;
@@ -814,11 +831,11 @@ export function createApp(db: Db, opts: Options) {
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/signup') {
-        limitEmailSignups(req.socket.remoteAddress ?? '?');
+        limitEmailSignups(clientIp(req));
         return send(201, await signUp(await readJson(req, 4096)));
       }
       if (req.method === 'POST' && url.pathname === '/auth/login') {
-        limitLogins(req.socket.remoteAddress ?? '?');
+        limitLogins(clientIp(req));
         return send(200, await logIn(await readJson(req, 4096)));
       }
 
