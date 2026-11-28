@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button } from '@/components/button';
 import { CheckInRefusalNotice } from '@/components/check-in-refusal';
 import { tap } from '@/components/tap';
@@ -132,6 +133,7 @@ export function SpotActions({ court }: { court: Court }) {
         size="sm"
         accessibilityHint="Opens a short form; the report goes on the spot wall for a host to check"
         onPress={() => {
+          if (!reporting && !requireAccount()) return;
           setSent(false);
           setReporting((v) => !v);
         }}

@@ -1,7 +1,7 @@
 /**
  * Design "23 Sign up with email" (SignUp.dc.html), step 1 of onboarding.
- * Creates a local account on this phone (TODO(auth): on the server), then
- * Kindl's intro and Pick your home spot.
+ * Creates the account on the server, or a local one in demo mode
+ * (features/auth/session.ts), then Kindl's intro and Pick your home spot.
  */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -15,8 +15,9 @@ import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { StepProgress } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
 import { BackButton } from '@/components/screen-header';
-import { createLocalAccount, MAX_ACCOUNTS_PER_PHONE, type CreateAccountResult } from '@/features/auth/accounts';
+import { MAX_ACCOUNTS_PER_PHONE } from '@/features/auth/accounts';
 import { startEmailOnboarding } from '@/features/auth/onboarding';
+import { signUp, type SignUpResult } from '@/features/auth/session';
 import { checkSignUp, MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH, type SignUpProblems } from '@/features/auth/validation';
 import { MAX_NAME_LENGTH } from '@/features/profile/profile';
 import { colors, space, type } from '@/theme/tokens';
@@ -32,10 +33,20 @@ const PROBLEM_TEXT = {
   consent: { missing: 'Tick this to create your account.' },
 } as const;
 
-const CREATE_PROBLEM: Record<Extract<CreateAccountResult, { ok: false }>['reason'], string> = {
-  exists: 'There’s already an account for this email on this phone. Log in instead.',
-  full: `This phone already keeps ${MAX_ACCOUNTS_PER_PHONE} accounts, the most it can.`,
-};
+function createProblemFor(result: Exclude<SignUpResult, { ok: true }>): string {
+  switch (result.reason) {
+    case 'exists':
+      return 'There’s already an account for this email. Log in instead.';
+    case 'full':
+      return `This phone already keeps ${MAX_ACCOUNTS_PER_PHONE} accounts, the most it can.`;
+    case 'rejected':
+      return result.message;
+    case 'rate-limited':
+      return 'Too many tries. Wait a minute, then try again.';
+    case 'unavailable':
+      return 'Couldn’t reach Come Play. Check your connection and try again.';
+  }
+}
 
 type Texts = { name?: string; email?: string; password?: string; consent?: string };
 
@@ -71,11 +82,12 @@ export default function SignUpScreen() {
       return;
     }
     setBusy(true);
-    const result = await createLocalAccount(check);
+    const result = await signUp(check);
     setBusy(false);
     if (!result.ok) {
-      setCreateProblem(CREATE_PROBLEM[result.reason]);
-      AccessibilityInfo.announceForAccessibility(CREATE_PROBLEM[result.reason]);
+      const problem = createProblemFor(result);
+      setCreateProblem(problem);
+      AccessibilityInfo.announceForAccessibility(problem);
       return;
     }
     startEmailOnboarding(result.account);

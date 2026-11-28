@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button, tap } from '@/components/ui';
 import { addPhoto, ME, removePhoto, useCourtPhotos } from '@/features/community/store';
 import type { Court } from '@/features/courts/osm';
@@ -60,6 +61,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
     }
   };
   const chooseSource = () => {
+    if (!requireAccount()) return;
     if (process.env.EXPO_OS === 'web') return add('library');
     Alert.alert('Add a photo of this court', undefined, [
       { text: 'Take photo', onPress: () => add('camera') },

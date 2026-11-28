@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { CourtPhotos } from '@/components/court-photos';
@@ -185,7 +186,11 @@ function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) 
           variant={isMember ? 'outline' : 'primary'}
           size="sm"
           accessibilityHint={isMember ? 'Leave this spot' : 'Hear when someone starts playing here'}
-          onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+          onPress={() => {
+            if (!requireAccount()) return;
+            if (isMember) leaveCommunity(court.id);
+            else joinCommunity(court.id);
+          }}
         />
       </View>
     </View>
@@ -197,7 +202,10 @@ function Matches({ court, matches, recent }: { court: Court; matches: Match[]; r
   const [planning, setPlanning] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? matches : matches.slice(0, FIRST_MATCHES);
-  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={() => setPlanning(true)} />;
+  const startPlanning = () => {
+    if (requireAccount()) setPlanning(true);
+  };
+  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={startPlanning} />;
 
   return (
     <Section title="Matches" action={newMatch}>
@@ -227,6 +235,11 @@ function CourtInfo({ court }: { court: Court }) {
   const facts = useCourtFacts(court);
   const [editing, setEditing] = useState(false);
   const access = accessOf(facts.access.answer);
+  // Voting needs an account; closing the votes again doesn't.
+  const toggleEditing = () => {
+    if (!editing && !requireAccount()) return;
+    setEditing((v) => !v);
+  };
 
   return (
     <Section title="Court info">
@@ -238,7 +251,7 @@ function CourtInfo({ court }: { court: Court }) {
           note={sourceNote(facts.hours, court)}
         />
       </Card>
-      <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={() => setEditing((v) => !v)} />
+      <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={toggleEditing} />
       {editing ? (
         <View style={{ gap: space.md }}>
           <VoteCard
