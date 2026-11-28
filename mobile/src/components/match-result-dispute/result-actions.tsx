@@ -73,11 +73,17 @@ type DoneProps = {
   total: number;
   /** Your team's short name; missing when you have none. */
   district?: string;
+  /**
+   * Your community points from this game (features/points useGamePoints).
+   * Districts rank by these, not by coins, so the team strip shows them and
+   * hides when there are none.
+   */
+  communityPoints?: number;
   onSeeRanks: () => void;
 };
 
 /** "You earned", what it did for your team, and "See the ranks". */
-export function ResultDone({ outcome, lines, total, district, onSeeRanks }: DoneProps) {
+export function ResultDone({ outcome, lines, total, district, communityPoints = 0, onSeeRanks }: DoneProps) {
   return (
     <PopIn from={0.7} overshoot={1.06} style={{ marginTop: 'auto', gap: space.cozy }}>
       {outcome === 'no-result' ? (
@@ -88,8 +94,12 @@ export function ResultDone({ outcome, lines, total, district, onSeeRanks }: Done
         />
       ) : null}
       <CoinsEarned lines={lines} total={total} />
-      {district && total > 0 ? (
-        <Banner tone="good" text={`${district} scores`} trailing={<Text style={[type.chip, { color: colors.good }]}>+{total} district points</Text>} />
+      {district && communityPoints > 0 ? (
+        <Banner
+          tone="good"
+          text={`${district} scores`}
+          trailing={<Text style={[type.chip, { color: colors.good }]}>+{communityPoints} community points</Text>}
+        />
       ) : null}
       <Button label="See the ranks" variant="orange" size="lg" onPress={onSeeRanks} />
     </PopIn>

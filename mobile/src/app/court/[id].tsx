@@ -16,10 +16,11 @@ import { Icon } from '@/components/icon';
 import { MatchRow } from '@/components/match-row';
 import { NewMatchForm } from '@/components/new-match-form';
 import { Pill, type PillTone } from '@/components/pill';
-import { ACCESS_FACT, accessOf } from '@/components/ranks-profile/court-header';
-import { CustomHours } from '@/components/ranks-profile/custom-hours';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { goBack, ScreenHeader } from '@/components/screen-header';
+import { ACCESS_FACT, accessOf } from '@/components/spot/court-facts';
+import { CustomHours } from '@/components/spot/custom-hours';
+import { HereNow } from '@/components/spot/here-now';
 import { RegularsStrip } from '@/components/spot/regulars-strip';
 import { SpotActions } from '@/components/spot/spot-actions';
 import { badgeName } from '@/components/spot/spot-badge';
@@ -35,18 +36,18 @@ import {
   leaveCommunity,
   useCourtCommunity,
   useCourtFacts,
-  useLeaderboard,
   useNow,
   useOpenHour,
   vote,
 } from '@/features/community/store';
 import type { Match } from '@/features/community/types';
-import { spotName } from '@/features/courts/format';
+import { courtDetails, spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { districtOfCourt } from '@/features/districts/districts';
 import { useFlag } from '@/features/flags/flags';
+import { useUserLocation } from '@/features/location/use-location';
 import { ME_ID } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { spotGoal } from '@/features/spot/goal';
@@ -78,8 +79,8 @@ export default function CourtScreen() {
 
 function SpotPage({ court }: { court: Court }) {
   const { hereNow, matches, recent, isMember } = useCourtCommunity(court.id);
-  const standings = useLeaderboard(court.id);
   const records = usePointsRecords();
+  const location = useUserLocation();
   const openHour = useOpenHour(court.id);
   const homeId = useHomeSpotId();
   const photosOn = useFlag('courtPhotos');
@@ -88,7 +89,10 @@ function SpotPage({ court }: { court: Court }) {
 
   const title = spotName(court);
   const district = districtOfCourt(court);
-  const eyebrow = homeId === court.id ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  const isHome = homeId === court.id;
+  const eyebrow = isHome ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  // How many tables (or "number unknown"), floodlit, how far; with the sport when the name doesn't say it.
+  const details = isHome && court.name ? `${SPORTS[court.sport].label}, ${courtDetails(court, location)}` : courtDetails(court, location);
   const goal = useMemo(() => spotGoal(records, court.id, now), [records, court.id, now]);
   const { rows, regulars, hosts, iAmHost } = useSpotPeople(court.id);
   const isRegular = isMember || rows.some((r) => r.userId === ME_ID);
@@ -105,7 +109,7 @@ function SpotPage({ court }: { court: Court }) {
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} liveCount={hereNow.length} goal={goal} />
+        <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} details={details} liveCount={hereNow.length} goal={goal} />
 
         <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space.gutter, paddingTop: space.lg, gap: space.xl }}>
           {/* Photos behind the courtPhotos feature flag (Developer settings). */}
@@ -124,9 +128,10 @@ function SpotPage({ court }: { court: Court }) {
             ) : null}
           </View>
 
-          <RegularsStrip regulars={regulars} standings={standings} />
+          <RegularsStrip regulars={regulars} onSeeRanks={isHome ? () => router.dismissTo('/ranks') : undefined} />
           <SpotWall pinned={wall.pinned} posts={wall.posts} now={now} />
           <Matches court={court} matches={matches} recent={recent} />
+          <HereNow hereNow={hereNow} />
           <SpotActions court={court} />
           <CourtInfo court={court} />
         </View>

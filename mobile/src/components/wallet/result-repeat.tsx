@@ -66,9 +66,12 @@ export function ResultRepeat({ game, them, score, mine }: Props) {
       <SomeoneNew game={game} them={them} />
       <View style={{ marginTop: 'auto', gap: space.snug }}>
         <Button label="Find a new buddy" variant="orange" size="lg" onPress={() => findNewBuddy(game)} />
-        {/* TODO(games): a direct rematch request needs a games-store action; until then the spot's page lets you find a buddy again. */}
+        {/*
+          TODO(games): the design's "Play Lena again" sends a rematch request, which needs a games-store
+          action (shared file). Until then the button says what it does: the spot's page, to plan a game there.
+        */}
         <Button
-          label={`Play ${them.name} again`}
+          label={`Back to ${spot}`}
           variant="outline"
           onPress={() => router.push({ pathname: '/court/[id]', params: { id: game.courtId } })}
         />

@@ -41,11 +41,22 @@ async function fetchFrom(url: string): Promise<Court[]> {
     const failure = overpassFailure(json);
     // A timed-out query still answers 200, with only part of the courts.
     if (failure) throw new Error(failure);
+    // Building takes the JS thread for a moment (grouping ~1,800 courts), so it
+    // waits until nothing is animating or being touched rather than stalling a gesture.
+    await whenIdle();
     return buildCourts(json, CITY_POINTS);
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** Resolves when the JS thread is idle, or after IDLE_TIMEOUT_MS at the latest. */
+function whenIdle(): Promise<void> {
+  return new Promise((resolve) => requestIdleCallback(() => resolve(), { timeout: IDLE_TIMEOUT_MS }));
+}
+
+/** Upper bound on waiting for idle, so a busy screen still gets the live courts. */
+const IDLE_TIMEOUT_MS = 5000;
 
 async function fetchCourts(): Promise<Court[]> {
   for (const url of OVERPASS_URLS) {

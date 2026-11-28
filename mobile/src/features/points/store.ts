@@ -101,11 +101,17 @@ function seasonWindow(at: number): Window {
   return { from: season.startsAt, to: season.endsAt };
 }
 
-/** Demo mode: scores the demo regulars' games once, before any of yours. */
+/**
+ * Demo mode: scores the demo regulars' games once, before any of yours. Your
+ * own check-ins stay out of the pairing (the seed runs lazily, so a finished
+ * visit of yours would otherwise get a made-up confirmed game), but stay in
+ * the history the games are scored against.
+ */
 function seedDemoPoints() {
   if (!isDemo() || store.get().demoSeeded) return;
   const checkIns = rulesCheckIns(getCommunity().checkIns);
-  const { games, presence } = demoGames(checkIns, Date.now());
+  const regulars = checkIns.filter((c) => c.userId !== ME_ID);
+  const { games, presence } = demoGames(regulars, Date.now());
   const records = scoreGames(games, [...checkIns, ...presence], seasonWindow, store.get().records);
   store.set({ records, demoPresence: presence, demoSeeded: true });
 }

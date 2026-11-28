@@ -1,24 +1,23 @@
 // "Regulars" on the Home spot community page (design 14): this season's regulars as overlapping avatars and
-// "and N more". "See the ranking" opens this month's regulars ranking (the existing Leaderboard).
-import { useState } from 'react';
+// "and N more". The ranking itself is on the Ranks tab ("My spot", by community points); the old per-court
+// leaderboard counted points of its own, so it isn't shown here (SCREENS.md: "the old Leaderboard goes").
 import { Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Leaderboard } from '@/components/leaderboard';
 import { TextLink } from '@/components/welcome-offline/text-link';
-import type { Standing } from '@/features/community/leaderboard';
 import type { User } from '@/features/community/types';
 import { colors, space, type } from '@/theme/tokens';
 
 const SHOWN = 5;
 const AVATAR = 46;
-/** This month's ranking: top 3 first, everyone on "Show all". */
-const TOP_REGULARS = 3;
-const ALL_REGULARS = 50;
 
-export function RegularsStrip({ regulars, standings }: { regulars: User[]; standings: Standing[] }) {
-  const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
+type Props = {
+  regulars: User[];
+  /** "See the ranks": only where Ranks' "My spot" is this spot, i.e. your home spot. */
+  onSeeRanks?: () => void;
+};
+
+export function RegularsStrip({ regulars, onSeeRanks }: Props) {
   const shown = regulars.slice(0, SHOWN);
   const more = regulars.length - shown.length;
 
@@ -55,17 +54,7 @@ export function RegularsStrip({ regulars, standings }: { regulars: User[]; stand
         </View>
       )}
 
-      {standings.length > 0 ? (
-        <TextLink tone="light" label={open ? 'Hide the ranking' : "See this month's ranking"} onPress={() => setOpen((v) => !v)} />
-      ) : null}
-      {open ? (
-        <View style={{ gap: space.sm }}>
-          <Leaderboard standings={standings} limit={all ? ALL_REGULARS : TOP_REGULARS} />
-          {standings.length > TOP_REGULARS ? (
-            <TextLink tone="light" label={all ? `Top ${TOP_REGULARS}` : 'Show all'} onPress={() => setAll((v) => !v)} />
-          ) : null}
-        </View>
-      ) : null}
+      {onSeeRanks && regulars.length > 0 ? <TextLink tone="light" label="See the ranks" onPress={onSeeRanks} /> : null}
     </View>
   );
 }

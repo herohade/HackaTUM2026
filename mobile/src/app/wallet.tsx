@@ -7,6 +7,7 @@
 import { router, Stack } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { ActivityList } from '@/components/wallet/activity-list';
@@ -59,6 +60,8 @@ export default function WalletScreen() {
       <Text style={[type.caption, { marginTop: 'auto', color: colors.muted, textAlign: 'center' }]}>
         Community points can&apos;t be bought or spent. Up to {POINTS.dailyCap} a day.{today}
       </Text>
+      {/* "Lately" names spots from court data. */}
+      <OsmCredit />
     </Screen>
   );
 }

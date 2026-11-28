@@ -1,11 +1,12 @@
 // Community goal reached (design 21, GoalReached.dc.html): shown once when a spot reaches its weekly shared
 // goal (the spot page opens it). The reward is cosmetic and shared: every regular gets the spot's badge.
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/button';
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Animate, RISE_EASING, Spin } from '@/components/motion';
 import { Pill } from '@/components/pill';
 import { Screen } from '@/components/screen';
@@ -16,8 +17,7 @@ import { useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { useCourt } from '@/features/courts/use-courts';
 import { berlinWeekStart } from '@/features/points/rules';
-import { useSpotRegulars } from '@/features/points/store';
-import { spotGoal } from '@/features/spot/goal';
+import { spotGoal, spotPlayersInWeek } from '@/features/spot/goal';
 import { usePointsRecords } from '@/features/spot/records';
 import { useSpotBadges, wearBadge } from '@/features/spot/store';
 import { WEEK } from '@/features/time/week';
@@ -41,11 +41,11 @@ export default function GoalReachedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
   const records = usePointsRecords();
-  const regulars = useSpotRegulars(id);
   const now = useNow();
   const { worn } = useSpotBadges();
   const [wearing, setWearing] = useState(false);
   const goal = useMemo(() => spotGoal(records, id, now), [records, id, now]);
+  const players = useMemo(() => spotPlayersInWeek(records, id, goal.week), [records, id, goal.week]);
   const title = court ? spotName(court) : 'Your spot';
   const name = court ? badgeName(court) : 'Spot';
   const season = seasonAt(now);
@@ -107,7 +107,7 @@ export default function GoalReachedScreen() {
         </Text>
         <Text style={[type.body, { color: colors.onNightMuted, textAlign: 'center' }]}>
           {goal.reached
-            ? `${goal.points} community points by ${regulars.length} ${regulars.length === 1 ? 'regular' : 'regulars'} this week. Every one of you gets the ${name} badge, whether you came once or ten times.`
+            ? `${goal.points} community points by ${players} ${players === 1 ? 'regular' : 'regulars'} this week. Every one of you gets the ${name} badge, whether you came once or ten times.`
             : `${goal.points} of ${goal.goal} community points this week. Reach the goal together and every regular gets the ${name} badge.`}
         </Text>
       </View>
@@ -127,19 +127,20 @@ export default function GoalReachedScreen() {
       <View style={{ alignSelf: 'stretch', marginTop: 'auto', gap: space.snug }}>
         {goal.reached ? (
           <Button
-            label={isWorn ? 'Wearing the badge' : 'Wear the badge'}
+            label={isWorn ? 'See it in the shop' : 'Wear the badge'}
             variant="orange"
             size="lg"
-            disabled={isWorn}
-            accessibilityHint="Makes this the badge you wear"
+            accessibilityHint={isWorn ? 'Opens the shop' : 'Makes this the badge you wear and opens the shop'}
             onPress={() => {
               wearBadge(id);
               setWearing(true);
+              router.push('/shop');
             }}
           />
         ) : null}
         <Button label="Back to my spot" variant="ghostNight" onPress={goBack} />
       </View>
+      <OsmCredit tone="night" />
     </Screen>
   );
 }

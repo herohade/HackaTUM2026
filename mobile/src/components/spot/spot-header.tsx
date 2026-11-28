@@ -17,11 +17,13 @@ type Props = {
   badge: string;
   /** "Your home spot · Sendling" */
   eyebrow: string;
+  /** "3 tables, floodlit, 1.2 km away" (features/courts/format.ts `courtDetails`). */
+  details: string;
   liveCount: number;
   goal: SpotGoal;
 };
 
-export function SpotHeader({ title, badge, eyebrow, liveCount, goal }: Props) {
+export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -54,6 +56,7 @@ export function SpotHeader({ title, badge, eyebrow, liveCount, goal }: Props) {
         <Text accessibilityRole="header" style={[type.headline, { color: colors.inverse }]} numberOfLines={2}>
           {title}
         </Text>
+        <Text style={[type.chip, { color: colors.onNightMuted }]}>{details}</Text>
       </View>
 
       <View style={{ backgroundColor: colors.primaryDeep, borderRadius: radius.lg, padding: space.md, paddingHorizontal: space.cozy, gap: space.sm }}>
