@@ -28,6 +28,7 @@ import { Screen } from '@/components/screen';
 import { goBack } from '@/components/screen-header';
 import { ResultRepeat } from '@/components/wallet/result-repeat';
 import { useMyLedger } from '@/features/coins/hooks';
+import { isDemo } from '@/features/community/store';
 import { districtById } from '@/features/districts/districts';
 import {
   confirmStates,
@@ -129,7 +130,8 @@ function Entering({ game, view, draft }: { game: Game; view: ResultView; draft: 
       onConfirm={submit}
       onFriendly={() => warnIfUnexpected(markFriendly(game.id))}
       onOtherOptions={() => router.push({ pathname: '/dispute/[id]', params: { id: game.id } })}
-      onDevDispute={__DEV__ && view.kind === 'enter' ? devDispute : undefined}
+      // Only the demo can make the other player disagree; with the server their phone answers.
+      onDevDispute={__DEV__ && isDemo() && view.kind === 'enter' ? devDispute : undefined}
     />
   );
 }

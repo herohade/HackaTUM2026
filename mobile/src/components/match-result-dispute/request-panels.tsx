@@ -32,7 +32,9 @@ export function RequestCountdown({ secondsLeft, fraction, totalSeconds, onAccept
     <View style={{ gap: space.lg }}>
       <Card tone="night" style={{ paddingHorizontal: space.roomy }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md }}>
-          <Text style={[type.label, { color: colors.inverse, flexShrink: 1 }]}>Accept before time runs out</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[type.label, { color: colors.inverse, flexShrink: 1 }]}>
+            Accept before time runs out
+          </Text>
           {/* The progress bar below carries the spoken value; this number would be read every tick. */}
           <Text
             aria-hidden

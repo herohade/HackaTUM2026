@@ -9,6 +9,7 @@ import { isDistrictId, type DistrictId } from '@/features/districts/districts';
 import type { RequestAnswer } from '@/features/games/requests';
 import type { Game, Score } from '@/features/games/results';
 import type { LatLon } from '@/features/location/use-location';
+import { AVATAR_COLOR_IDS, type AvatarColorId } from '@/features/profile/profile';
 import { api, apiEnabled, ApiError, photoUrl, realtimeUrl, session } from '@/lib/api';
 
 export const backendEnabled = apiEnabled;
@@ -19,7 +20,14 @@ export const backendEnabled = apiEnabled;
 // the courts but no community data (every other route needs the token).
 
 /** Your account as the server returns it. `homeCourtId` and `district` stay null until you pick a home spot. */
-export type ServerAccount = { id: string; name: string; email: string; homeCourtId: string | null; district: DistrictId | null };
+export type ServerAccount = {
+  id: string;
+  name: string;
+  email: string;
+  homeCourtId: string | null;
+  district: DistrictId | null;
+  avatarColor: AvatarColorId | null;
+};
 
 /** The server keeps the district as text; anything that isn't one of ours counts as none. */
 function districtFrom(value: unknown): DistrictId | null {
@@ -41,6 +49,7 @@ function parseAccount(raw: unknown): ServerAccount | null {
     email: v.email,
     homeCourtId: typeof v.homeCourtId === 'string' ? v.homeCourtId : null,
     district: districtFrom(v.district),
+    avatarColor: (AVATAR_COLOR_IDS as readonly unknown[]).includes(v.avatarColor) ? (v.avatarColor as AvatarColorId) : null,
   };
 }
 
@@ -103,6 +112,11 @@ export async function logOut() {
 export async function saveHome(court: Court, district: DistrictId): Promise<void> {
   await ensureCourt(court);
   await api('POST', '/me/home', { courtId: court.id, district: String(district) });
+}
+
+/** Your avatar colour, so it follows the account to another phone. */
+export async function saveAvatar(color: AvatarColorId) {
+  await api('POST', '/me/avatar', { color });
 }
 
 export async function rename(name: string) {

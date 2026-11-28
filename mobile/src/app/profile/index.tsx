@@ -16,6 +16,7 @@ import { ProfileSettings } from '@/components/ranks-profile/profile-settings';
 import { useCourtsById, useProfileStats } from '@/components/ranks-profile/use-ranks';
 import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
+import { changeHomeSpot } from '@/features/auth/onboarding';
 import { useCommunity } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
@@ -41,8 +42,17 @@ export default function ProfileScreen() {
   // React Compiler keeps this stable, so store updates re-rendering the screen don't restart the toast's timer.
   const hideToast = () => setToast(null);
 
+  const courtsById = useCourtsById();
   const pickHomeSpot = (courtId: string) => {
-    updateProfile({ homeCourtId: courtId });
+    const court = courtsById.get(courtId);
+    // Saved with the account (the district follows the spot), so it's there on the next log-in too.
+    if (court && signedIn) {
+      changeHomeSpot({ district: profile.district, court }).then((saved) => {
+        if (!saved.ok) setToast("Couldn't save your home spot. Check your connection and try again.");
+      });
+    } else {
+      updateProfile({ homeCourtId: courtId });
+    }
     setEditing('none');
     // The open hour reminder moves with it (home-reminder.ts, mounted in the root layout);
     // the "Open hour reminders" row says if it can't be set.

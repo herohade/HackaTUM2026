@@ -61,7 +61,7 @@ describe('accounts', () => {
   test('anonymous sign-up gives a token and a placeholder name', async () => {
     const a = await signUp();
     assert.match(a.user.name, /^Player [0-9A-F]{4}$/);
-    assert.deepEqual((await call('GET', '/me', a.token)).body, { ...a.user, email: null, homeCourtId: null, district: null });
+    assert.deepEqual((await call('GET', '/me', a.token)).body, { ...a.user, email: null, homeCourtId: null, district: null, avatarColor: null });
   });
   test('no or wrong token is rejected', async () => {
     assert.equal((await call('GET', '/state')).status, 401);
@@ -80,7 +80,7 @@ describe('email accounts', () => {
   test('sign up, log in on a second phone, both sessions work, log out ends only that one', async () => {
     const up = await call('POST', '/auth/signup', undefined, { name: 'Lena', email: '  Lena@Example.com ', password: pw });
     assert.equal(up.status, 201);
-    assert.deepEqual(up.body.user, { id: up.body.user.id, name: 'Lena', email: 'lena@example.com', homeCourtId: null, district: null });
+    assert.deepEqual(up.body.user, { id: up.body.user.id, name: 'Lena', email: 'lena@example.com', homeCourtId: null, district: null, avatarColor: null });
     const login = await call('POST', '/auth/login', undefined, { email: 'LENA@example.com', password: pw });
     assert.equal(login.status, 200);
     assert.equal(login.body.user.id, up.body.user.id);
@@ -132,6 +132,18 @@ describe('email accounts', () => {
     const codes: number[] = [];
     for (let i = 0; i < 12; i++) codes.push((await call('POST', '/auth/login', undefined, { email: 'eve@example.com', password: `Guess${i}abc` })).status);
     assert.ok(codes.includes(429), codes.join(','));
+  });
+});
+
+describe('avatar colour', () => {
+  test('is saved on your account and comes back with /me; unknown colours are refused', async () => {
+    const signup = await call('POST', '/auth/signup', undefined, { name: 'Ava', email: 'ava.colour@example.com', password: 'Testpass1' });
+    assert.equal(signup.status, 201);
+    const token = signup.body.token as string;
+    assert.equal((await call('GET', '/me', token)).body.avatarColor, null);
+    assert.equal((await call('POST', '/me/avatar', token, { color: 'teal' })).status, 200);
+    assert.equal((await call('GET', '/me', token)).body.avatarColor, 'teal');
+    assert.equal((await call('POST', '/me/avatar', token, { color: '#ff0000' })).status, 400);
   });
 });
 
