@@ -215,7 +215,7 @@ The challenge asks for a responsive MVP that works, so the build is a web page w
 - Leaderboard per spot, "Regulars this month": days you showed up (once per day) plus matches played; #1 is the regular of the spot
 - Votes on who can play (public / sometimes / private) and opening hours, starting from OSM data
 - Create and join matches; Matches tab and You tab
-- Everything community-related is still in memory per phone, with demo data (`TODO(backend)`); notifications are local for now
+- Own backend on a laptop (`server/`: Node + SQLite): anonymous accounts, shared data with live updates over a WebSocket, server-side check-in verification (positions are never stored), push notifications to members. Without it the app runs in demo mode with made-up activity
 
 ### Getting started
 
@@ -226,6 +226,16 @@ cd mobile
 npm install
 npx expo start        # scan the QR code with Expo Go (phone on the same network as the laptop)
 ```
+
+This runs in **demo mode**. To share data between phones, start the backend on one laptop and point the app at it:
+
+```bash
+cd server && npm install && npm start     # prints EXPO_PUBLIC_API_URL=http://<laptop IP>:8787
+# put that line into mobile/.env.local (template: mobile/.env.example), then:
+cd mobile && npx expo start -c
+```
+
+Details: [server/README.md](server/README.md).
 
 If the phone can't connect (eduroam blocks device-to-device traffic), use `npx expo start --tunnel`.
 `npm run web` works too, but the map is phone-only; web shows a list instead.
@@ -243,16 +253,21 @@ mobile/src/
   features/
     courts/osm.ts            Overpass query + OSM → Court conversion (groups nearby pitches)
     courts/use-courts.ts     Live OSM data, falls back to the bundled snapshot
-    community/store.ts       Check-ins + matches, IN MEMORY for now (see TODO(backend))
+    community/store.ts       Community state + actions; syncs with the backend or runs in demo mode
+    community/backend.ts     Backend reads/writes/realtime
+    community/leaderboard.ts Per-court scoring
+    notifications/           Local + push notifications
     location/                User location
   components/                Map, match card, buttons/chips
   theme/tokens.ts            Colours, spacing, type
   data/courts-snapshot.json  Offline copy of Munich courts (`npm run fetch-courts`)
+  lib/api.ts                 Backend client (EXPO_PUBLIC_API_URL)
+server/                      Backend: Node + SQLite + WebSocket; see server/README.md
 ```
 
-**Open work** (search the code for `TODO(`):
-- `TODO(backend)`: check-ins and matches only live on your phone. Swap the actions in `community/store.ts` for a real backend (Supabase/Firebase). Screens use the hooks, so they don't need to change.
-- `TODO(auth)`: everyone is "You" right now.
+**Open work:**
+- Accounts are anonymous (one per install). Linking an email so you keep your history on a new phone is not built yet.
+- Real push needs an EAS project id (see server/README.md). In-app notifications work without it.
 
 OSM data is © OpenStreetMap contributors (ODbL). Keep the attribution visible in the app.
 

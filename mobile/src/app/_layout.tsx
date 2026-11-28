@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { registerCourts, seedDemoData } from '@/features/community/store';
+import { registerCourts, seedDemoData, startCommunity } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
 import { onNotificationTap } from '@/features/notifications/notify';
 import { useTokens } from '@/theme/tokens';
@@ -13,8 +13,11 @@ function CommunityBootstrap() {
   useEffect(() => {
     if (!data) return;
     registerCourts(data);
-    seedDemoData(data); // TODO(backend): remove
+    seedDemoData(data); // no-op when Supabase is configured
   }, [data]);
+  useEffect(() => {
+    startCommunity();
+  }, []);
   useEffect(() => onNotificationTap((id) => router.push({ pathname: '/court/[id]', params: { id } })), []);
   return null;
 }

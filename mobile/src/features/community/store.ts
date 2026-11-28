@@ -1,22 +1,31 @@
 /**
  * Community state: memberships, check-ins, matches and votes.
  *
- * TODO(backend): this is an in-memory store so the UI can be built now.
- * Replace the bodies of the actions below with API calls (Supabase/Firebase/
- * own server) and keep the exported hooks' signatures; screens won't change.
+ * Two modes, same hooks for the screens:
+ * - **Backend** (EXPO_PUBLIC_API_URL set, server/ running): actions update the screen at
+ *   once, then write to the database; realtime changes reload the affected
+ *   table, so everyone sees the same thing. See features/community/backend.ts.
+ * - **Demo** (no keys): everything stays on this phone, with made-up activity.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { ACCESS_OPTIONS, HOURS_PRESETS, hoursFromOsm, tally, type Access } from '@/features/community/facts';
+import * as backend from '@/features/community/backend';
 import { leaderboard, type Standing } from '@/features/community/leaderboard';
 import type { CheckIn, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import { courtTitle } from '@/features/courts/format';
-import type { Court } from '@/features/courts/osm';
+import { distanceMeters, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
-import { ensureNotificationPermission, notifyCheckIn } from '@/features/notifications/notify';
+import type { LatLon } from '@/features/location/use-location';
+import { ensureNotificationPermission, getPushToken, notifyCheckIn } from '@/features/notifications/notify';
 
-// TODO(auth): replace with the signed-in user.
+/** You. With the backend, id and name are replaced by your anonymous account after sign-in. */
 export const ME: User = { id: 'me', name: 'You' };
+
+/** You have to be this close to a court for a check-in to count (the server checks too). */
+export const CHECK_IN_RADIUS_M = 150;
+
+export type BackendStatus = 'off' | 'connecting' | 'online' | 'error';
 
 type State = {
   members: Membership[];
@@ -25,9 +34,20 @@ type State = {
   matches: Match[];
   votes: Vote[];
   seeded: boolean;
+  backend: BackendStatus;
+  /** This phone gets real push notifications, so no in-app ones are needed. */
+  pushReady: boolean;
 };
 
-let state: State = { members: [], checkIns: [], matches: [], votes: [], seeded: false };
+let state: State = {
+  members: [],
+  checkIns: [],
+  matches: [],
+  votes: [],
+  seeded: false,
+  backend: backend.backendEnabled ? 'connecting' : 'off',
+  pushReady: false,
+};
 const listeners = new Set<() => void>();
 /** Court lookup for notification texts; filled from the courts query. */
 const courtsById = new Map<string, Court>();
@@ -48,17 +68,137 @@ export function registerCourts(courts: Court[]) {
   for (const c of courts) courtsById.set(c.id, c);
 }
 
+// ---------- backend sync ----------
+
+let started = false;
+let markReady: () => void = () => {};
+/** Resolves once signed in and loaded; writes wait for it instead of getting lost. */
+const ready = new Promise<void>((resolve) => (markReady = resolve));
+let knownCheckIns: Set<string> | null = null;
+const reloadTimers = new Map<backend.Table, ReturnType<typeof setTimeout>>();
+
+/**
+ * Connects to the backend if configured. Safe to call more than once (React runs
+ * effects twice in development); it connects once and stays connected for the
+ * life of the app.
+ */
+export function startCommunity() {
+  if (!backend.backendEnabled || started) return;
+  started = true;
+  (async () => {
+    try {
+      const me = await backend.signIn();
+      ME.id = me.id;
+      ME.name = me.name;
+      await reloadAll();
+      await backend.subscribe(scheduleReload);
+      setState({ backend: 'online' });
+      markReady();
+      registerPush();
+    } catch (e) {
+      console.warn('Backend unavailable:', e);
+      setState({ backend: 'error' });
+    }
+  })();
+}
+
+async function reloadAll() {
+  const [members, checkIns, matches, votes] = await Promise.all([
+    backend.loadMembers(),
+    backend.loadCheckIns(),
+    backend.loadMatches(),
+    backend.loadVotes(),
+  ]);
+  applyCheckIns(checkIns);
+  setState({ members, matches, votes });
+}
+
+/** Realtime fires once per row; wait a moment and reload the table once. */
+function scheduleReload(table: backend.Table) {
+  clearTimeout(reloadTimers.get(table));
+  reloadTimers.set(
+    table,
+    setTimeout(async () => {
+      try {
+        if (table === 'checkIns') applyCheckIns(await backend.loadCheckIns());
+        else setState({ [table]: await backend.loaders[table]() } as Partial<State>);
+      } catch (e) {
+        console.warn(`Reload ${table} failed:`, e);
+      }
+    }, 300),
+  );
+}
+
+/** Store check-ins; notify about new ones at your courts if this phone has no push. */
+function applyCheckIns(checkIns: CheckIn[]) {
+  const now = Date.now();
+  if (knownCheckIns && !state.pushReady) {
+    for (const c of checkIns) {
+      const fresh = !knownCheckIns.has(c.id) && now - c.createdAt < 5 * 60000;
+      if (fresh && c.verified && c.user.id !== ME.id && isMemberOf(c.courtId)) notifyAbout(c);
+    }
+  }
+  knownCheckIns = new Set(checkIns.map((c) => c.id));
+  setState({ checkIns });
+}
+
+function notifyAbout(c: CheckIn) {
+  const court = courtsById.get(c.courtId);
+  if (court) notifyCheckIn({ courtId: court.id, courtName: courtTitle(court), emoji: SPORTS[court.sport].emoji, who: c.user.name });
+}
+
+async function registerPush() {
+  const token = await getPushToken();
+  if (!token) return;
+  try {
+    await backend.registerPushToken(token);
+    setState({ pushReady: true });
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+const ensuredCourts = new Set<string>();
+async function ensureCourt(courtId: string) {
+  if (ensuredCourts.has(courtId)) return;
+  const court = courtsById.get(courtId);
+  if (!court) throw new Error(`Court ${courtId} not loaded`);
+  await backend.ensureCourt(court);
+  ensuredCourts.add(courtId);
+}
+
+/** Write to the backend after the optimistic local update; on failure, reload to undo it. */
+function remote(write: () => Promise<void>, reload: backend.Table[]) {
+  if (!backend.backendEnabled || state.backend === 'error') return;
+  ready
+    .then(write)
+    .then(() => reload.forEach(scheduleReload))
+    .catch((e) => {
+      console.warn(e);
+      reloadAll().catch(() => {});
+    });
+}
+
 // ---------- actions ----------
 
 export async function joinCommunity(courtId: string) {
   if (isMemberOf(courtId)) return;
   setState({ members: [...state.members, { courtId, userId: ME.id, joinedAt: Date.now() }] });
-  await ensureNotificationPermission();
-  simulateArrivalSoon(courtId);
+  remote(async () => {
+    await ensureCourt(courtId);
+    await backend.join(courtId);
+  }, ['members']);
+  const allowed = await ensureNotificationPermission();
+  if (backend.backendEnabled) {
+    if (allowed && !state.pushReady) registerPush();
+  } else {
+    simulateArrivalSoon(courtId);
+  }
 }
 
 export function leaveCommunity(courtId: string) {
   setState({ members: state.members.filter((m) => !(m.courtId === courtId && m.userId === ME.id)) });
+  remote(() => backend.leave(courtId, ME.id), ['members']);
 }
 
 /** End any running check-in of `user`; finished check-ins stay as history. */
@@ -68,31 +208,51 @@ function endCheckIns(checkIns: CheckIn[], userId: string, now: number) {
 
 function addCheckIn(checkIn: CheckIn) {
   setState({ checkIns: [...endCheckIns(state.checkIns, checkIn.user.id, checkIn.createdAt), checkIn] });
-  // TODO(backend): the server pushes this to every member of the court.
-  if (checkIn.user.id !== ME.id && isMemberOf(checkIn.courtId)) {
-    const court = courtsById.get(checkIn.courtId);
-    if (court) {
-      notifyCheckIn({ courtId: court.id, courtName: courtTitle(court), emoji: SPORTS[court.sport].emoji, who: checkIn.user.name });
-    }
-  }
+  // Demo mode only; with the backend, members are told by push (or applyCheckIns).
+  if (!backend.backendEnabled && checkIn.user.id !== ME.id && isMemberOf(checkIn.courtId)) notifyAbout(checkIn);
 }
 
 /**
- * `verified` means the phone was at the court. Only verified check-ins count
- * for the leaderboard; the court screen decides (see CHECK_IN_RADIUS_M).
+ * Check in at a court. `position` is the phone's location; a check-in only
+ * counts (verified) within CHECK_IN_RADIUS_M. With the backend the server checks
+ * the distance again and never stores the position.
  */
-export function checkIn(courtId: string, minutes: number, verified: boolean) {
+export function checkIn(courtId: string, minutes: number, position: LatLon | null) {
   const now = Date.now();
-  addCheckIn({ id: uid(), courtId, user: ME, createdAt: now, until: now + minutes * 60000, verified });
+  const court = courtsById.get(courtId);
+  const verified = !!(court && position && distanceMeters(position.lat, position.lon, court.lat, court.lon) <= CHECK_IN_RADIUS_M);
+  addCheckIn({ id: uid(), courtId, user: { ...ME }, createdAt: now, until: now + minutes * 60000, verified });
+  remote(async () => {
+    await ensureCourt(courtId);
+    await backend.checkIn(courtId, minutes, position);
+  }, ['checkIns']);
 }
 
 export function checkOut() {
   setState({ checkIns: endCheckIns(state.checkIns, ME.id, Date.now()) });
+  remote(() => backend.checkOut(), ['checkIns']);
+}
+
+/** Your display name on leaderboards and in other people's notifications. */
+export function setMyName(name: string) {
+  const clean = name.trim().slice(0, 30);
+  if (!clean || clean === ME.name) return;
+  ME.name = clean;
+  const rename = (u: User) => (u.id === ME.id ? { ...u, name: clean } : u);
+  setState({
+    checkIns: state.checkIns.map((c) => ({ ...c, user: rename(c.user) })),
+    matches: state.matches.map((m) => ({ ...m, host: rename(m.host), players: m.players.map(rename) })),
+  });
+  remote(() => backend.rename(clean), ['checkIns', 'matches']);
 }
 
 export function createMatch(input: NewMatch): Match {
-  const match: Match = { ...input, id: uid(), host: ME, players: [ME] };
+  const match: Match = { ...input, id: uid(), host: { ...ME }, players: [{ ...ME }] };
   setState({ matches: [...state.matches, match] });
+  remote(async () => {
+    await ensureCourt(input.courtId);
+    await backend.createMatch(input);
+  }, ['matches']);
   return match;
 }
 
@@ -100,13 +260,16 @@ export function joinMatch(matchId: string) {
   setState({
     matches: state.matches.map((m) =>
       m.id === matchId && !m.players.some((p) => p.id === ME.id) && m.players.length < m.spots
-        ? { ...m, players: [...m.players, ME] }
+        ? { ...m, players: [...m.players, { ...ME }] }
         : m,
     ),
   });
+  remote(() => backend.joinMatch(matchId), ['matches']);
 }
 
 export function leaveMatch(matchId: string) {
+  const isHost = state.matches.some((m) => m.id === matchId && m.host.id === ME.id);
+  remote(() => backend.leaveMatch(matchId, ME.id, isHost), ['matches']);
   setState({
     matches: state.matches
       .map((m) => (m.id === matchId ? { ...m, players: m.players.filter((p) => p.id !== ME.id) } : m))
@@ -120,7 +283,12 @@ export function vote(courtId: string, topic: Topic, value: string) {
   const mine = (v: Vote) => v.courtId === courtId && v.topic === topic && v.userId === ME.id;
   const current = state.votes.find(mine);
   const rest = state.votes.filter((v) => !mine(v));
-  setState({ votes: current?.value === value ? rest : [...rest, { courtId, topic, value, userId: ME.id }] });
+  const takeBack = current?.value === value;
+  setState({ votes: takeBack ? rest : [...rest, { courtId, topic, value, userId: ME.id }] });
+  remote(async () => {
+    await ensureCourt(courtId);
+    await backend.vote(courtId, topic, takeBack ? null : value, ME.id);
+  }, ['votes']);
 }
 
 // ---------- hooks ----------
@@ -213,8 +381,7 @@ export function useAccessByCourt(courts: Court[]): Map<string, Access> {
 
 export const isPlaying = (m: Match) => m.players.some((p) => p.id === ME.id);
 
-// ---------- demo data ----------
-// TODO(backend): delete this section once real people use the app.
+// ---------- demo data (only without the backend) ----------
 
 const NAMES = [
   'Lena', 'Max', 'Aylin', 'Jonas', 'Sophie', 'Luca', 'Mia', 'Elias', 'Hanna', 'Noah', 'Emre', 'Clara',
@@ -232,9 +399,9 @@ function seededRandom(seed: number) {
   };
 }
 
-/** Fills the store with believable activity around central Munich. Runs once. */
+/** Demo mode: fills the store with believable activity around central Munich. Runs once. */
 export function seedDemoData(courts: Court[]) {
-  if (state.seeded || courts.length === 0) return;
+  if (backend.backendEnabled || state.seeded || courts.length === 0) return;
   registerCourts(courts);
   const rand = seededRandom(42);
   const center = { lat: 48.1374, lon: 11.5755 };
@@ -300,10 +467,7 @@ export function seedDemoData(courts: Court[]) {
   setState({ members, checkIns, matches, votes, seeded: true });
 }
 
-/**
- * Demo: shortly after you join a court, one of its regulars "arrives", so you
- * can see the notification. TODO(backend): real check-ins replace this.
- */
+/** Demo: shortly after you join a court, one of its regulars "arrives", so you can see the notification. */
 function simulateArrivalSoon(courtId: string) {
   setTimeout(() => {
     const members = state.members.filter((m) => m.courtId === courtId && m.userId !== ME.id);
