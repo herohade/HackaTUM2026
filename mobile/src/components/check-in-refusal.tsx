@@ -21,7 +21,8 @@ export function CheckInRefusalNotice({ refusal, onCheckInAnyway, onTurnOnLocatio
       {refusal.kind === 'turn-on-location' && onTurnOnLocation ? (
         <Button label="Turn on location" size="sm" onPress={onTurnOnLocation} />
       ) : null}
-      {__DEV__ && refusal.kind !== 'locating' ? (
+      {/* Also while locating: indoors a phone can wait minutes for a first fix, and the bypass needs no position. */}
+      {__DEV__ ? (
         <Button label="Check in anyway (testing)" variant="outline" size="sm" onPress={onCheckInAnyway} />
       ) : null}
     </View>

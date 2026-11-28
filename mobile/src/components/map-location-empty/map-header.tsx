@@ -222,8 +222,12 @@ type SuggestionsProps = { query: string; matches: Court[]; from: LatLon | null; 
 function Suggestions({ query, matches, from, onPick, onShowAll }: SuggestionsProps) {
   const nearest = useMemo(() => {
     const origin = from ?? MUNICH_CENTER;
-    const byDistance = (c: Court) => distanceMeters(origin.lat, origin.lon, c.lat, c.lon);
-    return [...matches].sort((a, b) => byDistance(a) - byDistance(b)).slice(0, MAX_SUGGESTIONS);
+    // Measured once per court, not inside the comparator (n log n haversines over every match).
+    return matches
+      .map((court) => ({ court, meters: distanceMeters(origin.lat, origin.lon, court.lat, court.lon) }))
+      .sort((a, b) => a.meters - b.meters)
+      .slice(0, MAX_SUGGESTIONS)
+      .map(({ court }) => court);
   }, [matches, from]);
 
   return (

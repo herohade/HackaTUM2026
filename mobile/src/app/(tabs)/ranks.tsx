@@ -67,7 +67,8 @@ export default function RanksScreen() {
           <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>{result.view.foot}</Text>
         </>
       )}
-      {scope === 'district' ? <OsmCredit /> : null}
+      {/* "My spot" names your home spot, the district scope its spots; only Munich's districts aren't court data. */}
+      {scope !== 'city' ? <OsmCredit /> : null}
     </Screen>
   );
 }

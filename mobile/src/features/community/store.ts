@@ -35,6 +35,7 @@ import {
   scheduleReminder,
 } from '@/features/notifications/notify';
 import { pushFeed } from '@/features/notifications/store';
+import { berlinWeek, berlinWeekStart } from '@/features/points/rules';
 import { currentUser, getSettings, ME_ID } from '@/features/profile/store';
 import { createStore, uid, useStore } from '@/features/store/create-store';
 import { MINUTE } from '@/features/time/week';
@@ -476,11 +477,15 @@ export function othersHereNow(courtId: string, now = Date.now()): User[] {
 export function useLiveCounts(): Map<string, number> {
   const { checkIns } = useCommunity();
   const now = useNow();
-  return useMemo(() => {
+  // The clock ticks every 30 s. Going through a string key keeps the same Map
+  // while nobody came or left, so the map doesn't rebuild its cluster index and
+  // re-render every pin on each tick.
+  const key = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of checkIns) if (isActive(c, now)) counts.set(c.courtId, (counts.get(c.courtId) ?? 0) + 1);
-    return counts;
+    return JSON.stringify([...counts].sort(([a], [b]) => (a < b ? -1 : 1)));
   }, [checkIns, now]);
+  return useMemo(() => new Map<string, number>(JSON.parse(key) as [string, number][]), [key]);
 }
 
 export function useCourtCommunity(courtId: string) {
@@ -656,6 +661,17 @@ export function seedDemoData(courts: Court[]) {
   });
 
   store.set({ members, checkIns, matches, votes, openHours, seeded: true });
+  pushDemoWeeklyRecap(now);
+}
+
+/**
+ * Demo: last week's recap notification, "sent" Monday 08:00, so the Weekly recap
+ * screen can be opened from the feed. TODO(backend): a weekly job sends it.
+ */
+function pushDemoWeeklyRecap(now: number) {
+  const thisWeek = berlinWeek(now);
+  const sentAt = Math.min(now, berlinWeekStart(thisWeek) + 8 * 3600000);
+  pushFeed({ kind: 'weekly-recap', weekStart: berlinWeekStart(thisWeek - 1) }, sentAt);
 }
 
 /**

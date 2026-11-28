@@ -50,6 +50,16 @@ export function spotPointsInWeek(records: readonly GamePoints[], courtId: string
   return sum;
 }
 
+/** How many different people played a counted game at `courtId` in Berlin week `week`. */
+export function spotPlayersInWeek(records: readonly GamePoints[], courtId: string, week: number): number {
+  const players = new Set<string>();
+  for (const r of counted(records)) {
+    if (r.courtId !== courtId || berlinWeek(r.at) !== week) continue;
+    for (const p of r.players) players.add(p.userId);
+  }
+  return players.size;
+}
+
 /** The goal for `week`, from the LOOKBACK_WEEKS before it (weeks without any points don't drag it down). */
 export function weeklyGoal(records: readonly GamePoints[], courtId: string, week: number): number {
   const previous: number[] = [];

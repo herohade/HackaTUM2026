@@ -7,7 +7,7 @@
  * (Home's sport cards); with `?search=1` it focuses the search ("Location is off").
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
 
 import { Toast } from '@/components/banner';
@@ -65,9 +65,11 @@ export default function MapScreen() {
   const [bottomHeight, setBottomHeight] = useState(0);
   const searchRef = useRef<TextInputInstance>(null);
 
+  // Typing stays responsive: the search over every court runs at low priority, behind the keystroke.
+  const searched = useDeferredValue(query);
   const visible = useMemo(
-    () => visibleSpots(courts, { filters, query, liveCounts, joined, access }),
-    [courts, filters, query, liveCounts, joined, access],
+    () => visibleSpots(courts, { filters, query: searched, liveCounts, joined, access }),
+    [courts, filters, searched, liveCounts, joined, access],
   );
   const sports = useMemo(() => sportsOnMap(courts), [courts]);
   const sportCounts = useMemo(() => countBySport(courts), [courts]);
@@ -151,8 +153,8 @@ export default function MapScreen() {
         />
       );
     }
-    if (visible.length === 0 && isFiltered(filters, query)) {
-      return <NothingMatches message={nothingMatchesMessage(filters, query)} onClear={clearFilters} />;
+    if (visible.length === 0 && isFiltered(filters, searched)) {
+      return <NothingMatches message={nothingMatchesMessage(filters, searched)} onClear={clearFilters} />;
     }
     if (playingSpots.length > 0) {
       return (

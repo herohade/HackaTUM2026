@@ -59,7 +59,7 @@ function DisputeBody({ game, status }: { game: Game; status: GameStatus }) {
           <Banner
             tone="good"
             title="Nobody loses anything"
-            text="You both keep your coins for showing up and for playing. Only the win bonus and the rank wait."
+            text="You both keep your coins for showing up and for playing. Only the community points and the rank wait."
           />
           {status.kind === 'decider' ? (
             <Button

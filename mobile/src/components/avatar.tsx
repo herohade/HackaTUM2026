@@ -5,14 +5,14 @@ import { initialOf } from '@/features/profile/profile';
 import { ME_ID } from '@/features/profile/store';
 import { colors, space, type } from '@/theme/tokens';
 
-/** You are lilac; everyone else gets one of these, fixed per person. */
-const OTHERS = [colors.mint, colors.orangeLight, colors.coral, colors.teal, colors.lilac] as const;
+/** You are lilac; everyone else gets one of these, fixed per person (the design's avatar palette). */
+const OTHERS = [colors.mint, colors.orangeLight, colors.pink, colors.sky] as const;
 
 export function avatarColor(userId: string): string {
   if (userId === ME_ID) return colors.lilac;
   let hash = 0;
   for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return OTHERS[Math.abs(hash) % (OTHERS.length - 1)];
+  return OTHERS[Math.abs(hash) % OTHERS.length];
 }
 
 type Props = {
