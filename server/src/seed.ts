@@ -7,6 +7,7 @@
  *
  *   npm run seed                           1000 players around Marienplatz
  *   npm run seed -- --players 200          fewer players
+ *   npm run seed -- --online 150           how many are playing right now (default 4%)
  *   npm run seed -- --near 48.265,11.671   around another point (lat,lon)
  *   npm run seed -- --remove               remove all demo data
  *
@@ -50,11 +51,13 @@ export function removeDemo(db: Db) {
   return Number(db.prepare("delete from users where id like 'demo-%'").run().changes);
 }
 
-export type SeedOptions = { players?: number; now?: number };
+export type SeedOptions = { players?: number; online?: number; now?: number };
 
 export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: number }, opts: SeedOptions = {}) {
   const players = Math.max(10, Math.min(opts.players ?? 1000, FIRST.length * INITIALS.length));
   const now = opts.now ?? Date.now();
+  // Exactly this many are checked in right now, at their home court.
+  const online = Math.max(0, Math.min(opts.online ?? Math.round(players * 0.04), players));
   const rand = random(42);
   const pick = <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
   // About 12 players per court: 1000 players → 83 courts around the centre.
@@ -85,6 +88,7 @@ export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: nu
     for (const c of near) q.court.run(c.id, c.sport, c.name ?? null, c.lat, c.lon, now - 60 * DAY);
 
     const membersOf = new Map<string, string[]>(near.map((c) => [c.id, []]));
+    const homes: { userId: string; court: Court }[] = [];
     for (let i = 0; i < players; i++) {
       const userId = `demo-${i}`;
       // "Lena K.": unique first name + initial combinations. Random tokens: nobody can sign in.
@@ -107,11 +111,15 @@ export function seedDemo(db: Db, courts: Court[], centre: { lat: number; lon: nu
           stats.visits++;
         }
       }
-      // About 4% are at their home court right now (heat on the map).
-      if (rand() < 0.04) {
-        q.checkIn.run(id('c'), home.id, userId, now - Math.floor(rand() * 30) * MIN, now + (40 + Math.floor(rand() * 60)) * MIN);
-        stats.hereNow++;
-      }
+      homes.push({ userId, court: home });
+    }
+
+    // Who's playing right now (heat on the map): `online` random players at their home court.
+    const order = homes.map((h, i) => [rand(), i] as const).sort((a, b) => a[0] - b[0]);
+    for (const [, i] of order.slice(0, online)) {
+      const { userId, court } = homes[i];
+      q.checkIn.run(id('c'), court.id, userId, now - Math.floor(rand() * 30) * MIN, now + (40 + Math.floor(rand() * 60)) * MIN);
+      stats.hereNow++;
     }
 
     for (const court of near) {
@@ -151,9 +159,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const [lat, lon] = (arg('--near') ?? '48.1374,11.5755').split(',').map(Number);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Use --near <lat>,<lon>, e.g. --near 48.15,11.58');
     const players = arg('--players') ? Number(arg('--players')) : undefined;
+    const online = arg('--online') ? Number(arg('--online')) : undefined;
     const courts = JSON.parse(readFileSync(new URL('../../mobile/src/data/courts-snapshot.json', import.meta.url), 'utf8')) as Court[];
     const started = Date.now();
-    const s = seedDemo(db, courts, { lat, lon }, { players });
+    const s = seedDemo(db, courts, { lat, lon }, { players, online });
     console.log(
       `Seeded ${s.players} demo players at ${s.courts} courts near ${lat},${lon} in ${Date.now() - started} ms: ` +
         `${s.memberships} memberships, ${s.visits} past visits, ${s.hereNow} playing right now, ${s.matches} matches. ` +
