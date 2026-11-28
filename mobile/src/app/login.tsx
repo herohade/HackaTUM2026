@@ -1,6 +1,6 @@
 /**
  * Design "22 Log in with email" (Login.dc.html), opened by Welcome's
- * "Continue with email" and by "Log in to play". Logs in on the server, or with
+ * "Log in" and by "Log in to play". Logs in on the server, or with
  * a local account in demo mode (features/auth/session.ts). An account that
  * already picked its home spot goes straight home; otherwise onboarding
  * continues with Kindl.
@@ -20,7 +20,7 @@ import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { BrandLockup } from '@/components/brand';
-import { BackButton } from '@/components/screen-header';
+import { GoogleLogo } from '@/components/google-logo';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
 import { logIn, type LogInResult } from '@/features/auth/session';
@@ -113,9 +113,9 @@ export default function LoginScreen() {
         }}
       >
         <LoginHeaderArt top={insets.top} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <BackButton night />
-          <BrandLockup size={20} tone="onDark" />
+        {/* No back arrow: Welcome isn't a step to return to; "Create an account" is below. */}
+        <View style={{ minHeight: 46, justifyContent: 'center' }}>
+          <BrandLockup size={22} tone="onDark" />
         </View>
         <Text accessibilityRole="header" style={[type.title, { marginTop: space.xl, fontSize: 32, lineHeight: 38, color: colors.inverse }]}>
           Welcome back!
@@ -181,6 +181,7 @@ export default function LoginScreen() {
           label="Continue with Google"
           variant="card"
           depth={4}
+          leading={<GoogleLogo />}
           accessibilityHint="Google sign-in isn't available yet"
           onPress={() => explainGoogleSignIn()}
         />

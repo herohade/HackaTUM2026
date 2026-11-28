@@ -46,6 +46,14 @@
           "photosPermission": "Choose a photo of a court to share with its community.",
           "cameraPermission": "Take a photo of a court to share with its community."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (used by expo-notifications) finds its Room database by reflection.\n# R8 full mode removed the generated constructor and release builds crashed at start-up.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.** { *; }"
+          }
+        }
       ]
     ],
     "experiments": {
