@@ -1,7 +1,11 @@
 /**
- * Community points, in memory: one record per game, written the moment its
- * result is confirmed (games/store.ts calls `recordGamePoints`), so a game is
- * scored once, against the history at that time. The rules are in rules.ts,
+ * Community points, in memory. Demo: one record per game, written the moment
+ * its result is confirmed (games/store.ts calls `recordGamePoints`), so a game
+ * is scored once, against the history at that time. With the server, the
+ * games and check-ins arrive from it in any order (at start-up the games can
+ * come before the check-ins), so every server game is rescored whenever either
+ * changes (`rescoreServerGames`); scored too early, a game counted as "not
+ * checked in" and stayed that way. The rules are in rules.ts,
  * the totals and Ranks scopes in standings.ts; this file adapts the app's
  * games and check-ins to them and offers hooks for Result, Wallet and Ranks.
  *
@@ -15,7 +19,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { seasonAt } from '@/features/coins/season';
-import { getCommunity, isDemo, useCommunity, useNow } from '@/features/community/store';
+import { getCommunity, isDemo, onCommunityStop, subscribeCommunity, useCommunity, useNow } from '@/features/community/store';
 import type { CheckIn } from '@/features/community/types';
 import { useCourts } from '@/features/courts/use-courts';
 import { districtOfCourt, type DistrictId } from '@/features/districts/districts';
@@ -55,6 +59,41 @@ type State = {
 };
 
 const store = createStore<State>({ records: [], demoPresence: [], demoSeeded: false });
+
+// ---------- server games ----------
+
+/** The server's games, as last loaded; null in demo mode and until the first load. */
+let serverGames: readonly Game[] | null = null;
+let scoredCheckIns: readonly CheckIn[] | null = null;
+
+/** With the server: scores all its games again, in the order they were played, against today's check-ins. */
+export function rescoreServerGames(games: readonly Game[]) {
+  serverGames = games;
+  rescore();
+}
+
+function rescore() {
+  if (!serverGames) return;
+  const { checkIns } = getCommunity();
+  scoredCheckIns = checkIns;
+  const games = serverGames.flatMap((g) => {
+    const pointsGame = toPointsGame(g);
+    return pointsGame?.confirmed ? [pointsGame] : [];
+  });
+  store.set({ records: scoreGames(games, rulesCheckIns(checkIns), seasonWindow) });
+}
+
+// New check-ins can turn a game into a counted one (a reload after start-up, someone's late check-in).
+subscribeCommunity(() => {
+  if (serverGames && getCommunity().checkIns !== scoredCheckIns) rescore();
+});
+
+// Signed out: the next account on this phone starts without the previous one's points.
+onCommunityStop(() => {
+  serverGames = null;
+  scoredCheckIns = null;
+  store.set({ records: [] });
+});
 
 /** "Lately" on the Wallet: bounded, the log grows with every game. */
 const LOG_LIMIT = 20;

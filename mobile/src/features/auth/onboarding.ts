@@ -94,6 +94,7 @@ export async function finishOnboarding(
 export function signInWithAccount(account: LocalAccount & { home: NonNullable<LocalAccount['home']> }) {
   signIn({ method: 'email', name: account.name, district: account.home.district });
   if (account.home.homeCourtId) updateProfile({ homeCourtId: account.home.homeCourtId });
+  if (account.avatarColor) updateProfile({ avatarColor: account.avatarColor });
   store.set({ draft: null, accountEmail: account.email });
 }
 

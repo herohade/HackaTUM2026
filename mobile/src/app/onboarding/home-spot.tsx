@@ -214,7 +214,14 @@ function DistrictStrip({ district }: { district: District }) {
       }}
     >
       <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.body }]}>Your district team</Text>
-      <Text accessibilityLiveRegion="polite" style={[type.section, { flexShrink: 1, textAlign: 'right', color: colors.primaryText }]}>
+      {/* One line, shrinking to fit: wrapping split "Schwabing-Freimann" mid-word on narrower phones. */}
+      <Text
+        accessibilityLiveRegion="polite"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={[type.section, { flexShrink: 1, textAlign: 'right', color: colors.primaryText }]}
+      >
         {district.name}
       </Text>
     </View>

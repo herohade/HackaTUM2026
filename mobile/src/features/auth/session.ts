@@ -93,7 +93,7 @@ function enterAccount(server: backend.ServerAccount) {
 }
 
 function accountOf(server: backend.ServerAccount): Account {
-  const base = { email: server.email, name: server.name };
+  const base = { email: server.email, name: server.name, ...(server.avatarColor ? { avatarColor: server.avatarColor } : {}) };
   if (server.homeCourtId === null || server.district === null) return base;
   return { ...base, home: { district: server.district, homeCourtId: server.homeCourtId } };
 }
