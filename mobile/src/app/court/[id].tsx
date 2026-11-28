@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { CourtPhotos } from '@/components/court-photos';
 import { Leaderboard } from '@/components/leaderboard';
 import { MatchCard } from '@/components/match-card';
 import { Avatars, Button, Chip, Empty, Section, Stepper } from '@/components/ui';
@@ -86,6 +87,9 @@ function CourtDetail({ court }: { court: Court }) {
 
   return (
     <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl, gap: space.xxl }}>
+      {/* Photos (feature flag courtPhotos, Developer settings) */}
+      <CourtPhotos court={court} isMember={isMember} />
+
       {/* Header */}
       <View style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', gap: space.lg, alignItems: 'center' }}>

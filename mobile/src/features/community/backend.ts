@@ -3,10 +3,10 @@
  * React or the store; store.ts calls these and keeps the UI state.
  * The server returns rows already shaped like the app's types.
  */
-import type { CheckIn, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
+import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import type { Court } from '@/features/courts/osm';
 import type { LatLon } from '@/features/location/use-location';
-import { api, apiEnabled, ApiError, realtimeUrl, session } from '@/lib/api';
+import { api, apiEnabled, ApiError, photoUrl, realtimeUrl, session } from '@/lib/api';
 
 export const backendEnabled = apiEnabled;
 
@@ -33,8 +33,8 @@ export async function rename(name: string) {
 
 // ---------- reads ----------
 
-export type Table = 'members' | 'checkIns' | 'matches' | 'votes';
-const ALL: Table[] = ['members', 'checkIns', 'matches', 'votes'];
+export type Table = 'members' | 'checkIns' | 'matches' | 'votes' | 'photos';
+const ALL: Table[] = ['members', 'checkIns', 'matches', 'votes', 'photos'];
 
 async function load<K extends Table>(table: K) {
   const state = await api<Record<Table, unknown>>('GET', `/state?tables=${table}`);
@@ -46,7 +46,10 @@ export const loadCheckIns = async () => (await load('checkIns')) as CheckIn[];
 export const loadMatches = async () => (await load('matches')) as Match[];
 export const loadVotes = async () => (await load('votes')) as Vote[];
 
-export const loaders = { members: loadMembers, checkIns: loadCheckIns, matches: loadMatches, votes: loadVotes };
+export const loadPhotos = async () =>
+  ((await load('photos')) as Omit<CourtPhoto, 'uri'>[]).map((p) => ({ ...p, uri: photoUrl(p.id) }));
+
+export const loaders = { members: loadMembers, checkIns: loadCheckIns, matches: loadMatches, votes: loadVotes, photos: loadPhotos };
 
 /**
  * Calls onChange(table) whenever someone changes a table. Reconnects with
@@ -128,6 +131,15 @@ export async function leaveMatch(matchId: string, _userId: string, _isHost: bool
 /** value null takes your vote back. */
 export async function vote(courtId: string, topic: Topic, value: string | null, _userId: string) {
   await api('PUT', '/votes', { courtId, topic, value });
+}
+
+/** Members only; the server checks it's a real JPEG/PNG under 2 MB. */
+export async function addPhoto(courtId: string, base64: string) {
+  await api('POST', `/courts/${encodeURIComponent(courtId)}/photos`, { data: base64 });
+}
+
+export async function removePhoto(photoId: string) {
+  await api('DELETE', `/photos/${encodeURIComponent(photoId)}`);
 }
 
 export async function registerPushToken(token: string) {

@@ -38,6 +38,10 @@ export type Court = {
   school?: boolean;
   /** Raw OSM `opening_hours`, rarely set. */
   hours?: string;
+  /** Photo linked in OSM: a Wikimedia Commons file ("File:…") … */
+  commons?: string;
+  /** … or a direct image URL. Rare (~15 of 2,400 Munich pitches). */
+  image?: string;
 };
 
 export type OsmAccess = 'public' | 'restricted';
@@ -125,6 +129,8 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
         near.surface ??= tags.surface;
         near.access ??= accessOf(tags.access);
         near.hours ??= tags.opening_hours;
+        const photo = photoOf(tags);
+        if (!near.commons && !near.image) Object.assign(near, photo);
         if (inSchool.has(`${el.type}-${el.id}`)) near.school = true;
       } else {
         const court: Court = {
@@ -138,6 +144,7 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
           ...(tags.surface ? { surface: tags.surface } : {}),
           ...(accessOf(tags.access) ? { access: accessOf(tags.access) } : {}),
           ...(tags.opening_hours ? { hours: tags.opening_hours } : {}),
+          ...photoOf(tags),
           ...(inSchool.has(`${el.type}-${el.id}`) ? { school: true } : {}),
         };
         list.push(court);
@@ -160,4 +167,16 @@ function accessOf(value: string | undefined): OsmAccess | undefined {
   if (PUBLIC_ACCESS.has(value)) return 'public';
   if (RESTRICTED_ACCESS.has(value)) return 'restricted';
   return undefined;
+}
+
+/** A photo linked in OSM tags, as { commons } or { image }. Ignores Commons categories and non-images. */
+function photoOf(tags: Record<string, string>): { commons?: string; image?: string } {
+  const commons = tags.wikimedia_commons?.trim();
+  if (commons?.startsWith('File:')) return { commons };
+  const image = tags.image?.trim();
+  if (!image) return {};
+  const fromUrl = /commons\.wikimedia\.org\/wiki\/(File:[^?#]+)/.exec(image);
+  if (fromUrl) return { commons: decodeURIComponent(fromUrl[1]).replace(/_/g, ' ') };
+  if (/^https:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(image)) return { image };
+  return {};
 }
