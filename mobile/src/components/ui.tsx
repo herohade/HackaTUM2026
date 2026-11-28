@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
+import { ME } from '@/features/community/store';
 import type { User } from '@/features/community/types';
 import { radius, space, type, useTokens } from '@/theme/tokens';
 
@@ -93,14 +94,14 @@ export function Avatars({ users, max = 5 }: { users: User[]; max?: number }) {
             height: 36,
             borderRadius: 18,
             marginLeft: i === 0 ? 0 : -10,
-            backgroundColor: u.id === 'me' ? t.live : t.line,
+            backgroundColor: u.id === ME.id ? t.live : t.line,
             borderWidth: 2,
             borderColor: t.card,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={[type.small, { color: u.id === 'me' ? t.onLive : t.text, fontWeight: '700' }]}>
+          <Text style={[type.small, { color: u.id === ME.id ? t.onLive : t.text, fontWeight: '700' }]}>
             {u.name.slice(0, 1)}
           </Text>
         </View>
