@@ -12,18 +12,22 @@ import { Chip } from '@/components/chip';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
+import { CustomHours } from '@/components/spot/custom-hours';
 import { Stepper } from '@/components/ui';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { openHourLabel, type OpenHour, type Weekday } from '@/features/community/open-hours';
-import { setOpenHour, useCommunity, useNow, useOpenHour } from '@/features/community/store';
+import { HOURS_PRESETS, hoursLabel } from '@/features/community/facts';
+import { setOpenHour, useCommunity, useNow, useOpenHour, vote } from '@/features/community/store';
 import type { User } from '@/features/community/types';
 import { spotName } from '@/features/courts/format';
+import type { Court } from '@/features/courts/osm';
 import { useCourt } from '@/features/courts/use-courts';
 import { timeAgo } from '@/features/home/home-feed';
 import { berlinWeek } from '@/features/points/rules';
 import { ME_ID, useMe } from '@/features/profile/store';
 import { HOSTS_PER_SEASON } from '@/features/spot/hosts';
 import { greet, NOTE_MAX, pinNote, reviewReport, unpinNote, useGreeted, useSpotWall } from '@/features/spot/store';
+import { useSpotHours } from '@/features/spot/use-spot-hours';
 import { useSpotPeople } from '@/features/spot/use-spot-people';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
@@ -79,6 +83,7 @@ export default function HostToolsScreen() {
 
       {host || __DEV__ ? (
         <>
+          <OpeningHoursCard court={court} />
           <OpenHourCard courtId={court.id} />
           <PinNoteCard courtId={court.id} />
           <Newcomers courtId={court.id} />
@@ -94,6 +99,44 @@ export default function HostToolsScreen() {
         <OsmCredit />
       </View>
     </Screen>
+  );
+}
+
+/** When the spot opens and closes. The host's answer wins over votes and OpenStreetMap (use-spot-hours.ts). */
+function OpeningHoursCard({ court }: { court: Court }) {
+  const hours = useSpotHours(court);
+  const { votes } = useCommunity();
+  const [editing, setEditing] = useState(false);
+  // vote() takes a vote back when it's cast again; setting the same hours again should keep them.
+  const mine = votes.find((v) => v.courtId === court.id && v.topic === 'hours' && v.userId === ME_ID)?.value;
+  const set = (value: string) => {
+    if (value !== mine) vote(court.id, 'hours', value);
+    setEditing(false);
+  };
+  return (
+    <Card elevation="high" style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.label, { color: colors.text }]}>Opening hours</Text>
+          <Text style={[type.caption, { color: colors.muted }]}>
+            {hours.answer ? `${hoursLabel(hours.answer)}${hours.source === 'host' ? ' · set by a host' : ''}` : 'Not known yet'}
+          </Text>
+        </View>
+        {!editing ? <Button label={hours.answer ? 'Change' : 'Set them'} variant="card" size="sm" onPress={() => setEditing(true)} /> : null}
+      </View>
+      {editing ? (
+        <View style={{ gap: space.md }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.tight }}>
+            {HOURS_PRESETS.map((p) => (
+              <Chip key={p.value} label={p.label} selected={hours.answer === p.value} onPress={() => set(p.value)} />
+            ))}
+          </View>
+          <Text style={[type.caption, { color: colors.muted }]}>Or set when it opens and closes:</Text>
+          <CustomHours startOpen initial={hours.answer} onSubmit={set} submitLabel={(from, to) => `Open ${from}:00, close ${to}:00`} />
+          <Button label="Cancel" variant="outline" size="sm" onPress={() => setEditing(false)} />
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

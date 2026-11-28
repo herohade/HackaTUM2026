@@ -88,8 +88,8 @@ export type Tally = {
   mine?: string;
   /** What we show as the answer: the vote leader, else OSM's value. */
   answer?: string;
-  /** Where the answer comes from. */
-  source: 'votes' | 'osm' | 'none';
+  /** Where the answer comes from. `host`: a host of the spot set it (`withHostAnswer`). */
+  source: 'host' | 'votes' | 'osm' | 'none';
 };
 
 export function tally(
@@ -124,3 +124,15 @@ const rank = (presets: string[], value: string) => {
   const i = presets.indexOf(value);
   return i === -1 ? presets.length : i;
 };
+
+/**
+ * A host's vote decides (hosts run the spot, Host tools): with several hosts,
+ * the best-ranked host who voted. `hostIds` best first. Otherwise the tally as is.
+ */
+export function withHostAnswer(t: Tally, votes: Vote[], courtId: string, topic: Topic, hostIds: readonly string[]): Tally {
+  for (const id of hostIds) {
+    const v = votes.find((x) => x.courtId === courtId && x.topic === topic && x.userId === id);
+    if (v) return { ...t, answer: v.value, source: 'host' };
+  }
+  return t;
+}

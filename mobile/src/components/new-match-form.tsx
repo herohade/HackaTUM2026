@@ -7,9 +7,10 @@ import { Chip } from '@/components/chip';
 import { LEVEL_LABEL } from '@/components/match-row';
 import { Stepper } from '@/components/ui';
 import { canStartNow, hoursLabel, matchStartHours } from '@/features/community/facts';
-import { createMatch, useCourtFacts } from '@/features/community/store';
+import { createMatch } from '@/features/community/store';
 import type { Level } from '@/features/community/types';
 import type { Court, Sport } from '@/features/courts/osm';
+import { useSpotHours } from '@/features/spot/use-spot-hours';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 const DEFAULT_TITLE: Record<Sport, string> = {
@@ -53,7 +54,7 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
   const [note, setNote] = useState('');
 
   // The court's opening hours (votes, else OpenStreetMap); unknown: 7:00 to midnight.
-  const openingHours = useCourtFacts(court).hours.answer;
+  const openingHours = useSpotHours(court).answer;
   const now = new Date();
   const startNowOk = day === 0 && canStartNow(openingHours, now);
   const hours = useMemo(() => {

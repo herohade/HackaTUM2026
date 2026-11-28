@@ -55,6 +55,7 @@ import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { spotGoal } from '@/features/spot/goal';
 import { usePointsRecords } from '@/features/spot/records';
 import { earnBadge, takeCelebration, useSpotWall } from '@/features/spot/store';
+import { useSpotHours } from '@/features/spot/use-spot-hours';
 import { useSpotPeople } from '@/features/spot/use-spot-people';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -152,9 +153,10 @@ const FACT_TONE: Record<'good' | 'bad' | 'neutral', PillTone> = { good: 'primary
 function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) {
   const { memberCount } = useCourtCommunity(court.id);
   const facts = useCourtFacts(court);
+  const hours = useSpotHours(court);
   const now = useNow();
   const access = accessOf(facts.access.answer);
-  const open = facts.hours.answer ? isOpenAt(facts.hours.answer, new Date(now)) : null;
+  const open = hours.answer ? isOpenAt(hours.answer, new Date(now)) : null;
   const pills: { text: string; tone: 'good' | 'bad' | 'neutral' }[] = [];
   if (access) pills.push(ACCESS_FACT[access]);
   if (open !== null) pills.push(open ? { text: 'Open now', tone: 'good' } : { text: 'Closed now', tone: 'bad' });
@@ -235,6 +237,7 @@ function Matches({ court, matches, recent }: { court: Court; matches: Match[]; r
 /** Access and opening hours in two lines; the voting is behind one link. Then directions and the data credits. */
 function CourtInfo({ court }: { court: Court }) {
   const facts = useCourtFacts(court);
+  const hours = useSpotHours(court);
   const [editing, setEditing] = useState(false);
   const access = accessOf(facts.access.answer);
   // Voting needs an account; closing the votes again doesn't.
@@ -249,8 +252,8 @@ function CourtInfo({ court }: { court: Court }) {
         <InfoRow label="Who can play" value={access ? ACCESS_FACT[access].text : 'Not known yet'} note={sourceNote(facts.access, court)} />
         <InfoRow
           label="Opening hours"
-          value={facts.hours.answer ? hoursLabel(facts.hours.answer) : 'Not known yet'}
-          note={sourceNote(facts.hours, court)}
+          value={hours.answer ? hoursLabel(hours.answer) : 'Not known yet'}
+          note={sourceNote(hours, court)}
         />
       </Card>
       <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={toggleEditing} />
@@ -263,7 +266,7 @@ function CourtInfo({ court }: { court: Court }) {
             hintOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.hint}
             onVote={(v) => vote(court.id, 'access', v)}
           />
-          <VoteCard title="When is it open?" tally={facts.hours} labelOf={hoursLabel} onVote={(v) => vote(court.id, 'hours', v)}>
+          <VoteCard title="When is it open?" tally={hours} labelOf={hoursLabel} onVote={(v) => vote(court.id, 'hours', v)}>
             <CustomHours onSubmit={(v) => vote(court.id, 'hours', v)} />
           </VoteCard>
         </View>
@@ -279,6 +282,7 @@ function CourtInfo({ court }: { court: Court }) {
 
 /** Where an answer comes from: "3 votes", or the map data when nobody voted yet. */
 function sourceNote(tally: Tally, court: Court): string | undefined {
+  if (tally.source === 'host') return 'set by a host';
   if (tally.source === 'votes') return `${tally.total} ${tally.total === 1 ? 'vote' : 'votes'}`;
   if (tally.source === 'osm') return court.source === 'osm' ? 'OSM' : 'map data';
   return undefined;
