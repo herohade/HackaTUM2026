@@ -12,9 +12,18 @@ import { useCourts } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
 import { radius, space, type, useTokens } from '@/theme/tokens';
 
-type Filter = 'all' | 'mine' | Sport;
-
-const filterLabel = (f: Filter) => (f === 'all' ? 'All sports' : f === 'mine' ? 'My courts' : `${SPORTS[f].emoji} ${SPORTS[f].label}`);
+/** Empty set = all sports. */
+function filterLabel(sports: Set<Sport>, mineOnly: boolean) {
+  const sportPart =
+    sports.size === 0
+      ? mineOnly
+        ? ''
+        : 'All sports'
+      : sports.size === 1
+        ? `${SPORTS[[...sports][0]].emoji} ${SPORTS[[...sports][0]].label}`
+        : `${sports.size} sports`;
+  return [mineOnly ? 'My courts' : '', sportPart].filter(Boolean).join(', ');
+}
 
 export default function CourtsScreen() {
   const t = useTokens();
@@ -24,14 +33,23 @@ export default function CourtsScreen() {
   const access = useAccessByCourt(courts);
   const joined = useMyCommunities();
   const location = useUserLocation();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [sports, setSports] = useState<Set<Sport>>(() => new Set());
+  const [mineOnly, setMineOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
 
+  const filtered = sports.size > 0 || mineOnly;
   const shown = useMemo(
-    () => (filter === 'all' ? courts : filter === 'mine' ? courts.filter((c) => joined.has(c.id)) : courts.filter((c) => c.sport === filter)),
-    [courts, filter, joined],
+    () => courts.filter((c) => (sports.size === 0 || sports.has(c.sport)) && (!mineOnly || joined.has(c.id))),
+    [courts, sports, mineOnly, joined],
   );
+  const toggleSport = (s: Sport) =>
+    setSports((prev) => {
+      const next = new Set(prev);
+      if (next.has(s)) next.delete(s);
+      else next.add(s);
+      return next;
+    });
   const countBySport = useMemo(() => {
     const m = new Map<Sport, number>();
     for (const c of courts) m.set(c.sport, (m.get(c.sport) ?? 0) + 1);
@@ -46,7 +64,6 @@ export default function CourtsScreen() {
   }, [shown, liveCounts]);
 
   const openCourt = (court: Court) => router.push({ pathname: '/court/[id]', params: { id: court.id } });
-  const options: Filter[] = ['all', ...(joined.size > 0 ? (['mine'] as const) : []), ...SPORT_ORDER];
   const floating = { boxShadow: '0 4px 12px rgba(20, 24, 28, 0.16)' };
 
   return (
@@ -65,53 +82,52 @@ export default function CourtsScreen() {
       <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, gap: space.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Filter: ${filterLabel(filter)}`}
+          accessibilityLabel={`Filter: ${filterLabel(sports, mineOnly)}`}
           onPress={() => {
             tap();
             setMenuOpen((o) => !o);
           }}
           style={{
             alignSelf: 'flex-start',
-            backgroundColor: filter === 'all' ? t.card : t.primary,
+            backgroundColor: filtered ? t.primary : t.card,
             borderRadius: radius.pill,
             paddingVertical: 10,
             paddingHorizontal: space.lg,
             ...floating,
           }}
         >
-          <Text style={[type.label, { color: filter === 'all' ? t.text : t.inverse }]}>
-            {filterLabel(filter)} {menuOpen ? '▴' : '▾'}
+          <Text style={[type.label, { color: filtered ? t.inverse : t.text }]}>
+            {filterLabel(sports, mineOnly)} {menuOpen ? '▴' : '▾'}
           </Text>
         </Pressable>
 
         {menuOpen && (
-          <View style={{ backgroundColor: t.card, borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: space.xs, minWidth: 220, ...floating }}>
-            {options.map((f) => {
-              const n = f === 'all' ? courts.length : f === 'mine' ? joined.size : countBySport.get(f) ?? 0;
-              return (
-                <Pressable
-                  key={f}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: filter === f }}
-                  onPress={() => {
-                    tap();
-                    setFilter(f);
-                    setMenuOpen(false);
-                  }}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    gap: space.lg,
-                    paddingVertical: space.sm + 2,
-                    paddingHorizontal: space.lg,
-                    backgroundColor: pressed || filter === f ? t.bg : 'transparent',
-                  })}
-                >
-                  <Text style={[type.label, { color: t.text, fontWeight: filter === f ? '800' : '600' }]}>{filterLabel(f)}</Text>
-                  <Text style={[type.small, { color: t.muted, fontVariant: ['tabular-nums'] }]}>{n}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={{ backgroundColor: t.card, borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: space.xs, minWidth: 240, ...floating }}>
+            <FilterRow label="All sports" count={courts.length} selected={sports.size === 0} onPress={() => setSports(new Set())} />
+            {joined.size > 0 && (
+              <FilterRow label="Only my courts" count={joined.size} selected={mineOnly} check onPress={() => setMineOnly((m) => !m)} />
+            )}
+            <View style={{ height: 1, backgroundColor: t.line, marginVertical: space.xs }} />
+            {SPORT_ORDER.map((s) => (
+              <FilterRow
+                key={s}
+                label={`${SPORTS[s].emoji} ${SPORTS[s].label}`}
+                count={countBySport.get(s) ?? 0}
+                selected={sports.has(s)}
+                check
+                onPress={() => toggleSport(s)}
+              />
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                tap();
+                setMenuOpen(false);
+              }}
+              style={{ paddingVertical: space.sm + 2, paddingHorizontal: space.lg, alignItems: 'flex-end' }}
+            >
+              <Text style={[type.label, { color: t.text, fontWeight: '800' }]}>Done</Text>
+            </Pressable>
           </View>
         )}
       </View>
@@ -172,5 +188,47 @@ export default function CourtsScreen() {
         © OpenStreetMap contributors
       </Text>
     </View>
+  );
+}
+
+/** One row of the filter menu. `check` rows toggle and show a checkbox. */
+function FilterRow(props: { label: string; count: number; selected: boolean; check?: boolean; onPress: () => void }) {
+  const t = useTokens();
+  return (
+    <Pressable
+      accessibilityRole={props.check ? 'checkbox' : 'button'}
+      accessibilityState={props.check ? { checked: props.selected } : { selected: props.selected }}
+      onPress={() => {
+        tap();
+        props.onPress();
+      }}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        paddingVertical: space.sm + 2,
+        paddingHorizontal: space.lg,
+        backgroundColor: pressed ? t.bg : 'transparent',
+      })}
+    >
+      {props.check && (
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 6,
+            borderWidth: 2,
+            borderColor: props.selected ? t.primary : t.line,
+            backgroundColor: props.selected ? t.primary : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {props.selected && <Text style={{ color: t.inverse, fontSize: 12, fontWeight: '800' }}>✓</Text>}
+        </View>
+      )}
+      <Text style={[type.label, { color: t.text, flex: 1, fontWeight: props.selected ? '800' : '600' }]}>{props.label}</Text>
+      <Text style={[type.small, { color: t.muted, fontVariant: ['tabular-nums'] }]}>{props.count}</Text>
+    </Pressable>
   );
 }
