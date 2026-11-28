@@ -9,10 +9,19 @@ import { colors, space, type } from '@/theme/tokens';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "None of these": vote for a specific from–to range, stored as `HH-HH` (see facts.ts). */
-export function CustomHours({ onSubmit }: { onSubmit: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [from, setFrom] = useState(8);
-  const [to, setTo] = useState(22);
+export function CustomHours({ onSubmit, startOpen = false, initial, submitLabel }: {
+  onSubmit: (value: string) => void;
+  /** Host tools: the pickers show straight away, without the "Other hours" button. */
+  startOpen?: boolean;
+  /** Start from these hours (`HH-HH`) instead of 8 to 22. */
+  initial?: string;
+  /** Button text instead of "Vote for …", e.g. "Set 8:00 to 22:00". */
+  submitLabel?: (from: number, to: number) => string;
+}) {
+  const range = initial ? /^(\d{2})-(\d{2})$/.exec(initial) : null;
+  const [open, setOpen] = useState(startOpen);
+  const [from, setFrom] = useState(range ? Number(range[1]) : 8);
+  const [to, setTo] = useState(range ? Number(range[2]) : 22);
 
   if (!open) return <Button label="Other hours" variant="outline" size="sm" onPress={() => setOpen(true)} />;
 
@@ -27,11 +36,11 @@ export function CustomHours({ onSubmit }: { onSubmit: (value: string) => void })
         <HourPicker label="To" value={to} onChange={setToClamped} />
       </View>
       <Button
-        label={`Vote for ${from}:00 to ${to}:00`}
+        label={submitLabel ? submitLabel(from, to) : `Vote for ${from}:00 to ${to}:00`}
         size="sm"
         onPress={() => {
           onSubmit(`${pad(from)}-${pad(to)}`);
-          setOpen(false);
+          if (!startOpen) setOpen(false);
         }}
       />
     </View>
