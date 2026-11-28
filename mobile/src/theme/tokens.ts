@@ -19,6 +19,7 @@ const light = {
   live: '#F2B705',
   onLive: '#14181C',
   danger: '#C2362B',
+  good: '#2E7D4F',
 };
 
 const dark: typeof light = {
@@ -32,6 +33,7 @@ const dark: typeof light = {
   live: '#F2B705',
   onLive: '#14181C',
   danger: '#FF6B5E',
+  good: '#5CC98A',
 };
 
 export type Tokens = typeof light;

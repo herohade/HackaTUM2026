@@ -15,7 +15,12 @@ export function CourtMap({ courts, liveCounts, onSelect, userLocation }: CourtMa
   const t = useTokens();
   const from = userLocation ?? CENTER;
   const nearest = [...courts]
-    .sort((a, b) => distanceMeters(from.lat, from.lon, a.lat, a.lon) - distanceMeters(from.lat, from.lon, b.lat, b.lon))
+    .sort(
+      (a, b) =>
+        // Busy courts first (the web version of the map's heat), then nearest.
+        (liveCounts.get(b.id) ?? 0) - (liveCounts.get(a.id) ?? 0) ||
+        distanceMeters(from.lat, from.lon, a.lat, a.lon) - distanceMeters(from.lat, from.lon, b.lat, b.lon),
+    )
     .slice(0, 100);
 
   return (
