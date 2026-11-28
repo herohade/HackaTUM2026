@@ -19,6 +19,7 @@ import { OrDivider } from '@/components/auth/or-divider';
 import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
+import { BrandLockup } from '@/components/brand';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
@@ -45,7 +46,7 @@ function problemFor(result: Exclude<LogInResult, { ok: true }>): string {
     case 'rate-limited':
       return 'Too many tries. Wait a minute, then try again.';
     case 'unavailable':
-      return 'Couldn’t reach Come Play. Check your connection and try again.';
+      return 'Couldn’t reach Meetball. Check your connection and try again.';
     case 'mismatch':
       return 'That email and password don’t match an account.';
   }
@@ -112,8 +113,11 @@ export default function LoginScreen() {
         }}
       >
         <LoginHeaderArt top={insets.top} />
-        <BackButton night />
-        <Text accessibilityRole="header" style={[type.title, { marginTop: space.xxl, fontSize: 32, lineHeight: 38, color: colors.inverse }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <BackButton night />
+          <BrandLockup size={20} tone="onDark" />
+        </View>
+        <Text accessibilityRole="header" style={[type.title, { marginTop: space.xl, fontSize: 32, lineHeight: 38, color: colors.inverse }]}>
           Welcome back!
         </Text>
         <Text style={[type.body, { marginTop: space.xs, color: colors.onNightMuted }]}>Your spot has missed you.</Text>

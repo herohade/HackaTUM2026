@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { explainGoogleSignIn } from '@/components/auth/navigation';
+import { BrandLockup } from '@/components/brand';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
@@ -49,14 +50,17 @@ export default function WelcomeScreen() {
           gap: space.cozy,
         }}
       >
-        <Text
-          style={[
-            type.label,
-            { fontFamily: fonts.heading, letterSpacing: EYEBROW_TRACKING, textTransform: 'uppercase', color: colors.orangeLight },
-          ]}
-        >
-          Come Play · Munich
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+          <BrandLockup size={30} tone="onDark" />
+          <Text
+            style={[
+              type.label,
+              { fontFamily: fonts.heading, letterSpacing: EYEBROW_TRACKING, textTransform: 'uppercase', color: colors.orangeLight },
+            ]}
+          >
+            Munich
+          </Text>
+        </View>
         <Text accessibilityRole="header" style={[type.display, { color: colors.inverse }]}>
           Every table has a buddy waiting.
         </Text>

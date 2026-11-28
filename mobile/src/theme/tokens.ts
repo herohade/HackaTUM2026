@@ -67,6 +67,8 @@ export const colors = {
   orangeLight: '#FFC98A',
   orangeSoft: '#FFF0DC',
   onOrangeSoft: '#7A3E06',
+  /** "ball" in the Meetball wordmark: the logo's orange, deepened to read on light screens (3.6:1). */
+  brandBallOnLight: '#D2560F',
   /** "Waiting", "12 days left". */
   amber: '#9A4F0A',
   coinStar: '#FFE2B8',
@@ -152,6 +154,8 @@ export const fonts = {
   body: 'Nunito_600SemiBold',
   bodyBold: 'Nunito_700Bold',
   bodyHeavy: 'Nunito_800ExtraBold',
+  /** The "Meetball" wordmark: rounded and leaning forward, like the ball in motion. Only for the brand name. */
+  brand: 'Nunito_900Black_Italic',
 } as const;
 
 /**
