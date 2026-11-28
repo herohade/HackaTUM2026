@@ -1,18 +1,37 @@
 import { router } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, Text, TextInput } from 'react-native';
 
 import { Button, Card, Empty, Section } from '@/components/ui';
-import { checkOut, isPlaying, useCommunity, useLiveCounts, useMyCheckIn, useMyCommunities } from '@/features/community/store';
+import {
+  checkOut,
+  isPlaying,
+  ME,
+  setMyName,
+  useCommunity,
+  useLiveCounts,
+  useMyCheckIn,
+  useMyCommunities,
+  type BackendStatus,
+} from '@/features/community/store';
 import { courtTitle, formatTime, formatWhen } from '@/features/courts/format';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt, useCourts } from '@/features/courts/use-courts';
-import { space, type, useTokens } from '@/theme/tokens';
+import { radius, space, type, useTokens } from '@/theme/tokens';
+
+const STATUS: Record<BackendStatus, string> = {
+  off: 'Demo mode: activity is made up and stays on this phone.',
+  connecting: 'Connecting…',
+  online: 'Online: check-ins, matches and votes are shared with everyone.',
+  error: "Can't reach the server. Changes stay on this phone for now.",
+};
 
 export default function ProfileScreen() {
   const t = useTokens();
   const myCheckIn = useMyCheckIn();
   const here = useCourt(myCheckIn?.courtId);
-  const { matches } = useCommunity();
+  const { matches, backend } = useCommunity();
+  const [name, setName] = useState(ME.name === 'You' ? '' : ME.name);
   const { data: courts = [] } = useCourts();
   const myCommunities = useMyCommunities();
   const mine = matches.filter(isPlaying).sort((a, b) => a.startsAt - b.startsAt);
@@ -20,7 +39,27 @@ export default function ProfileScreen() {
   const live = useLiveCounts();
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.xxl }}>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: space.lg, gap: space.xxl }}
+    >
+      <Section title="Your name">
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          onEndEditing={() => setMyName(name)}
+          onSubmitEditing={() => setMyName(name)}
+          placeholder={ME.name}
+          placeholderTextColor={t.muted}
+          maxLength={30}
+          returnKeyType="done"
+          accessibilityLabel="Your name"
+          style={[type.body, { backgroundColor: t.card, color: t.text, borderRadius: radius.sm, padding: space.md }]}
+        />
+        <Text style={[type.small, { color: t.muted }]}>Shown on leaderboards and when you check in.</Text>
+      </Section>
+
       <Section title="Right now">
         {myCheckIn && here ? (
           <Card style={{ borderWidth: 2, borderColor: t.live }}>
@@ -84,8 +123,10 @@ export default function ProfileScreen() {
         )}
       </Section>
 
-      {/* TODO(auth): sign-in, display name, favourite sports, notifications */}
-      <Text style={[type.small, { color: t.muted }]}>Court data © OpenStreetMap contributors (ODbL).</Text>
+      <Text selectable style={[type.small, { color: backend === 'error' ? t.danger : t.muted }]}>
+        {STATUS[backend]}
+        {'\n'}Court data © OpenStreetMap contributors (ODbL).
+      </Text>
     </ScrollView>
   );
 }

@@ -1,0 +1,219 @@
+// End-to-end tests: real HTTP + WebSocket against an in-memory SQLite database,
+// with a mock instead of Expo's push service. Run: npm test
+import assert from 'node:assert/strict';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { after, before, describe, test } from 'node:test';
+
+import { createApp } from '../src/app.ts';
+import { openDb } from '../src/db.ts';
+
+let base = '';
+let server: Server;
+let pushServer: Server;
+const pushed: { to: string; title: string; data: { courtId: string } }[] = [];
+
+before(async () => {
+  pushServer = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      pushed.push(...JSON.parse(body));
+      res.end('{"data":[]}');
+    });
+  });
+  await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
+  const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
+
+  server = createApp(openDb(':memory:'), { pushUrl });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => {
+  server.close();
+  pushServer.close();
+});
+
+type Res = { status: number; body: any };
+async function call(method: string, path: string, token?: string, body?: unknown): Promise<Res> {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, body: res.status === 204 ? null : await res.json() };
+}
+async function signUp() {
+  const r = await call('POST', '/auth/anonymous');
+  assert.equal(r.status, 201);
+  return r.body as { token: string; user: { id: string; name: string } };
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const COURT = { id: 'table_tennis-node-1', sport: 'table_tennis', name: 'Test table', lat: 48.15, lon: 11.56 };
+
+describe('accounts', () => {
+  test('anonymous sign-up gives a token and a placeholder name', async () => {
+    const a = await signUp();
+    assert.match(a.user.name, /^Player [0-9A-F]{4}$/);
+    assert.deepEqual((await call('GET', '/me', a.token)).body, a.user);
+  });
+  test('no or wrong token is rejected', async () => {
+    assert.equal((await call('GET', '/state')).status, 401);
+    assert.equal((await call('GET', '/state', 'nope')).status, 401);
+  });
+  test('rename, but not to empty', async () => {
+    const a = await signUp();
+    assert.equal((await call('POST', '/me/name', a.token, { name: 'Anna' })).body.name, 'Anna');
+    assert.equal((await call('POST', '/me/name', a.token, { name: '   ' })).status, 400);
+    assert.equal((await call('GET', '/me', a.token)).body.name, 'Anna');
+  });
+});
+
+describe('courts, communities, check-ins', () => {
+  test('first writer wins for court coordinates', async () => {
+    const a = await signUp();
+    assert.equal((await call('POST', '/courts', a.token, COURT)).status, 200);
+    assert.equal((await call('POST', '/courts', a.token, { ...COURT, lat: 0, lon: 0 })).status, 200);
+    const near = await call('POST', '/check-ins', a.token, { courtId: COURT.id, minutes: 60, lat: COURT.lat + 0.0005, lon: COURT.lon });
+    assert.equal(near.body.verified, true, 'still verified against the original position');
+  });
+  test('invalid courts are rejected', async () => {
+    const a = await signUp();
+    assert.equal((await call('POST', '/courts', a.token, { ...COURT, id: 'x1', sport: 'darts' })).status, 400);
+    assert.equal((await call('POST', '/courts', a.token, { ...COURT, id: 'x2', lat: 200 })).status, 400);
+  });
+  test('join is idempotent and only for yourself', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    assert.equal((await call('POST', `/courts/${COURT.id}/members`, a.token)).status, 200);
+    assert.equal((await call('POST', `/courts/${COURT.id}/members`, a.token)).status, 200);
+    const { members } = (await call('GET', '/state?tables=members', a.token)).body;
+    assert.equal(members.filter((m: any) => m.userId === a.user.id).length, 1);
+    assert.equal((await call('POST', '/courts/unknown/members', a.token)).status, 404);
+  });
+  test('check-in is verified only within 150 m, ends the previous one, is capped at 4 h', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    const far = await call('POST', '/check-ins', a.token, { courtId: COURT.id, minutes: 60, lat: COURT.lat + 0.01, lon: COURT.lon });
+    assert.equal(far.body.verified, false);
+    const none = await call('POST', '/check-ins', a.token, { courtId: COURT.id, minutes: 60 });
+    assert.equal(none.body.verified, false);
+    const long = await call('POST', '/check-ins', a.token, { courtId: COURT.id, minutes: 9999, lat: COURT.lat, lon: COURT.lon });
+    assert.equal(long.body.verified, true);
+    assert.ok(long.body.until - Date.now() <= 240 * 60000 + 1000);
+    const { checkIns } = (await call('GET', '/state?tables=checkIns', a.token)).body;
+    const active = checkIns.filter((c: any) => c.user.id === a.user.id && c.until > Date.now());
+    assert.equal(active.length, 1);
+    await call('POST', '/check-out', a.token);
+    const after = (await call('GET', '/state?tables=checkIns', a.token)).body.checkIns;
+    assert.equal(after.filter((c: any) => c.user.id === a.user.id && c.until > Date.now()).length, 0);
+  });
+  test('the position is not stored anywhere', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    await call('POST', '/check-ins', a.token, { courtId: COURT.id, lat: 48.123456, lon: 11.654321 });
+    const all = JSON.stringify((await call('GET', '/state', a.token)).body);
+    assert.ok(!all.includes('48.123456') && !all.includes('11.654321'));
+  });
+});
+
+describe('matches', () => {
+  test('host plays, full matches reject, host leaving cancels', async () => {
+    const [a, b, c] = [await signUp(), await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, COURT);
+    const m = await call('POST', '/matches', a.token, { courtId: COURT.id, title: 'Round the table', startsAt: Date.now() + 3600000, spots: 2, level: 'casual' });
+    assert.equal(m.status, 200);
+    const id = m.body.id;
+    assert.equal((await call('POST', `/matches/${id}/players`, b.token)).status, 200);
+    const full = await call('POST', `/matches/${id}/players`, c.token);
+    assert.equal(full.status, 409);
+    assert.equal(full.body.error, 'Match is full');
+    const { matches } = (await call('GET', '/state?tables=matches', c.token)).body;
+    const match = matches.find((x: any) => x.id === id);
+    assert.deepEqual(match.players.map((p: any) => p.id), [a.user.id, b.user.id]);
+    assert.equal(match.host.id, a.user.id);
+    await call('DELETE', `/matches/${id}/players`, b.token);
+    await call('DELETE', `/matches/${id}/players`, a.token);
+    const left = (await call('GET', '/state?tables=matches', c.token)).body.matches;
+    assert.ok(!left.some((x: any) => x.id === id), 'cancelled');
+  });
+  test('bad matches are rejected', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    const base = { courtId: COURT.id, title: 'x', startsAt: Date.now(), spots: 4 };
+    assert.equal((await call('POST', '/matches', a.token, { ...base, spots: 1 })).status, 400);
+    assert.equal((await call('POST', '/matches', a.token, { ...base, title: '' })).status, 400);
+    assert.equal((await call('POST', '/matches', a.token, { ...base, courtId: 'nope' })).status, 404);
+  });
+});
+
+describe('votes', () => {
+  test('one vote per person and question, change it, take it back', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    const v = (value: unknown, topic = 'access') => call('PUT', '/votes', a.token, { courtId: COURT.id, topic, value });
+    assert.equal((await v('public')).status, 200);
+    assert.equal((await v('private')).status, 200);
+    let mine = (await call('GET', '/state?tables=votes', a.token)).body.votes.filter((x: any) => x.userId === a.user.id);
+    assert.deepEqual(mine.map((x: any) => x.value), ['private']);
+    assert.equal((await v('07-21', 'hours')).status, 200);
+    assert.equal((await v('drop table')).status, 400);
+    assert.equal((await v('dusk', 'access')).status, 400, 'hours value on the access question');
+    await v(null);
+    mine = (await call('GET', '/state?tables=votes', a.token)).body.votes.filter((x: any) => x.userId === a.user.id);
+    assert.deepEqual(mine.map((x: any) => x.topic), ['hours']);
+  });
+});
+
+describe('realtime and push', () => {
+  test('other clients hear about changes over the WebSocket', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=${b.token}`);
+    const messages: any[] = [];
+    ws.onmessage = (e) => messages.push(JSON.parse(String(e.data)));
+    await new Promise((r) => (ws.onopen = r));
+    await call('POST', '/courts', a.token, COURT);
+    await call('POST', '/check-ins', a.token, { courtId: COURT.id, lat: COURT.lat, lon: COURT.lon });
+    await wait(100);
+    ws.close();
+    assert.ok(messages.some((m) => m.type === 'changed' && m.tables.includes('checkIns')));
+  });
+  test('realtime needs a valid token', async () => {
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=wrong`);
+    const result = await new Promise((r) => {
+      ws.onopen = () => r('open');
+      ws.onerror = () => r('error');
+    });
+    assert.equal(result, 'error');
+  });
+  test('verified check-ins push to the other members only; unverified ones do not', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    const court = { ...COURT, id: 'basketball-way-9', sport: 'basketball', name: null };
+    await call('POST', '/me/name', a.token, { name: 'Lena' });
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    await call('POST', `/courts/${court.id}/members`, b.token);
+    await call('POST', '/push-tokens', a.token, { token: 'ExponentPushToken[a]' });
+    await call('POST', '/push-tokens', b.token, { token: 'ExponentPushToken[b]' });
+    assert.equal((await call('POST', '/push-tokens', b.token, { token: 'not-a-token' })).status, 400);
+
+    pushed.length = 0;
+    await call('POST', '/check-ins', a.token, { courtId: court.id });
+    await wait(100);
+    assert.equal(pushed.length, 0, 'unverified check-in sends nothing');
+
+    await call('POST', '/check-ins', a.token, { courtId: court.id, lat: court.lat, lon: court.lon });
+    await wait(200);
+    assert.deepEqual(pushed.map((p) => p.to), ['ExponentPushToken[b]']);
+    assert.equal(pushed[0].title, '🏀 Lena is at Basketball');
+    assert.equal(pushed[0].data.courtId, court.id);
+  });
+  test('push tokens move to the new account after a reinstall and are never readable', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    await call('POST', '/push-tokens', a.token, { token: 'ExponentPushToken[same]' });
+    await call('POST', '/push-tokens', b.token, { token: 'ExponentPushToken[same]' });
+    const everything = JSON.stringify((await call('GET', '/state', a.token)).body);
+    assert.ok(!everything.includes('ExponentPushToken'));
+  });
+});

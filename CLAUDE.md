@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Munich sports-courts community app (HackaTUM 2026). Expo app lives in `mobile/`; read `mobile/AGENTS.md` before touching Expo code. Structure and open TODOs are in `README.md`.
+Munich sports-courts community app (HackaTUM 2026). Expo app lives in `mobile/`, the backend (Node + SQLite) in `server/`; read `mobile/AGENTS.md` before touching Expo code. Structure and open TODOs are in `README.md`.
 
 ## Git: 4 people commit in parallel
 
@@ -19,3 +19,10 @@ Munich sports-courts community app (HackaTUM 2026). Expo app lives in `mobile/`;
 - Colours/spacing from `mobile/src/theme/tokens.ts`. The `live` gold means "people are here now"; don't use it for anything else.
 - `mobile/src/features/courts/osm.ts` must not have runtime imports (the snapshot script imports it with Node).
 - Show "© OpenStreetMap contributors" wherever court data appears.
+
+## Backend (`server/`: Node + SQLite)
+
+- Run `cd server && npm test && npm run typecheck` after changing it.
+- Every write route checks that you only change your own rows; trusted values (like a verified check-in) are computed on the server.
+- Never store user positions. The schema is created with `create table if not exists`; for changes to existing tables, add an explicit migration step in `src/db.ts`.
+- `mobile/src/features/community/store.ts` must keep working without `EXPO_PUBLIC_API_URL` (demo mode).
