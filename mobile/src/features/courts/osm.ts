@@ -102,8 +102,8 @@ const PUBLIC_ACCESS = new Set(['yes', 'permissive', 'public']);
 const RESTRICTED_ACCESS = new Set(['customers', 'members', 'permit', 'limited', 'school', 'destination']);
 const HIDDEN_ACCESS = new Set(['private', 'no']);
 
-/** Munich city area (south, west, north, east). */
-export const MUNICH_BBOX = [48.061, 11.36, 48.248, 11.723] as const;
+/** Munich city area plus the TUM Garching campus to the north (south, west, north, east). */
+export const MUNICH_BBOX = [48.061, 11.36, 48.275, 11.723] as const;
 
 /**
  * Public Overpass instances, tried in order. overpass-api.de asks regular users

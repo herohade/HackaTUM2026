@@ -61,7 +61,7 @@ describe('accounts', () => {
   test('anonymous sign-up gives a token and a placeholder name', async () => {
     const a = await signUp();
     assert.match(a.user.name, /^Player [0-9A-F]{4}$/);
-    assert.deepEqual((await call('GET', '/me', a.token)).body, a.user);
+    assert.deepEqual((await call('GET', '/me', a.token)).body, { ...a.user, email: null, homeCourtId: null, district: null });
   });
   test('no or wrong token is rejected', async () => {
     assert.equal((await call('GET', '/state')).status, 401);
@@ -72,6 +72,66 @@ describe('accounts', () => {
     assert.equal((await call('POST', '/me/name', a.token, { name: 'Anna' })).body.name, 'Anna');
     assert.equal((await call('POST', '/me/name', a.token, { name: '   ' })).status, 400);
     assert.equal((await call('GET', '/me', a.token)).body.name, 'Anna');
+  });
+});
+
+describe('email accounts', () => {
+  const pw = 'Tischtennis1';
+  test('sign up, log in on a second phone, both sessions work, log out ends only that one', async () => {
+    const up = await call('POST', '/auth/signup', undefined, { name: 'Lena', email: '  Lena@Example.com ', password: pw });
+    assert.equal(up.status, 201);
+    assert.deepEqual(up.body.user, { id: up.body.user.id, name: 'Lena', email: 'lena@example.com', homeCourtId: null, district: null });
+    const login = await call('POST', '/auth/login', undefined, { email: 'LENA@example.com', password: pw });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.user.id, up.body.user.id);
+    assert.notEqual(login.body.token, up.body.token);
+    assert.equal((await call('GET', '/state', up.body.token)).status, 200);
+    assert.equal((await call('POST', '/auth/logout', up.body.token)).status, 200);
+    assert.equal((await call('GET', '/state', up.body.token)).status, 401);
+    assert.equal((await call('GET', '/state', login.body.token)).status, 200);
+  });
+  test('the same email cannot sign up twice', async () => {
+    await call('POST', '/auth/signup', undefined, { name: 'Max', email: 'max@example.com', password: pw });
+    const again = await call('POST', '/auth/signup', undefined, { name: 'Max 2', email: 'MAX@example.com', password: pw });
+    assert.equal(again.status, 409);
+  });
+  test('bad input is rejected with a message', async () => {
+    const tries = [
+      { name: 'A', email: 'not-an-email', password: pw },
+      { name: 'A', email: 'a@example.com', password: 'short1A' },
+      { name: 'A', email: 'a@example.com', password: 'nonumberAa' },
+      { name: 'A', email: 'a@example.com', password: 'alllower1' },
+      { name: '', email: 'a@example.com', password: pw },
+      { name: 'x'.repeat(25), email: 'a@example.com', password: pw },
+    ];
+    for (const t of tries) {
+      const r = await call('POST', '/auth/signup', undefined, t);
+      assert.equal(r.status, 400, JSON.stringify(t));
+      assert.equal(typeof r.body.error, 'string');
+    }
+  });
+  test('wrong password and unknown email get the same answer; the hash is never returned', async () => {
+    await call('POST', '/auth/signup', undefined, { name: 'Ida', email: 'ida@example.com', password: pw });
+    const wrong = await call('POST', '/auth/login', undefined, { email: 'ida@example.com', password: 'Wrong12345' });
+    const unknown = await call('POST', '/auth/login', undefined, { email: 'nobody@example.com', password: pw });
+    assert.equal(wrong.status, 401);
+    assert.deepEqual(unknown, wrong);
+    const ok = await call('POST', '/auth/login', undefined, { email: 'ida@example.com', password: pw });
+    assert.ok(!JSON.stringify(ok.body).includes('scrypt'));
+    assert.ok(!JSON.stringify((await call('GET', '/me', ok.body.token)).body).includes('password'));
+  });
+  test('the home spot is saved on the account', async () => {
+    const up = await call('POST', '/auth/signup', undefined, { name: 'Tom', email: 'tom@example.com', password: pw });
+    const home = await call('POST', '/me/home', up.body.token, { courtId: COURT.id, district: 'maxvorstadt' });
+    assert.equal(home.body.homeCourtId, COURT.id);
+    const login = await call('POST', '/auth/login', undefined, { email: 'tom@example.com', password: pw });
+    assert.equal(login.body.user.district, 'maxvorstadt');
+  });
+  test('password guessing is limited per account', async () => {
+    await call('POST', '/auth/signup', undefined, { name: 'Eve', email: 'eve@example.com', password: pw });
+    const codes: number[] = [];
+    for (let i = 0; i < 12; i++) codes.push((await call('POST', '/auth/login', undefined, { email: 'eve@example.com', password: `Guess${i}abc` })).status);
+    assert.ok(codes.includes(429), codes.join(','));
   });
 });
 
