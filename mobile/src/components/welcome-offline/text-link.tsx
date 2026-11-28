@@ -33,10 +33,19 @@ export function TextLink({ label, onPress, tone, accessibilityHint }: Props) {
       style={{ minHeight: touch, alignItems: 'center', justifyContent: 'center' }}
     >
       {({ pressed }) => (
+        // Stretched and centred rather than sized to the text: a box exactly as wide as
+        // the text can lose a pixel to rounding on Android, which pushed Welcome's
+        // "...map first" onto a hidden second line after the screen was remounted.
         <Text
           style={[
             type.label,
-            { fontFamily: look.fontFamily, color: pressed ? look.pressed : look.color, textDecorationLine: 'underline' },
+            {
+              alignSelf: 'stretch',
+              textAlign: 'center',
+              fontFamily: look.fontFamily,
+              color: pressed ? look.pressed : look.color,
+              textDecorationLine: 'underline',
+            },
           ]}
         >
           {label}
