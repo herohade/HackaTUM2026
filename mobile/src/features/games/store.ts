@@ -242,20 +242,25 @@ export function getGames(): Game[] {
 export type FindBuddyResult = { kind: 'request'; requestId: string } | { kind: 'alone' };
 
 /**
- * After checking in: pair you with someone at the court. Prefers people you
- * haven't played yet, and skips anyone whose request you just declined or
- * missed ("Find another buddy" means someone else). When nobody is there, a
- * regular is told (demo: one arrives after a while and sends you a request).
+ * After checking in: pair you with someone at the court, preferring people you
+ * haven't played yet. A fresh check-in skips nobody who is there: "Nobody here
+ * yet" must not appear while someone is checked in. (A cancelled game's request
+ * comes back from the server as declined, so a cooldown here hid the buddy you
+ * just cancelled with.) When nobody is there, a regular is told (demo: one
+ * arrives after a while and sends you a request).
  */
 export function findBuddy(courtId: string, sport: Sport): FindBuddyResult {
+  return pairAtCourt(courtId, sport, new Set());
+}
+
+function pairAtCourt(courtId: string, sport: Sport, skip: ReadonlySet<string>): FindBuddyResult {
   const now = Date.now();
   const { requests, games } = store.get();
   const existing = requests.find((r) => r.courtId === courtId && requestStatus(r, now) === 'pending');
   if (existing) return { kind: 'request', requestId: existing.id };
 
   const waiting = new Set(requests.filter((r) => requestStatus(r, now) === 'pending').map((r) => r.from.id));
-  const missed = recentlyMissed(requests, ME_ID, now);
-  const candidates = othersHereNow(courtId, now).filter((u) => !waiting.has(u.id) && !missed.has(u.id));
+  const candidates = othersHereNow(courtId, now).filter((u) => !waiting.has(u.id) && !skip.has(u.id));
   const buddy = pickBuddy(candidates, pastOpponents(games, ME_ID));
   if (!buddy) {
     demoBuddyArrivesLater(courtId, sport);
@@ -314,12 +319,14 @@ function receiveRequest(courtId: string, sport: Sport, from: BuddyRequest['from'
 /**
  * "Find another buddy" from a closed request: only while you're still checked
  * in at that court (the check-in may have ended or timed out meanwhile).
+ * "Another" means someone else: it skips anyone whose request you just
+ * declined or missed (MISSED_COOLDOWN_MS).
  */
 export function findAnotherBuddy(courtId: string, sport: Sport): FindBuddyResult | { kind: 'not-here' } {
   const now = Date.now();
   const here = getCommunity().checkIns.some((c) => c.user.id === ME_ID && c.courtId === courtId && c.until > now);
   if (!here) return { kind: 'not-here' };
-  return findBuddy(courtId, sport);
+  return pairAtCourt(courtId, sport, recentlyMissed(store.get().requests, ME_ID, now));
 }
 
 export type AnswerResult =

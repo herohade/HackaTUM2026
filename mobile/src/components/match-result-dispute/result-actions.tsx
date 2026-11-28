@@ -1,14 +1,15 @@
+import type { ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 
 import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
-import { CoinsEarned } from '@/components/match-result-dispute/coins-earned';
+import { ResultRewards } from '@/components/match-result-dispute/result-rewards';
 import { PopIn } from '@/components/motion';
-import type { CoinLine } from '@/features/games/match-result';
 import { colors, space, type } from '@/theme/tokens';
 
-const ENTER_TEXT = 'A result only counts when you both confirm it at the table. If you disagree, nobody loses points.';
 const FIX_TEXT = "Your scores don't match. Fix yours if you made a mistake, or keep it and sort it out together.";
+/** Design "14 Result": the friendly button is a slimmer outline than the md button. A minHeight: a plain height loses to the one Button sets per size. */
+const FRIENDLY_HEIGHT = 48;
 
 type EnterProps = {
   view: 'enter' | 'fix';
@@ -23,13 +24,13 @@ type EnterProps = {
   onDevDispute?: () => void;
 };
 
-/** "Confirm result" and "It was just a friendly game". */
+/** "Confirm result" and "Just a friendly game". */
 export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendly, onOtherOptions, onDevDispute }: EnterProps) {
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
-      <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>
-        {view === 'fix' ? FIX_TEXT : ENTER_TEXT}
-      </Text>
+      {view === 'fix' ? (
+        <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>{FIX_TEXT}</Text>
+      ) : null}
       <Button
         label="Confirm result"
         size="lg"
@@ -37,7 +38,7 @@ export function EnterActions({ view, setsToWin, canConfirm, onConfirm, onFriendl
         accessibilityHint={canConfirm ? undefined : `Set the score first. The first to ${setsToWin} sets wins.`}
         onPress={onConfirm}
       />
-      <Button label="It was just a friendly game" variant="outline" size="md" onPress={onFriendly} />
+      <Button label="Just a friendly game" variant="outline" size="md" style={{ minHeight: FRIENDLY_HEIGHT }} onPress={onFriendly} />
       {view === 'fix' ? <Button label="Other ways to sort it out" variant="ghost" size="sm" onPress={onOtherOptions} /> : null}
       {onDevDispute ? (
         <Button label="Dev: confirm, then the other player disagrees" variant="ghost" size="sm" disabled={!canConfirm} onPress={onDevDispute} />
@@ -58,50 +59,11 @@ export function FriendlyOnlyActions({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** You confirmed; the other player hasn't answered yet. */
-export function WaitingNote({ theirName, answerHours }: { theirName: string; answerHours: number }) {
+/** The finished result: the reward tiles pop in (design cpPop). */
+export function ResultDone(props: ComponentProps<typeof ResultRewards>) {
   return (
-    <Text style={[type.caption, { marginTop: 'auto', color: colors.muted, textAlign: 'center' }]}>
-      If {theirName} doesn&apos;t answer within {answerHours} hours, it counts as played with no result.
-    </Text>
-  );
-}
-
-type DoneProps = {
-  outcome: 'confirmed' | 'friendly' | 'no-result';
-  lines: CoinLine[];
-  total: number;
-  /** Your team's short name; missing when you have none. */
-  district?: string;
-  /**
-   * Your community points from this game (features/points useGamePoints).
-   * Districts rank by these, not by coins, so the team strip shows them and
-   * hides when there are none.
-   */
-  communityPoints?: number;
-  onSeeRanks: () => void;
-};
-
-/** "You earned", what it did for your team, and "See the ranks". */
-export function ResultDone({ outcome, lines, total, district, communityPoints = 0, onSeeRanks }: DoneProps) {
-  return (
-    <PopIn from={0.7} overshoot={1.06} style={{ marginTop: 'auto', gap: space.cozy }}>
-      {outcome === 'no-result' ? (
-        <Banner
-          tone="primary"
-          title="Played, no result"
-          text="Nobody's rank moves. You both keep your coins for showing up and for playing."
-        />
-      ) : null}
-      <CoinsEarned lines={lines} total={total} />
-      {district && communityPoints > 0 ? (
-        <Banner
-          tone="good"
-          text={`${district} scores`}
-          trailing={<Text style={[type.chip, { color: colors.good }]}>+{communityPoints} community points</Text>}
-        />
-      ) : null}
-      <Button label="See the ranks" variant="orange" size="lg" onPress={onSeeRanks} />
+    <PopIn from={0.7} overshoot={1.06} style={{ marginTop: 'auto' }}>
+      <ResultRewards {...props} />
     </PopIn>
   );
 }

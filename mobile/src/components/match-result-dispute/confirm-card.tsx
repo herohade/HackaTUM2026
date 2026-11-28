@@ -1,47 +1,91 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Blink } from '@/components/motion';
+import { tap } from '@/components/tap';
 import type { ConfirmState } from '@/features/games/match-result';
-import { chunky, colors, space, type } from '@/theme/tokens';
+import { chunky, colors, space, touch, type } from '@/theme/tokens';
 
-const STATE_LOOK: Record<ConfirmState, { text: string; color: string }> = {
-  'not-yet': { text: 'Not yet', color: colors.muted },
-  confirmed: { text: 'Confirmed', color: colors.good },
-  confirming: { text: 'Confirming on their phone', color: colors.amber },
-  different: { text: "Doesn't match", color: colors.amber },
-  'no-answer': { text: 'No answer', color: colors.muted },
+const STATE_COLOR: Record<ConfirmState, string> = {
+  'not-yet': colors.muted,
+  confirmed: colors.good,
+  confirming: colors.amber,
+  different: colors.amber,
+  'no-answer': colors.muted,
 };
+
+/** There is no pronoun on a profile, so "Confirming on her phone" (design) uses the name. */
+function stateText(state: ConfirmState, theirName: string): string {
+  switch (state) {
+    case 'not-yet':
+      return 'Not yet';
+    case 'confirmed':
+      return 'Confirmed';
+    case 'confirming':
+      return `Confirming on ${theirName}'s phone`;
+    case 'different':
+      return "Doesn't match";
+    case 'no-answer':
+      return 'No answer';
+  }
+}
 
 const DOT = 8;
 
-type Props = { theirName: string; states: { mine: ConfirmState; theirs: ConfirmState } };
+type Props = {
+  theirName: string;
+  states: { mine: ConfirmState; theirs: ConfirmState };
+  /** "Scores differ?" in the header; shown only when given. */
+  onScoresDiffer?: () => void;
+};
 
 /** "Both players confirm": where each side's confirmation stands. */
-export function ConfirmCard({ theirName, states }: Props) {
+export function ConfirmCard({ theirName, states, onScoresDiffer }: Props) {
   return (
     <Card style={{ boxShadow: chunky(4, colors.line), paddingVertical: space.cozy, gap: space.snug }}>
-      <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.muted }]}>
-        Both players confirm
-      </Text>
-      <Row name="You" state={states.mine} />
-      <Row name={theirName} state={states.theirs} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+        <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.muted, flexShrink: 1 }]}>
+          Both players confirm
+        </Text>
+        {onScoresDiffer ? <ScoresDiffer onPress={onScoresDiffer} /> : null}
+      </View>
+      <Row name="You" text={stateText(states.mine, theirName)} state={states.mine} />
+      <Row name={theirName} text={stateText(states.theirs, theirName)} state={states.theirs} />
     </Card>
   );
 }
 
-function Row({ name, state }: { name: string; state: ConfirmState }) {
-  const look = STATE_LOOK[state];
+function ScoresDiffer({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint="Shows both entries and the ways to settle it"
+      hitSlop={space.sm}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={{ minHeight: touch, justifyContent: 'center' }}
+    >
+      {({ pressed }) => <Text style={[type.chip, { color: pressed ? colors.text : colors.primaryDeep }]}>Scores differ?</Text>}
+    </Pressable>
+  );
+}
+
+function Row({ name, text, state }: { name: string; text: string; state: ConfirmState }) {
+  const color = STATE_COLOR[state];
   return (
     <View
       accessible
-      accessibilityLabel={`${name}: ${look.text}`}
+      accessibilityLabel={`${name}: ${text}`}
       accessibilityLiveRegion="polite"
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}
     >
-      <Text style={[type.label, { color: colors.text }]}>{name}</Text>
+      <Text style={[type.label, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+        {name}
+      </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.tight, flexShrink: 1 }}>
-        <Text style={[type.chip, { color: look.color, textAlign: 'right' }]}>{look.text}</Text>
+        <Text style={[type.chip, { color, textAlign: 'right' }]}>{text}</Text>
         {state === 'confirming' ? (
           <Blink duration={1000}>
             <View style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.amber }} />

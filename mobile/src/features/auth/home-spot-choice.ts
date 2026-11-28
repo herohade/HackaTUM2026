@@ -4,6 +4,7 @@
  */
 import { amountLabel } from '@/features/courts/format';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
+import type { LatLon, LocationState } from '@/features/location/use-location';
 
 /** The design's three toggles. "Anything" lifts the filter. */
 export type SportChoice = 'table_tennis' | 'basketball' | 'anything';
@@ -37,20 +38,60 @@ export function toggleChoice(choices: ReadonlySet<SportChoice>, choice: SportCho
 
 export type SpotOption = { court: Court; meters: number; hereNow: number };
 
+/** One court as a row: its distance from `from` and how many are there now. */
+export function spotOption(court: Court, from: LatLon, liveCounts: ReadonlyMap<string, number>): SpotOption {
+  return { court, meters: distanceMeters(from.lat, from.lon, court.lat, court.lon), hereNow: liveCounts.get(court.id) ?? 0 };
+}
+
 /** The `limit` nearest spots of the chosen sports. One pass over every court, then a sort of the matches. */
 export function nearestSpots(
   courts: readonly Court[],
-  from: { lat: number; lon: number },
+  from: LatLon,
   choices: ReadonlySet<SportChoice>,
   liveCounts: ReadonlyMap<string, number>,
   limit: number,
 ): SpotOption[] {
   const matches: SpotOption[] = [];
   for (const court of courts) {
-    if (!sportMatches(choices, court.sport)) continue;
-    matches.push({ court, meters: distanceMeters(from.lat, from.lon, court.lat, court.lon), hereNow: liveCounts.get(court.id) ?? 0 });
+    if (sportMatches(choices, court.sport)) matches.push(spotOption(court, from, liveCounts));
   }
   return matches.sort((a, b) => a.meters - b.meters).slice(0, limit);
+}
+
+/**
+ * The list with the picked spot kept in it. Walking re-sorts the nearest
+ * spots and a sport toggle can filter the pick out; without this the radio
+ * would silently move to another spot, and so to another district team.
+ */
+export function withPicked(options: SpotOption[], picked: SpotOption | undefined): SpotOption[] {
+  if (!picked || options.some((o) => o.court.id === picked.court.id)) return options;
+  return [...options, picked];
+}
+
+/**
+ * Where "near" is measured from. `waiting` shows skeletons, so the rows don't
+ * jump from Marienplatz to you once the fix arrives. `center` is Marienplatz;
+ * `final` means no fix can come (location denied or off), as opposed to a fix
+ * that is only taking long.
+ */
+export type NearFrom = { kind: 'waiting' } | { kind: 'you'; position: LatLon } | { kind: 'center'; final: boolean };
+
+export function nearFrom(location: LocationState, gaveUpWaiting: boolean): NearFrom {
+  if (location.status === 'located') return { kind: 'you', position: location.position };
+  if (location.status === 'denied' || location.status === 'off') return { kind: 'center', final: true };
+  return gaveUpWaiting ? { kind: 'center', final: false } : { kind: 'waiting' };
+}
+
+/**
+ * The checked spot: the one the user tapped, else the nearest. Only a tap is
+ * locked in. The untouched preselection follows the list, because the first
+ * fix can be a stale cached one and "Use my location" moves the list from
+ * Marienplatz to you; locking either would save a home and team nobody chose.
+ */
+export function selectedSpot(near: NearFrom, nearest: SpotOption[], tapped: SpotOption | undefined): SpotOption | undefined {
+  if (tapped) return tapped;
+  if (near.kind === 'waiting') return undefined;
+  return nearest[0];
 }
 
 /** "350 m", "1.2 km": short, since the row says nothing else about distance. */
