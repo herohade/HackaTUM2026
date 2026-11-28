@@ -45,6 +45,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "make-map-dots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-map-dots.mjs",
     "fetch-courts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-courts.mjs",
     "typecheck": "tsc --noEmit"
   },
