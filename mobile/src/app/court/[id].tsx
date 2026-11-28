@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { Leaderboard } from '@/components/leaderboard';
 import { MatchCard } from '@/components/match-card';
 import { Avatars, Button, Chip, Empty, Section, Stepper } from '@/components/ui';
 import { VoteCard } from '@/components/vote-card';
@@ -10,14 +11,17 @@ import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Access } from '@/features/co
 import {
   checkIn,
   checkOut,
+  joinCommunity,
+  leaveCommunity,
   useCourtCommunity,
   useCourtFacts,
+  useLeaderboard,
   useMyCheckIn,
   useNow,
   vote,
 } from '@/features/community/store';
-import { courtDetails, courtTitle, formatTime } from '@/features/courts/format';
-import type { Court } from '@/features/courts/osm';
+import { courtDetails, courtTitle, formatDistance, formatTime } from '@/features/courts/format';
+import { distanceMeters, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { useUserLocation } from '@/features/location/use-location';
@@ -28,6 +32,9 @@ const DURATIONS = [
   { label: '1 hour', minutes: 60 },
   { label: '2 hours', minutes: 120 },
 ];
+
+/** You have to be this close to a court for a check-in to count. */
+const CHECK_IN_RADIUS_M = 150;
 
 const ACCESS_SUMMARY: Record<Access, string> = {
   public: 'Public',
@@ -53,11 +60,25 @@ export default function CourtScreen() {
 function CourtDetail({ court }: { court: Court }) {
   const t = useTokens();
   const location = useUserLocation();
-  const { hereNow, matches } = useCourtCommunity(court.id);
+  const { hereNow, matches, memberCount, isMember } = useCourtCommunity(court.id);
+  const standings = useLeaderboard(court.id);
   const facts = useCourtFacts(court);
   const myCheckIn = useMyCheckIn();
   const now = useNow();
   const [minutes, setMinutes] = useState(60);
+  const [checkInError, setCheckInError] = useState<string | null>(null);
+
+  const distance = location ? distanceMeters(location.lat, location.lon, court.lat, court.lon) : null;
+  const tryCheckIn = () => {
+    if (distance == null) {
+      setCheckInError('Turn on location so we can see you are at the court.');
+    } else if (distance > CHECK_IN_RADIUS_M) {
+      setCheckInError(`You're ${formatDistance(distance)}. Check in when you're at the court.`);
+    } else {
+      setCheckInError(null);
+      checkIn(court.id, minutes, true);
+    }
+  };
 
   const sport = SPORTS[court.sport];
   const imHere = myCheckIn?.courtId === court.id;
@@ -108,6 +129,23 @@ function CourtDetail({ court }: { court: Court }) {
             />
           )}
         </View>
+
+        {/* Community: members hear about every check-in here */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Text style={[type.small, { color: t.muted, flex: 1 }]}>
+            {memberCount === 0
+              ? 'No members yet. Join to hear when someone starts playing here.'
+              : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}. ${
+                  isMember ? "You'll get a notification when someone checks in." : 'Join to hear when someone starts playing.'
+                }`}
+          </Text>
+          <Button
+            label={isMember ? 'Joined' : 'Join'}
+            variant={isMember ? 'quiet' : 'primary'}
+            style={{ paddingVertical: 10, paddingHorizontal: space.lg }}
+            onPress={() => (isMember ? leaveCommunity(court.id) : joinCommunity(court.id))}
+          />
+        </View>
       </View>
 
       {/* Here now + check-in: the heart of the app */}
@@ -146,14 +184,32 @@ function CourtDetail({ court }: { court: Court }) {
                 <Chip key={d.minutes} label={d.label} selected={minutes === d.minutes} onPress={() => setMinutes(d.minutes)} />
               ))}
             </View>
-            <Button
-              label="I'm here"
-              variant={hereNow.length > 0 ? 'primary' : 'live'}
-              onPress={() => checkIn(court.id, minutes)}
-            />
+            <Button label="I'm here" variant={hereNow.length > 0 ? 'primary' : 'live'} onPress={tryCheckIn} />
+            {checkInError && (
+              <View style={{ gap: space.sm }}>
+                <Text selectable style={[type.small, { color: hereNow.length > 0 ? t.onLive : t.danger }]}>
+                  {checkInError}
+                </Text>
+                {__DEV__ && (
+                  // Testing only (dev builds / Expo Go): demos rarely happen at a court.
+                  <Button
+                    label="Check in anyway (testing)"
+                    variant="quiet"
+                    onPress={() => {
+                      setCheckInError(null);
+                      checkIn(court.id, minutes, true);
+                    }}
+                  />
+                )}
+              </View>
+            )}
           </View>
         )}
       </View>
+
+      <Section title="Regulars this month">
+        <Leaderboard standings={standings} />
+      </Section>
 
       <Section
         title="Matches"
