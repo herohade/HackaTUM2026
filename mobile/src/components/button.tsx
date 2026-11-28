@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -47,6 +48,8 @@ type Props = {
   /** Second line under the label ("One more set settles it"). */
   subtitle?: string;
   icon?: IconName;
+  /** A drawing before the label that isn't one of our icons (Google's "G"). Takes the place of `icon`. */
+  leading?: ReactNode;
   disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -65,6 +68,7 @@ export function Button({
   size = 'md',
   subtitle,
   icon,
+  leading,
   disabled,
   accessibilityLabel,
   accessibilityHint,
@@ -111,7 +115,7 @@ export function Button({
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.snug }}>
-        {icon ? <Icon name={icon} size={22} color={onLight ? colors.primary : look.fg} /> : null}
+        {leading ?? (icon ? <Icon name={icon} size={22} color={onLight ? colors.primary : look.fg} /> : null)}
         <Text style={[dims.label, { color: look.fg, textAlign: 'center' }, labelStyle]}>{label}</Text>
       </View>
       {subtitle ? (

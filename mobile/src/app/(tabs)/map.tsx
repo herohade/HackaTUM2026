@@ -19,6 +19,7 @@ import { NothingMatches, PlayingNowList, PlayingNowPill, RequestNudge } from '@/
 import { SpotSheet } from '@/components/map-location-empty/spot-sheet';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/tab-bar';
+import { useIsGuest } from '@/features/auth/session';
 import { useHolders } from '@/features/coins/hooks';
 import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
 import {
@@ -45,8 +46,12 @@ const HAS_MAP = process.env.EXPO_OS !== 'web';
 const CREDIT_FONT_SIZE = 10;
 const CREDIT_LINE_HEIGHT = 13;
 
+/** A guest's way out of the map: back to Welcome (log in, register). */
+const leaveGuestMap = () => router.replace('/welcome');
+
 export default function MapScreen() {
   const tabBarInset = useTabBarInset();
+  const guest = useIsGuest();
   const params = useLocalSearchParams<{ court?: string; search?: string; sport?: string }>();
   const { data: courts = [] } = useCourts();
   const liveCounts = useLiveCounts();
@@ -212,6 +217,7 @@ export default function MapScreen() {
         }}
         inputRef={searchRef}
         onHeight={setHeaderHeight}
+        onBack={guest ? leaveGuestMap : undefined}
       />
 
       {/* Floats above the tab bar: attribution and "Centre on my location", then the spot's card. */}
@@ -252,7 +258,7 @@ export default function MapScreen() {
         </View>
       </View>
 
-      {toast ? <Toast message={toast} onHide={hideToast} bottom={TAB_BAR_HEIGHT} /> : null}
+      {toast ? <Toast message={toast} onHide={hideToast} bottom={guest ? 0 : TAB_BAR_HEIGHT} /> : null}
     </Screen>
   );
 }

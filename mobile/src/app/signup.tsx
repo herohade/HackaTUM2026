@@ -15,7 +15,6 @@ import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { StepProgress } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
 import { BrandLockup } from '@/components/brand';
-import { BackButton } from '@/components/screen-header';
 import { MAX_ACCOUNTS_PER_PHONE } from '@/features/auth/accounts';
 import { startEmailOnboarding } from '@/features/auth/onboarding';
 import { signUp, type SignUpResult } from '@/features/auth/session';
@@ -110,8 +109,8 @@ export default function SignUpScreen() {
 
   return (
     <ScreenWithFooter footer={footer} contentStyle={{ gap: space.cozy }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46 }}>
-        <BackButton />
+      {/* No back arrow: Welcome isn't a step to return to; "Log in" is below. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46 }}>
         <StepProgress step={1} />
       </View>
 
