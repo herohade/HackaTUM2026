@@ -1,0 +1,358 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Disputed.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "11 Scores do not match",
+      "w": 390,
+      "x": 1880,
+      "y": 1264
+    },
+    "EmptySpot.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "10 Nobody here yet",
+      "w": 390,
+      "x": 1410,
+      "y": 1264
+    },
+    "Home.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "2 Home",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "Leaderboard.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "6 Leaderboard",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "1 Welcome and sign in",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Map.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "3 Map",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "MascotKindl.dc.html": {
+      "h": 820,
+      "page": "mascot",
+      "radius": 24,
+      "title": "Option B: Kindl",
+      "w": 1200,
+      "x": 1280,
+      "y": 0
+    },
+    "MascotLion.dc.html": {
+      "h": 820,
+      "page": "mascot",
+      "radius": 24,
+      "title": "Option A: Leo the lion",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "Match.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "4 Match request",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "NoLocation.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "9 Location is off",
+      "w": 390,
+      "x": 940,
+      "y": 1264
+    },
+    "Notifications.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "8 Notifications",
+      "w": 390,
+      "x": 470,
+      "y": 1264
+    },
+    "Offline.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "12 Offline",
+      "w": 390,
+      "x": 2350,
+      "y": 1264
+    },
+    "Profile.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "7 Me: profile and settings",
+      "w": 390,
+      "x": 0,
+      "y": 1264
+    },
+    "Result.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 36,
+      "title": "5 Result and coins",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "Onboarding.dc.html": {
+      "x": 0,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "13 Pick your home spot",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Spot.dc.html": {
+      "x": 470,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "14 Home spot community",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ResultRepeat.dc.html": {
+      "x": 940,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "15 Result with a regular buddy",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Wallet.dc.html": {
+      "x": 1410,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "16 Coins and community points",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Shop.dc.html": {
+      "x": 1880,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "17 Shop",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "RanksScope.dc.html": {
+      "x": 2350,
+      "y": 2528,
+      "w": 390,
+      "h": 844,
+      "title": "18 Ranks: local and beyond",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Recap.dc.html": {
+      "x": 0,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "19 Weekly recap",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "HostTools.dc.html": {
+      "x": 470,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "20 Host tools",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "GoalReached.dc.html": {
+      "x": 940,
+      "y": 3492,
+      "w": 390,
+      "h": 844,
+      "title": "21 Community goal reached",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Login.dc.html": {
+      "x": 0,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "22 Log in with email",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SignUp.dc.html": {
+      "x": 470,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "23 Sign up with email",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ResetPassword.dc.html": {
+      "x": 940,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "24 Reset password",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "OnboardingKindl.dc.html": {
+      "x": 1410,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "25 Onboarding with Kindl",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "MatchKindl.dc.html": {
+      "x": 1880,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "26 Buddy found, with Kindl",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "EditProfile.dc.html": {
+      "x": 2350,
+      "y": 4756,
+      "w": 390,
+      "h": 844,
+      "title": "27 Change my info",
+      "is_interactive": true,
+      "radius": 36
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-28T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "flow": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Come Play: first-run flow",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "mascots": {
+      "kind": "title1",
+      "maxW": 2480,
+      "page": "mascot",
+      "text": "Mascot options",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "more": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Profile, notifications and edge cases",
+      "w": 240,
+      "x": 0,
+      "y": 964
+    },
+    "community": {
+      "x": 0,
+      "y": 2228,
+      "text": "Scoring, shop and community",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "account": {
+      "x": 0,
+      "y": 4456,
+      "text": "Sign-in, Kindl and profile editing",
+      "kind": "title1",
+      "maxW": 2740
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Home.dc.html",
+    "Map.dc.html",
+    "Match.dc.html",
+    "Result.dc.html",
+    "Leaderboard.dc.html",
+    "Profile.dc.html",
+    "Notifications.dc.html",
+    "NoLocation.dc.html",
+    "EmptySpot.dc.html",
+    "Disputed.dc.html",
+    "Offline.dc.html",
+    "MascotLion.dc.html",
+    "MascotKindl.dc.html",
+    "Onboarding.dc.html",
+    "Spot.dc.html",
+    "ResultRepeat.dc.html",
+    "Wallet.dc.html",
+    "Shop.dc.html",
+    "RanksScope.dc.html",
+    "Recap.dc.html",
+    "HostTools.dc.html",
+    "GoalReached.dc.html",
+    "Login.dc.html",
+    "SignUp.dc.html",
+    "ResetPassword.dc.html",
+    "OnboardingKindl.dc.html",
+    "MatchKindl.dc.html",
+    "EditProfile.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "app",
+      "name": "App screens"
+    },
+    {
+      "id": "mascot",
+      "name": "Mascots"
+    }
+  ],
+  "title": "Come Play app screens"
+}

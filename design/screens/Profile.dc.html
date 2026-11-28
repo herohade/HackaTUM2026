@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Me: profile and settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#5A3BE0}a:hover{color:#251C4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F5F2FF; font-family: Nunito, system-ui, sans-serif; color: #251C4D; display: flex; flex-direction: column">
+
+<div style="flex-grow: 1; box-sizing: border-box; padding: 26px 20px 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 28px">Me</h1>
+<a href="Notifications.dc.html" aria-label="Notifications, 3 unread" style="position: relative; width: 46px; height: 46px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E1DAF8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#251C4D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20.500h4"></path></svg>
+<span aria-hidden="true" style="position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: #FF5D73; border: 2px solid #FFFFFF"></span>
+</a>
+</div>
+
+<div style="border-radius: 26px; background: #6C4CF1; color: #FFFFFF; padding: 16px 18px; box-shadow: 0 6px 0 #4E33C4; display: flex; align-items: center; gap: 14px">
+<div aria-hidden="true" style="flex-shrink: 0; width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; background: #8F7BFF; border: 4px solid #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 28px; color: #251C4D">M</div>
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 22px">Moss</span>
+<span style="font-size: 14px; font-weight: 700; color: #E3DBFF">Westpark tables · Sendling</span>
+</div>
+<a href="EditProfile.dc.html" style="flex-shrink: 0; display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 14px; background: #FFFFFF; color: #251C4D; font-weight: 800; font-size: 14px; text-decoration: none">Edit</a>
+</div>
+
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 4px 0 #E1DAF8; display: flex; flex-direction: column">
+<a href="EditProfile.dc.html" style="min-height: 50px; padding: 0 16px; border-bottom: 2px solid #F0ECFC; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; color: #251C4D; text-decoration: none"><span>Change my info</span><span style="color: #645C8A; font-size: 13px">Name, email, password</span></a>
+<a href="Wallet.dc.html" style="min-height: 50px; padding: 0 16px; border-bottom: 2px solid #F0ECFC; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; color: #251C4D; text-decoration: none"><span>Coins, points and shop</span><span style="color: #645C8A; font-size: 13px">637 coins</span></a>
+<a href="Spot.dc.html" style="min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; color: #251C4D; text-decoration: none"><span>My home spot</span><span style="color: #645C8A; font-size: 13px">Westpark tables</span></a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #645C8A">Settings</h2>
+<div style="border-radius: 20px; background: #FFFFFF; box-shadow: 0 4px 0 #E1DAF8; padding: 4px 16px; display: flex; flex-direction: column">
+<sc-for list="{{ settings }}" as="s" hint-placeholder-count="4">
+<div style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 15px; font-weight: 800">{{s.label}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #645C8A">{{s.hint}}</span>
+</div>
+<button type="button" role="switch" aria-checked="{{ s.checked }}" aria-label="{{ s.label }}" onClick="{{ s.toggle }}" style="flex-shrink: 0; width: 56px; height: 44px; border: 0; padding: 6px 0; background: transparent; cursor: pointer">
+<span style="display: block; width: 56px; height: 32px; border-radius: 16px; background: {{s.track}}; position: relative; transition: background .2s">
+<span style="position: absolute; top: 4px; left: {{s.knob}}; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; transition: left .2s"></span>
+</span>
+</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; height: 50px; border: 2px solid #BDB3E6; border-radius: 18px; color: #251C4D; font-weight: 800; font-size: 15px; text-decoration: none">Sign out</a>
+
+</div>
+
+<nav aria-label="Main" style="flex-shrink: 0; height: 78px; background: #FFFFFF; border-radius: 26px 26px 0 0; box-shadow: 0 -4px 0 #E9E3FB; display: flex; align-items: center; justify-content: space-around; padding: 0 16px">
+<a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 01-1.500 1.500H5.500A1.500 1.500 0 014 19z"></path><path d="M9.500 20.500v-6h5v6"></path></svg>
+Play
+</a>
+<a href="Map.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"></path><circle cx="12" cy="10" r="2.500"></circle></svg>
+Map
+</a>
+<a href="RanksScope.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; color: #645C8A; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"></path><path d="M7 6H4v1.500A3.500 3.500 0 007.500 11M17 6h3v1.500a3.500 3.500 0 01-3.500 3.500M12 14v4M8.500 20.500h7"></path></svg>
+Ranks
+</a>
+<a href="Profile.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; height: 56px; border-radius: 18px; background: #EFEAFF; color: #5A3BE0; font-weight: 800; font-size: 12px; text-decoration: none">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"></path></svg>
+Me
+</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { requests: true, reminders: true, visible: true, friendly: false };
+}
+renderVals() {
+const defs = [
+['requests', 'Match requests', 'Tell me when someone wants a game'],
+['reminders', 'Open hour reminders', '30 minutes before your home spot'],
+['visible', 'Show me at a spot', 'Only while I am checked in'],
+['friendly', 'Friendly games only', 'No ranked results for me']
+];
+return {
+settings: defs.map((d) => {
+const on = this.state[d[0]];
+return {
+label: d[1],
+hint: d[2],
+checked: on ? 'true' : 'false',
+track: on ? '#6C4CF1' : '#BDB3E6',
+knob: on ? '28px' : '4px',
+toggle: () => this.setState({ [d[0]]: !on })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>
