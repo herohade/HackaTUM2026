@@ -30,6 +30,7 @@ import {
 } from '@/features/games/results';
 import { runWhenOnline } from '@/features/network/use-online';
 import { markRequestRead, pushFeed } from '@/features/notifications/store';
+import { recordGamePoints } from '@/features/points/store';
 import { isSignedIn } from '@/features/profile/profile';
 import { currentUser, getProfile, getSettings, ME_ID } from '@/features/profile/store';
 import { createStore, uid, useStore } from '@/features/store/create-store';
@@ -213,6 +214,8 @@ function canStillEnter(game: Game): boolean {
 
 function replaceGame(next: Game) {
   store.set({ games: store.get().games.map((g) => (g.id === next.id ? next : g)) });
+  // Community points are scored once, when the result is confirmed (no-op otherwise).
+  recordGamePoints(next);
 }
 
 // ---------- hooks ----------
