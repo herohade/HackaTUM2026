@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Circle, Marker, type MapStyleElement, type Region } from 'react-native-maps';
+import Supercluster from 'supercluster';
 
-import { DOT, groupImage, groupLabel, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-dots';
+import { DOT, GROUP, GROUP_LABELS, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
 import type { Access } from '@/features/community/facts';
-import type { Court } from '@/features/courts/osm';
+import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import type { LatLon } from '@/features/location/use-location';
 import { useTokens } from '@/theme/tokens';
@@ -28,19 +29,18 @@ export type CourtMapProps = {
  *   The map draws those natively; React views would each be drawn into a bitmap.
  * - Markers are memoized components with stable keys, so a zoom only touches
  *   markers whose data changed. A dot that becomes a bigger pin just swaps its image.
- * - Groups use fixed cells per zoom level, so panning doesn't rebuild them.
+ * - Clustering is supercluster (open source, from Mapbox): a spatial index
+ *   built once per data change; each zoom/pan is a ~1 ms lookup.
  */
 
 const MUNICH: Region = { latitude: 48.1374, longitude: 11.5755, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 const MAX_MARKERS = 200;
-/** Zoom levels (like web maps: +1 = twice as close). Below this, nearby courts become count bubbles. */
-const GROUP_BELOW_ZOOM = 14;
+/** Web-map zoom levels (+1 = twice as close). Above this, every court is shown on its own. */
+const CLUSTER_MAX_ZOOM = 15;
 /** From this zoom on, dots become bigger pins. */
-const PINS_FROM_ZOOM = 15;
-/** Grouping cells per screen width at any zoom. */
-const CELLS_ACROSS = 5;
-/** Degrees of longitude are shorter than latitude at Munich's latitude (cos 48°). */
-const LAT_PER_LON = Math.cos((48.14 * Math.PI) / 180);
+const PINS_FROM_ZOOM = 16;
+/** Courts closer than this many screen points are clustered. */
+const CLUSTER_RADIUS = 48;
 /** Load markers a little beyond the screen edge, so a short pan shows no gaps. */
 const PAD = 0.6;
 
@@ -65,14 +65,35 @@ const QUIET_MAP: MapStyleElement[] = [
 type Item =
   | { kind: 'court'; key: string; court: Court; joined: boolean }
   | { kind: 'live'; key: string; court: Court; live: number }
-  | { kind: 'group'; key: string; lat: number; lon: number; count: number };
+  | { kind: 'group'; key: string; id: number; lat: number; lon: number; count: number; sport: Sport };
 
-const zoomOf = (region: Region) => Math.round(Math.log2(360 / Math.max(region.longitudeDelta, 1e-6)));
+/** Per cluster: how many courts of each sport, to colour it by the most common one. */
+type SportCounts = Partial<Record<Sport, number>>;
+
+/** Web-map zoom for a region (256 pt tiles), which is what supercluster works in. */
+const zoomOf = (region: Region, width: number) =>
+  Math.log2((360 * (width / 256)) / Math.max(region.longitudeDelta, 1e-9));
+/** And back: the longitude span that shows `zoom` at this screen width. */
+const deltaFor = (zoom: number, width: number) => (360 * (width / 256)) / 2 ** zoom;
+
+function topSport(counts: SportCounts): Sport {
+  let best: Sport = 'table_tennis';
+  let n = -1;
+  for (const [sport, c] of Object.entries(counts) as [Sport, number][]) if (c > n) [best, n] = [sport, c];
+  return best;
+}
+
+/** Bubble for a cluster: exact up to 9, then 10+, 25+, 50+, 100+, 250+. */
+function groupIndex(count: number) {
+  if (count < 10) return Math.max(2, count) - 2;
+  const steps = [250, 100, 50, 25, 10];
+  return GROUP_LABELS.indexOf(`${steps.find((s) => count >= s)}+` as (typeof GROUP_LABELS)[number]);
+}
 
 export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLocation, recenterKey }: CourtMapProps) {
   const map = useRef<MapView>(null);
+  const { width } = useWindowDimensions();
   const [region, setRegion] = useState<Region>(MUNICH);
-  const regionRef = useRef(region);
 
   useEffect(() => {
     if (recenterKey > 0 && userLocation) {
@@ -83,63 +104,76 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
     }
   }, [recenterKey, userLocation]);
 
-  const onRegionChangeComplete = useCallback((r: Region) => {
-    regionRef.current = r;
-    setRegion(r);
-  }, []);
-
-  /** Tapping a group zooms in on it. Stable, so group markers don't re-render on every zoom. */
-  const zoomInto = useCallback((lat: number, lon: number) => {
-    const r = regionRef.current;
-    map.current?.animateToRegion(
-      { latitude: lat, longitude: lon, latitudeDelta: r.latitudeDelta / 3, longitudeDelta: r.longitudeDelta / 3 },
-      350,
-    );
-  }, []);
+  const onRegionChangeComplete = useCallback((r: Region) => setRegion(r), []);
 
   const shown = useMemo(() => courts.filter((c) => access.get(c.id) !== 'private'), [courts, access]);
-  const zoom = zoomOf(region);
+  const byId = useMemo(() => new Map(shown.map((c) => [c.id, c])), [shown]);
+
+  // Live and joined courts always stand alone; everything else goes into the cluster index.
+  const index = useMemo(() => {
+    const sc = new Supercluster<{ id: string; sport: Sport }, SportCounts>({
+      radius: CLUSTER_RADIUS,
+      extent: 256,
+      maxZoom: CLUSTER_MAX_ZOOM,
+      map: (p) => ({ [p.sport]: 1 }),
+      reduce: (acc, p) => {
+        for (const [sport, n] of Object.entries(p) as [Sport, number][]) acc[sport] = (acc[sport] ?? 0) + n;
+      },
+    });
+    sc.load(
+      shown
+        .filter((c) => !liveCounts.get(c.id) && !joined.has(c.id))
+        .map((c) => ({
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: [c.lon, c.lat] },
+          properties: { id: c.id, sport: c.sport },
+        })),
+    );
+    return sc;
+  }, [shown, liveCounts, joined]);
+
+  /** Tapping a cluster zooms in just far enough to split it. Stable, so cluster markers don't re-render. */
+  const expand = useCallback(
+    (clusterId: number, lat: number, lon: number) => {
+      const zoom = Math.min(index.getClusterExpansionZoom(clusterId), CLUSTER_MAX_ZOOM + 1);
+      const delta = deltaFor(zoom, width);
+      map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: delta, longitudeDelta: delta }, 350);
+    },
+    [index, width],
+  );
+
+  const zoom = zoomOf(region, width);
   const big = zoom >= PINS_FROM_ZOOM;
 
   const items = useMemo(() => {
     const padLat = region.latitudeDelta * PAD;
     const padLon = region.longitudeDelta * PAD;
     const out: Item[] = [];
-    const rest: Court[] = [];
+    // Live and joined first, so the cap never drops them.
     for (const c of shown) {
       if (Math.abs(c.lat - region.latitude) > padLat || Math.abs(c.lon - region.longitude) > padLon) continue;
       const live = liveCounts.get(c.id) ?? 0;
       if (live > 0) out.push({ kind: 'live', key: `l:${c.id}:${live}`, court: c, live });
       else if (joined.has(c.id)) out.push({ kind: 'court', key: `c:${c.id}`, court: c, joined: true });
-      else rest.push(c);
     }
-
-    if (zoom >= GROUP_BELOW_ZOOM) {
-      for (const c of rest) out.push({ kind: 'court', key: `c:${c.id}`, court: c, joined: false });
-    } else {
-      // Fixed cells per zoom level (not per viewport): panning keeps the same groups.
-      const cellLon = 360 / 2 ** zoom / CELLS_ACROSS;
-      const cellLat = cellLon * LAT_PER_LON;
-      const cells = new Map<string, Court[]>();
-      for (const c of rest) {
-        const key = `${zoom}:${Math.floor(c.lat / cellLat)}:${Math.floor(c.lon / cellLon)}`;
-        const cell = cells.get(key);
-        if (cell) cell.push(c);
-        else cells.set(key, [c]);
-      }
-      for (const [key, cell] of cells) {
-        if (cell.length === 1) {
-          out.push({ kind: 'court', key: `c:${cell[0].id}`, court: cell[0], joined: false });
-        } else {
-          const lat = cell.reduce((s, c) => s + c.lat, 0) / cell.length;
-          const lon = cell.reduce((s, c) => s + c.lon, 0) / cell.length;
-          out.push({ kind: 'group', key: `g:${key}`, lat, lon, count: cell.length });
-        }
+    const bbox: [number, number, number, number] = [
+      region.longitude - padLon,
+      region.latitude - padLat,
+      region.longitude + padLon,
+      region.latitude + padLat,
+    ];
+    for (const f of index.getClusters(bbox, Math.floor(zoom))) {
+      const [lon, lat] = f.geometry.coordinates;
+      const p = f.properties;
+      if ('cluster' in p && p.cluster) {
+        out.push({ kind: 'group', key: `k:${p.cluster_id}`, id: p.cluster_id, lat, lon, count: p.point_count, sport: topSport(p) });
+      } else {
+        const court = byId.get((p as { id: string }).id);
+        if (court) out.push({ kind: 'court', key: `c:${court.id}`, court, joined: false });
       }
     }
-    // Live and joined come first, so the cap never drops them.
     return out.slice(0, MAX_MARKERS);
-  }, [shown, region, zoom, liveCounts, joined]);
+  }, [shown, byId, index, region, zoom, liveCounts, joined]);
 
   // Heat is drawn for every live court, even off-screen ones, so it's visible while panning.
   const hot = useMemo(() => shown.filter((c) => (liveCounts.get(c.id) ?? 0) > 0), [shown, liveCounts]);
@@ -167,7 +201,7 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
       ))}
       {items.map((item) =>
         item.kind === 'group' ? (
-          <GroupMarker key={item.key} lat={item.lat} lon={item.lon} count={item.count} onZoom={zoomInto} />
+          <GroupMarker key={item.key} id={item.id} lat={item.lat} lon={item.lon} count={item.count} sport={item.sport} onExpand={expand} />
         ) : item.kind === 'live' ? (
           <LiveMarker key={item.key} court={item.court} live={item.live} onSelect={onSelect} />
         ) : (
@@ -195,18 +229,26 @@ const CourtMarker = memo(function CourtMarker(props: { court: Court; joined: boo
   );
 });
 
-/** Several courts close together, zoomed out: a pre-rendered count bubble. */
-const GroupMarker = memo(function GroupMarker(props: { lat: number; lon: number; count: number; onZoom: (lat: number, lon: number) => void }) {
-  const { lat, lon, count, onZoom } = props;
+/** Several courts close together: a pre-rendered bubble in the colour of the most common sport. */
+const GroupMarker = memo(function GroupMarker(props: {
+  id: number;
+  lat: number;
+  lon: number;
+  count: number;
+  sport: Sport;
+  onExpand: (id: number, lat: number, lon: number) => void;
+}) {
+  const { id, lat, lon, count, sport, onExpand } = props;
+  const i = groupIndex(count);
   return (
     <Marker
       coordinate={{ latitude: lat, longitude: lon }}
-      image={groupImage(count)}
+      image={GROUP[sport][i]}
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={false}
       zIndex={5}
-      accessibilityLabel={`${groupLabel(count)} courts, zoom in`}
-      onPress={() => onZoom(lat, lon)}
+      accessibilityLabel={`${GROUP_LABELS[i]} courts, mostly ${SPORTS[sport].label}. Zoom in`}
+      onPress={() => onExpand(id, lat, lon)}
     />
   );
 });
