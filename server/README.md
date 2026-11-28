@@ -60,6 +60,7 @@ No real players yet? Fill the courts around a point with demo players: membershi
 ```bash
 npm run seed                          # 1000 players at ~80 courts around Marienplatz
 npm run seed -- --players 200         # fewer players (about 12 per court)
+npm run seed -- --online 150          # how many are playing right now (default 4%)
 npm run seed -- --near 48.265,11.671  # around another point (lat,lon)
 npm run seed -- --remove              # remove all demo data
 ```
