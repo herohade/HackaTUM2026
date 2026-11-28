@@ -12,7 +12,12 @@ async function fetchFrom(url: string): Promise<Court[]> {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        // overpass-api.de rejects Android's default user agent (okhttp) with 406;
+        // its usage policy asks apps to identify themselves anyway.
+        'User-Agent': 'munich-sports-app/0.1 (HackaTUM 2026)',
+      },
       body: `data=${encodeURIComponent(buildOverpassQuery())}`,
       signal: controller.signal,
     });
