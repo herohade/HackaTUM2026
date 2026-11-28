@@ -95,7 +95,35 @@ create table if not exists push_tokens (
   user_id text not null references users (id) on delete cascade,
   updated_at integer not null
 );
+
+-- One row per signed-in phone, so logging in on a second phone doesn't sign out the first.
+create table if not exists sessions (
+  token_hash text primary key,
+  user_id text not null references users (id) on delete cascade,
+  created_at integer not null
+);
+create index if not exists sessions_user_idx on sessions (user_id);
 `;
+
+/**
+ * Columns added to tables that already exist in older database files.
+ * users: email accounts (email + scrypt password hash) and the account's home spot,
+ * so they follow the account to another phone. Anonymous accounts leave them null.
+ */
+const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
+  { table: 'users', column: 'email', type: 'text' },
+  { table: 'users', column: 'password_hash', type: 'text' },
+  { table: 'users', column: 'home_court_id', type: 'text' },
+  { table: 'users', column: 'district', type: 'text' },
+];
+
+function migrate(db: DatabaseSync) {
+  for (const { table, column, type } of ADDED_COLUMNS) {
+    const columns = db.prepare(`pragma table_info(${table})`).all() as { name: string }[];
+    if (!columns.some((c) => c.name === column)) db.exec(`alter table ${table} add column ${column} ${type}`);
+  }
+  db.exec('create unique index if not exists users_email_idx on users (email) where email is not null');
+}
 
 export type Db = DatabaseSync;
 
@@ -104,6 +132,7 @@ export function openDb(path: string): Db {
   const db = new DatabaseSync(path);
   db.exec('pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 5000;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Ball, Basketball } from '@/components/art';
@@ -23,10 +23,15 @@ const CARD_DEPTH = 5;
 export function SportCards() {
   const { data: courts = [] } = useCourts();
   const location = useUserLocation();
+  // Measures the distance to every court, so only when the courts or your position change.
+  const captions = useMemo(
+    () => HOME_SPORTS.map((sport) => ({ sport, caption: sportCountLabel(sport, sportCount(courts, sport, location)) })),
+    [courts, location],
+  );
   return (
     <View style={{ flexDirection: 'row', gap: space.md }}>
-      {HOME_SPORTS.map((sport) => (
-        <SportCard key={sport} sport={sport} caption={sportCountLabel(sport, sportCount(courts, sport, location))} />
+      {captions.map(({ sport, caption }) => (
+        <SportCard key={sport} sport={sport} caption={caption} />
       ))}
     </View>
   );

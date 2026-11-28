@@ -17,11 +17,13 @@ type Props = {
   badge: string;
   /** "Your home spot · Sendling" */
   eyebrow: string;
+  /** "3 tables, floodlit, 1.2 km away" (features/courts/format.ts `courtDetails`). */
+  details: string;
   liveCount: number;
   goal: SpotGoal;
 };
 
-export function SpotHeader({ title, badge, eyebrow, liveCount, goal }: Props) {
+export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -54,12 +56,14 @@ export function SpotHeader({ title, badge, eyebrow, liveCount, goal }: Props) {
         <Text accessibilityRole="header" style={[type.headline, { color: colors.inverse }]} numberOfLines={2}>
           {title}
         </Text>
+        <Text style={[type.chip, { color: colors.onNightMuted }]}>{details}</Text>
       </View>
 
       <View style={{ backgroundColor: colors.primaryDeep, borderRadius: radius.lg, padding: space.md, paddingHorizontal: space.cozy, gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md }}>
-          <Text style={[type.label, { color: colors.inverse }]}>This week&apos;s shared goal</Text>
-          <Text style={[type.stat, { color: colors.inverse, fontSize: 18 }]}>
+        {/* Wraps instead of squeezing: on a narrow phone "145 of 160 points" drops under the label, which stays whole. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.md, rowGap: space.xxs }}>
+          <Text style={[type.label, { color: colors.inverse, flexShrink: 0 }]}>This week&apos;s shared goal</Text>
+          <Text style={[type.stat, { color: colors.inverse, fontSize: 18, flexShrink: 0 }]}>
             {goal.points} of {goal.goal} points
           </Text>
         </View>

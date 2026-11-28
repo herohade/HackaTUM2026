@@ -1,11 +1,12 @@
 /**
  * The screens' side of features/games/check-in-flow.ts: runs a check-in and
- * opens what comes next (the buddy's request, "Nobody here yet", or the
- * welcome screen while browsing). Refusals come back to the caller, which
+ * opens what comes next (the buddy's request, "Nobody here yet", or "Log in
+ * to play" for a guest). Refusals come back to the caller, which
  * shows them its own way (a toast on Home, a banner in the sheets).
  */
 import { router } from 'expo-router';
 
+import { promptForAccount } from '@/components/auth/require-account';
 import { useMyCheckIn } from '@/features/community/store';
 import type { Court } from '@/features/courts/osm';
 import {
@@ -50,7 +51,7 @@ function follow(court: Court, outcome: CheckInOutcome, navigate: Navigate): Chec
       refreshLocation();
       return outcome;
     case 'needs-profile':
-      go('/welcome');
+      promptForAccount();
       return null;
     case 'request':
       go({ pathname: '/request/[id]', params: { id: outcome.requestId } });

@@ -1,46 +1,77 @@
-import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import { useCommunity, useNow } from '@/features/community/store';
-import { spotName } from '@/features/courts/format';
+import { Button } from '@/components/button';
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
+import { useShownSpotBadges, type BadgeStatus, type ShownSpotBadge } from '@/components/shop/use-spot-badges';
 import { initialOf } from '@/features/profile/profile';
-import { useHomeSpot } from '@/features/profile/use-home-spot';
-import { startOfWeek } from '@/features/time/week';
+import { wearBadge } from '@/features/spot/store';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 const BADGE = 46;
 
+const STATUS_LABEL: Record<Exclude<BadgeStatus, 'locked'>, string> = { wearing: 'Wearing', earned: 'Earned' };
+
 /**
- * "Westpark badge: not for sale". Your home spot's badge is earned together,
- * never bought (README "Community rewards, nothing gatekept").
- *
- * TODO(spot-goal): show "42 of 60 visits" once the weekly spot goal exists
- * (features/spot, Group D). Until then: this week's verified visits.
+ * "Westpark badge: not for sale". Spot badges are earned together, never
+ * bought (README "Community rewards, nothing gatekept"): a spot's weekly goal
+ * in community points, the same numbers the spot page shows
+ * (features/spot/goal.ts). Lists your home spot's badge and every spot you
+ * earned one at; an earned badge you don't wear can be put on here.
  */
 export function SpotBadgeCard() {
-  const home = useHomeSpot();
-  const visits = useVisitsThisWeek(home?.id);
-  const name = home ? spotName(home) : undefined;
-  const title = name ? `${name} badge` : 'Home spot badge';
-  const text = name
-    ? `Not for sale. Your spot unlocks it together with its weekly goal. ${visitsLabel(visits)} so far this week.`
-    : 'Not for sale. Pick a home spot and unlock its badge together with its regulars.';
+  const badges = useShownSpotBadges();
+  return (
+    <View style={{ gap: space.md }}>
+      <View
+        style={{
+          borderRadius: radius.xl,
+          borderCurve: 'continuous',
+          backgroundColor: colors.primary,
+          boxShadow: chunky(4, colors.primaryShadow),
+          paddingVertical: space.md,
+          paddingHorizontal: space.cozy,
+          gap: space.md,
+        }}
+      >
+        {badges.length === 0 ? (
+          <BadgeInfo initial="S" title="Home spot badge" text="Not for sale. Pick a home spot and unlock its badge together with its regulars." />
+        ) : (
+          badges.map((b) => <BadgeRow key={b.courtId} badge={b} />)
+        )}
+      </View>
+      {/* The titles name spots from court data. */}
+      {badges.length > 0 ? <OsmCredit /> : null}
+    </View>
+  );
+}
 
+function BadgeRow({ badge }: { badge: ShownSpotBadge }) {
+  const label = badge.status === 'locked' ? undefined : STATUS_LABEL[badge.status];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <BadgeInfo initial={initialOf(badge.badge)} title={`${badge.spot} badge`} text={badgeText(badge)} status={label} />
+      {badge.status === 'earned' ? (
+        <Button
+          label="Wear it"
+          variant="white"
+          size="sm"
+          depth={3}
+          accessibilityLabel={`Wear the ${badge.spot} badge`}
+          onPress={() => wearBadge(badge.courtId)}
+        />
+      ) : null}
+      {badge.status === 'wearing' ? <Text style={[type.chip, { color: colors.mint }]}>{label}</Text> : null}
+    </View>
+  );
+}
+
+/** The badge disc, its title and text, read out as one. */
+function BadgeInfo({ initial, title, text, status }: { initial: string; title: string; text: string; status?: string }) {
   return (
     <View
       accessible
-      accessibilityLabel={`${title}. ${text}`}
-      style={{
-        borderRadius: radius.xl,
-        borderCurve: 'continuous',
-        backgroundColor: colors.primary,
-        boxShadow: chunky(4, colors.primaryShadow),
-        paddingVertical: space.md,
-        paddingHorizontal: space.cozy,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-      }}
+      accessibilityLabel={`${title}${status ? `, ${status.toLowerCase()}` : ''}. ${text}`}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}
     >
       <View
         style={{
@@ -54,7 +85,7 @@ export function SpotBadgeCard() {
           justifyContent: 'center',
         }}
       >
-        <Text style={[type.subhead, { fontSize: 18, color: colors.onTeal }]}>{initialOf(name ?? 'Spot')}</Text>
+        <Text style={[type.subhead, { fontSize: 18, color: colors.onTeal }]}>{initial}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: colors.inverse }]}>{title}</Text>
@@ -64,16 +95,10 @@ export function SpotBadgeCard() {
   );
 }
 
-function visitsLabel(n: number): string {
-  return n === 1 ? '1 visit' : `${n} visits`;
-}
-
-/** Verified check-ins at the spot since Monday, everyone's. */
-function useVisitsThisWeek(courtId: string | undefined): number {
-  const { checkIns } = useCommunity();
-  const weekStart = startOfWeek(useNow(60000));
-  return useMemo(
-    () => (courtId ? checkIns.filter((c) => c.courtId === courtId && c.verified && c.createdAt >= weekStart).length : 0),
-    [checkIns, courtId, weekStart],
-  );
+function badgeText({ status, goal, home }: ShownSpotBadge): string {
+  const progress = `${goal.points} of ${goal.goal} points`;
+  if (status === 'wearing') return `Not for sale. You're wearing it. This week: ${progress}.`;
+  if (status === 'earned' && home) return `Not for sale. Your spot earned it together. This week: ${progress}.`;
+  if (status === 'earned') return `Not for sale. Earned together with its regulars. This week: ${progress}.`;
+  return `Not for sale. Your spot unlocks it together: ${progress} this week.`;
 }

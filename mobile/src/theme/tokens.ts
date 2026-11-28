@@ -91,6 +91,10 @@ export const colors = {
   coral: '#FF5D73',
   coralDeep: '#E0405A',
   coralSoft: '#FFE3E7',
+  /** Other players' avatars, onboarding steps. */
+  pink: '#FF9CAA',
+  /** Other players' avatars. Same colour as the map's `water`, a different meaning. */
+  sky: '#BFE0FA',
   /** Unread dot on the bell. */
   alert: '#FF5D73',
   danger: '#A3212C',

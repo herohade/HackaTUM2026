@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Avatars } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -61,5 +62,10 @@ function MatchAction({ match, hosting, full }: { match: Match; hosting: boolean;
       />
     );
   }
-  return <Button label="Join" size="sm" disabled={full} accessibilityLabel={`Join ${match.title}`} onPress={() => joinMatch(match.id)} />;
+  return <Button label="Join" size="sm" disabled={full} accessibilityLabel={`Join ${match.title}`} onPress={() => join(match.id)} />;
+}
+
+/** Guests are asked to log in first; Leave and Cancel only show for players. */
+function join(matchId: string) {
+  if (requireAccount()) joinMatch(matchId);
 }

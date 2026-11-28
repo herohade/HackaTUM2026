@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { requireAccount } from '@/components/auth/require-account';
 import { Button } from '@/components/button';
 import { CheckInRefusalNotice } from '@/components/check-in-refusal';
 import { tap } from '@/components/tap';
@@ -92,6 +93,8 @@ export function SpotActions({ court }: { court: Court }) {
           <Button label="Leave" variant="outline" onPress={checkOut} />
         </View>
       ) : (
+        // "Check in" and how long share the whole row; "Report a problem" gets its own line below, so on a
+        // narrow phone the orange button never squeezes to a syllable per line.
         <View style={{ flexDirection: 'row', gap: space.snug, alignItems: 'stretch' }}>
           <Button
             label="Check in"
@@ -105,32 +108,36 @@ export function SpotActions({ court }: { court: Court }) {
             accessibilityLabel={`Stay ${duration.label}. Tap to change`}
             onPress={nextDuration}
             style={({ pressed }) => ({
-              minWidth: 58,
+              minWidth: 88,
               borderRadius: radius.xl,
+              borderCurve: 'continuous',
               borderWidth: 2,
               borderColor: colors.outline,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: space.sm,
+              paddingHorizontal: space.md,
+              paddingVertical: space.xs,
               opacity: pressed ? 0.7 : 1,
             })}
           >
             <Text style={[type.tab, { color: colors.muted }]}>for</Text>
-            <Text style={[type.chip, { color: colors.text }]}>{duration.label}</Text>
+            <Text numberOfLines={1} style={[type.chip, { color: colors.text }]}>
+              {duration.label}
+            </Text>
           </Pressable>
-          <Button
-            label="Report a problem"
-            variant="outline"
-            onPress={() => {
-              setSent(false);
-              setReporting((v) => !v);
-            }}
-          />
         </View>
       )}
-      {imHere ? (
-        <Button label="Report a problem" variant="ghost" size="sm" onPress={() => setReporting((v) => !v)} />
-      ) : null}
+      <Button
+        label="Report a problem"
+        variant="ghost"
+        size="sm"
+        accessibilityHint="Opens a short form; the report goes on the spot wall for a host to check"
+        onPress={() => {
+          if (!reporting && !requireAccount()) return;
+          setSent(false);
+          setReporting((v) => !v);
+        }}
+      />
     </View>
   );
 }

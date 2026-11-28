@@ -1,16 +1,17 @@
 /**
  * Design "25 Onboarding with Kindl" (OnboardingKindl.dc.html): Kindl says
  * hello and explains the game, between signing in and picking a home spot.
- * Reached from Sign up, from Log in when the account hasn't picked a spot yet,
- * and from "Continue with Google".
+ * Reached from Sign up, and from Log in (or a restored session) when the
+ * account hasn't picked a home spot yet. "Pack ma's" pushes Pick your home
+ * spot, so its back button returns here.
  */
 import { Redirect, router, Stack } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
 import { Kindl } from '@/components/kindl/kindl';
 import { PopIn } from '@/components/motion';
-import { Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useOnboardingDraft } from '@/features/auth/onboarding';
 import { chunky, colors, fonts, radius, space, type } from '@/theme/tokens';
@@ -31,11 +32,16 @@ const toHomeSpot = () => router.push('/onboarding/home-spot');
 
 export default function OnboardingKindlScreen() {
   const draft = useOnboardingDraft();
-  // Opened without signing in first (a reload, a stray link): the tabs send a new user to Welcome.
+  // Opened without signing in first (a reload, a stray link): Home sends a guest on to Welcome.
   if (!draft) return <Redirect href="/" />;
 
   return (
-    <Screen tone="night" scroll contentStyle={{ paddingHorizontal: space.xl, gap: space.cozy }}>
+    <ScreenWithFooter
+      tone="night"
+      gutter={space.xl}
+      contentStyle={{ gap: space.cozy }}
+      footer={<Button label="Pack ma's! Let's go" variant="orange" size="lg" onPress={toHomeSpot} />}
+    >
       <Stack.Screen options={{ contentStyle: { backgroundColor: colors.night } }} />
       <Circles />
 
@@ -103,9 +109,7 @@ export default function OnboardingKindlScreen() {
           </View>
         ))}
       </View>
-
-      <Button label="Pack ma's! Let's go" variant="orange" size="lg" onPress={toHomeSpot} style={{ marginTop: 'auto' }} />
-    </Screen>
+    </ScreenWithFooter>
   );
 }
 

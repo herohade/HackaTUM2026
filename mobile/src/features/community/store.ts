@@ -8,8 +8,10 @@
  * - **Demo** (no API URL): everything stays on this phone, with made-up activity.
  *
  * On this phone you are always ME_ID (profile/store), in both modes. The server
- * knows you by your anonymous account's id; rows of that account are mapped to
- * ME_ID as they load (see "your rows from the server").
+ * knows you by your account's id; rows of that account are mapped to ME_ID as
+ * they load (see "your rows from the server"). With the backend, a guest (not
+ * logged in) gets no community data: features/auth/session.ts starts the sync
+ * after log-in or sign-up and stops it on sign-out.
  *
  * Local in both modes, TODO(backend): open hours, open-hour reminders, and
  * check-ins made while "Show me at a spot" is off (the server can't hide a
@@ -35,6 +37,7 @@ import {
   scheduleReminder,
 } from '@/features/notifications/notify';
 import { pushFeed } from '@/features/notifications/store';
+import { berlinWeek, berlinWeekStart } from '@/features/points/rules';
 import { currentUser, getSettings, ME_ID } from '@/features/profile/store';
 import { createStore, uid, useStore } from '@/features/store/create-store';
 import { MINUTE } from '@/features/time/week';
@@ -49,7 +52,8 @@ export { CHECK_IN_RADIUS_M } from '@/features/community/check-in';
  */
 export const ME: User = { id: ME_ID, name: 'You' };
 
-export type BackendStatus = 'off' | 'connecting' | 'online' | 'error';
+/** off: demo mode (no API URL). signed-out: the backend is set up, but nobody is logged in on this phone. */
+export type BackendStatus = 'off' | 'signed-out' | 'connecting' | 'online' | 'error';
 
 type State = {
   members: Membership[];
@@ -78,7 +82,7 @@ const store = createStore<State>({
   openHours: {},
   reminders: [],
   seeded: false,
-  backend: backend.backendEnabled ? 'connecting' : 'off',
+  backend: backend.backendEnabled ? 'signed-out' : 'off',
   pushReady: false,
 });
 /** Court lookup for notification texts; filled from the courts query. */
@@ -95,13 +99,18 @@ export function getCommunity(): State {
 
 // ---------- backend sync ----------
 
-let started = false;
+/**
+ * Bumped by every start and stop. A load that finishes after you signed out
+ * (or another account signed in) belongs to an older session and is dropped.
+ */
+let generation = 0;
+let stopRealtime: (() => void) | null = null;
 let markReady: () => void = () => {};
-/** Resolves once signed in and loaded; writes wait for it instead of getting lost. */
-const ready = new Promise<void>((resolve) => (markReady = resolve));
+/** Resolves once signed in and loaded; writes wait for it instead of getting lost. Renewed on sign-out. */
+let ready = new Promise<void>((resolve) => (markReady = resolve));
 let knownCheckIns: Set<string> | null = null;
 const reloadTimers = new Map<backend.Table, ReturnType<typeof setTimeout>>();
-/** Your anonymous account's id on the server; null in demo mode and until signed in. */
+/** Your account's id on the server; null in demo mode and while nobody is signed in. */
 let accountId: string | null = null;
 /** setMyName ran: that name wins over the one the account had at sign-in. */
 let nameChosen = false;
@@ -114,37 +123,70 @@ export function serverAccountId(): string | null {
 }
 
 /**
- * Connects to the backend if configured. Safe to call more than once (React runs
- * effects twice in development); it connects once and stays connected for the
- * life of the app.
+ * Loads the community data for a signed-in account and follows its changes.
+ * Called after log-in, sign-up and a restored session; a no-op in demo mode and
+ * when that account is already connected. Another account's data goes first.
  */
-export function startCommunity() {
-  if (!backend.backendEnabled || started) return;
-  started = true;
+export function startCommunity(account: User) {
+  if (!backend.backendEnabled || account.id === accountId) return;
+  stopCommunity();
+  const session = generation;
+  accountId = account.id;
+  if (!nameChosen) ME.name = account.name;
+  store.set({ backend: 'connecting' });
   (async () => {
     try {
-      const account = await backend.signIn();
-      accountId = account.id;
-      if (!nameChosen) ME.name = account.name;
       await reloadAll();
-      await backend.subscribe(scheduleReload);
+      const unsubscribe = await backend.subscribe(scheduleReload);
+      if (session !== generation) {
+        unsubscribe();
+        return;
+      }
+      stopRealtime = unsubscribe;
       store.set({ backend: 'online' });
       markReady();
       registerPush();
     } catch (e) {
+      if (session !== generation) return;
       console.warn('Backend unavailable:', e);
       store.set({ backend: 'error' });
     }
   })();
 }
 
+/** Signed out: stops following changes and forgets the account's community data. A no-op in demo mode. */
+export function stopCommunity() {
+  if (!backend.backendEnabled) return;
+  generation++;
+  stopRealtime?.();
+  stopRealtime = null;
+  reloadTimers.forEach((timer) => clearTimeout(timer));
+  reloadTimers.clear();
+  accountId = null;
+  nameChosen = false;
+  ME.name = 'You';
+  knownCheckIns = null;
+  phoneOnly.clear();
+  ready = new Promise<void>((resolve) => (markReady = resolve));
+  store.set({ members: [], checkIns: [], matches: [], votes: [], photos: [], backend: 'signed-out', pushReady: false });
+}
+
+/** A table load that only lands if the session it started in is still the current one. */
+function reloadInto<T>(load: () => Promise<T>, apply: (rows: T) => void): () => Promise<void> {
+  return async () => {
+    const session = generation;
+    const rows = await load();
+    if (session === generation) apply(rows);
+  };
+}
+
 /** Loads one table into the store, with your rows mapped to ME_ID. */
 const reloaders: Record<backend.Table, () => Promise<void>> = {
-  members: async () => store.set({ members: (await backend.loadMembers()).map(localMember) }),
-  checkIns: async () => applyCheckIns(await backend.loadCheckIns()),
-  matches: async () => store.set({ matches: (await backend.loadMatches()).map(localMatch) }),
-  votes: async () => store.set({ votes: (await backend.loadVotes()).map(localVote) }),
-  photos: async () => store.set({ photos: (await backend.loadPhotos()).map(localPhoto) }),
+  members: reloadInto(backend.loadMembers, (rows) => store.set({ members: rows.map(localMember) })),
+  checkIns: reloadInto(backend.loadCheckIns, (rows) => applyCheckIns(rows)),
+  matches: reloadInto(backend.loadMatches, (rows) => store.set({ matches: rows.map(localMatch) })),
+  votes: reloadInto(backend.loadVotes, (rows) => store.set({ votes: rows.map(localVote) })),
+  photos: reloadInto(backend.loadPhotos, (rows) => store.set({ photos: rows.map(localPhoto) })),
 };
 
 async function reloadAll() {
@@ -214,7 +256,8 @@ async function ensureCourt(courtId: string) {
 
 /** Write to the backend after the optimistic local update; on failure, reload to undo it. */
 function remote(write: () => Promise<void>, reload: backend.Table[]) {
-  if (!backend.backendEnabled || store.get().backend === 'error') return;
+  // Guests can't write (the screens ask them to log in first), and there's no account to write as.
+  if (!backend.backendEnabled || accountId === null || store.get().backend === 'error') return;
   ready
     .then(write)
     .then(() => reload.forEach(scheduleReload))
@@ -476,11 +519,15 @@ export function othersHereNow(courtId: string, now = Date.now()): User[] {
 export function useLiveCounts(): Map<string, number> {
   const { checkIns } = useCommunity();
   const now = useNow();
-  return useMemo(() => {
+  // The clock ticks every 30 s. Going through a string key keeps the same Map
+  // while nobody came or left, so the map doesn't rebuild its cluster index and
+  // re-render every pin on each tick.
+  const key = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of checkIns) if (isActive(c, now)) counts.set(c.courtId, (counts.get(c.courtId) ?? 0) + 1);
-    return counts;
+    return JSON.stringify([...counts].sort(([a], [b]) => (a < b ? -1 : 1)));
   }, [checkIns, now]);
+  return useMemo(() => new Map<string, number>(JSON.parse(key) as [string, number][]), [key]);
 }
 
 export function useCourtCommunity(courtId: string) {
@@ -656,6 +703,17 @@ export function seedDemoData(courts: Court[]) {
   });
 
   store.set({ members, checkIns, matches, votes, openHours, seeded: true });
+  pushDemoWeeklyRecap(now);
+}
+
+/**
+ * Demo: last week's recap notification, "sent" Monday 08:00, so the Weekly recap
+ * screen can be opened from the feed. TODO(backend): a weekly job sends it.
+ */
+function pushDemoWeeklyRecap(now: number) {
+  const thisWeek = berlinWeek(now);
+  const sentAt = Math.min(now, berlinWeekStart(thisWeek) + 8 * 3600000);
+  pushFeed({ kind: 'weekly-recap', weekStart: berlinWeekStart(thisWeek - 1) }, sentAt);
 }
 
 /**

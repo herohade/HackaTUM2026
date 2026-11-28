@@ -1,6 +1,7 @@
 /**
- * Local profile and settings, in memory. TODO(auth): real accounts; TODO(backend):
- * persist. Until then the welcome screen shows again after every app restart.
+ * Your profile and settings on this phone, in memory. Accounts live in
+ * features/auth/session.ts: with the backend a restart restores the profile
+ * from the saved session; in demo mode the welcome screen shows again.
  */
 import { useMemo } from 'react';
 
@@ -41,9 +42,27 @@ export function updateProfile(patch: { name?: string; district?: DistrictId; hom
   store.set({ profile: { ...profile, ...patch } });
 }
 
-/** Back to browsing. Activity stays on this phone (TODO(backend): tied to the account). */
+/**
+ * The rest of signing out: the server session, the token on this phone, the
+ * community data and any half-done onboarding. features/auth/session.ts
+ * registers it. It isn't imported here because auth and community both import
+ * this store; the cycle would load community/store before ME_ID exists.
+ */
+let endSession: () => void = () => {
+  if (__DEV__) console.error('signOut: features/auth/session.ts never registered its session end, so the session stays open.');
+};
+
+export function onSignOut(handler: () => void) {
+  endSession = handler;
+}
+
+/**
+ * Log out: back to a guest, and the session ends (see onSignOut). The caller
+ * moves to Welcome. The demo's local activity (coins, games) stays on this phone.
+ */
 export function signOut() {
   store.set({ profile: { status: 'browsing' } });
+  endSession();
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {

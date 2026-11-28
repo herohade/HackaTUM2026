@@ -101,18 +101,28 @@ function seasonWindow(at: number): Window {
   return { from: season.startsAt, to: season.endsAt };
 }
 
-/** Demo mode: scores the demo regulars' games once, before any of yours. */
+/**
+ * Demo mode: scores the demo regulars' games once, before any of yours. Your
+ * own check-ins stay out of the pairing (the seed runs lazily, so a finished
+ * visit of yours would otherwise get a made-up confirmed game), but stay in
+ * the history the games are scored against.
+ */
 function seedDemoPoints() {
   if (!isDemo() || store.get().demoSeeded) return;
   const checkIns = rulesCheckIns(getCommunity().checkIns);
-  const { games, presence } = demoGames(checkIns, Date.now());
+  const regulars = checkIns.filter((c) => c.userId !== ME_ID);
+  const { games, presence } = demoGames(regulars, Date.now());
   const records = scoreGames(games, [...checkIns, ...presence], seasonWindow, store.get().records);
   store.set({ records, demoPresence: presence, demoSeeded: true });
 }
 
 // ---------- hooks ----------
 
-function useRecords(): GamePoints[] {
+/**
+ * Every scored game's community points: the one shared source for anything
+ * that sums them (Ranks, Wallet, Result, a spot's weekly goal, the recap).
+ */
+export function usePointsRecords(): GamePoints[] {
   const { records } = useStore(store);
   const { seeded } = useCommunity();
   useEffect(() => {
@@ -129,7 +139,7 @@ function useSeasonWindow(): Window {
 
 /** Your community points today, this week (Monday reset, Berlin) and this season, with the buddies and spots behind them. */
 export function useMyCommunityPoints(): MyPoints {
-  const records = useRecords();
+  const records = usePointsRecords();
   const now = useNow(60000);
   const season = useSeasonWindow();
   return useMemo(() => myPoints(records, ME_ID, now, season), [records, now, season]);
@@ -137,7 +147,7 @@ export function useMyCommunityPoints(): MyPoints {
 
 /** Your latest counted games, newest first (Wallet, "Lately"). */
 export function useMyPointsLog(): MyGamePoints[] {
-  const records = useRecords();
+  const records = usePointsRecords();
   return useMemo(() => myPointsLog(records, ME_ID, LOG_LIMIT), [records]);
 }
 
@@ -146,7 +156,7 @@ export function useMyPointsLog(): MyGamePoints[] {
  * not), `mine` is your share. Undefined until the result is confirmed.
  */
 export function useGamePoints(gameId: string | undefined): { record?: GamePoints; mine?: PlayerPoints } {
-  const records = useRecords();
+  const records = usePointsRecords();
   return useMemo(() => {
     const record = records.find((r) => r.gameId === gameId);
     const mine = record?.kind === 'counted' ? record.players.find((p) => p.userId === ME_ID) : undefined;
@@ -156,7 +166,7 @@ export function useGamePoints(gameId: string | undefined): { record?: GamePoints
 
 /** "You and Lena this week": your counted games with them since Monday, and when the week resets. */
 export function useWeekWith(opponentId: string | undefined): { games: MyGamePoints[]; resetsAt: number } {
-  const records = useRecords();
+  const records = usePointsRecords();
   const now = useNow(60000);
   return useMemo(
     () => ({ games: opponentId ? weekWith(records, ME_ID, opponentId, now) : [], resetsAt: nextWeeklyReset(now) }),
@@ -166,14 +176,14 @@ export function useWeekWith(opponentId: string | undefined): { games: MyGamePoin
 
 /** Ranks, "My spot": the regulars of `courtId` this season. Names via `useUsersById` (coins/hooks). */
 export function useSpotRegulars(courtId: string | undefined): PlayerRow[] {
-  const records = useRecords();
+  const records = usePointsRecords();
   const season = useSeasonWindow();
   return useMemo(() => (courtId ? spotRegulars(records, courtId, season) : []), [records, courtId, season]);
 }
 
 /** Ranks, district scope: the spots in `district`, by points per active regular. */
 export function useDistrictSpots(district: DistrictId | undefined): SpotRow[] {
-  const records = useRecords();
+  const records = usePointsRecords();
   const season = useSeasonWindow();
   const districtOf = useCourtDistrict();
   return useMemo(
@@ -184,10 +194,22 @@ export function useDistrictSpots(district: DistrictId | undefined): SpotRow[] {
 
 /** Ranks, "Munich": districts by the points earned at their spots. */
 export function useCityDistricts(): DistrictRow<DistrictId>[] {
-  const records = useRecords();
+  const records = usePointsRecords();
   const season = useSeasonWindow();
   const districtOf = useCourtDistrict();
   return useMemo(() => cityDistricts(records, districtOf, season), [records, districtOf, season]);
+}
+
+/**
+ * The district a game at `courtId` scores for: the district of the spot where
+ * it was played, never the player's own team (README "Fair play": districts
+ * rank by the points earned at their spots, see `cityDistricts`). The Result
+ * screen names this district so it matches what Ranks shows. Undefined for a
+ * court not in the map data, which no district counts either.
+ */
+export function useScoringDistrict(courtId: string | undefined): DistrictId | undefined {
+  const districtOf = useCourtDistrict();
+  return courtId === undefined ? undefined : districtOf(courtId);
 }
 
 /** courtId → the district it lies in; undefined for courts not in the map data. */

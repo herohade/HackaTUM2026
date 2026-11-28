@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Toast } from '@/components/banner';
 import { Button } from '@/components/button';
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { Animate, Spin } from '@/components/motion';
 import { Pill } from '@/components/pill';
 import { Screen } from '@/components/screen';
@@ -182,6 +183,7 @@ export default function RecapScreen() {
               />
             ) : null}
             <Text style={[type.tab, { color: colors.onNightMuted, textAlign: 'center' }]}>Written from this week&apos;s check-ins and games.</Text>
+            <OsmCredit tone="night" />
           </View>
         </>
       )}

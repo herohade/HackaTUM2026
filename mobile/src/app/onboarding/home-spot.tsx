@@ -1,7 +1,9 @@
 /**
  * Design "13 Pick your home spot" (Onboarding.dc.html), the last onboarding
  * step: the real spots nearest to you, filtered by what you play. Continue
+ * saves the spot with your account (POST /me/home with the backend), then
  * creates your profile with that spot as home and its district as your team.
+ * Back returns to Kindl's intro, which pushed this screen.
  *
  * Signed in without onboarding running (opened to change the spot later),
  * Continue just moves your home spot and goes back.
@@ -12,11 +14,11 @@ import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/auth-field';
 import { enterApp } from '@/components/auth/navigation';
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { SpotOption } from '@/components/auth/spot-option';
 import { StepProgress, ONBOARDING_STEPS } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { Screen } from '@/components/screen';
 import { BackButton, goBack } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import {
@@ -30,11 +32,18 @@ import {
   type SpotOption as SpotChoice,
   type SportChoice,
 } from '@/features/auth/home-spot-choice';
-import { changeHomeSpot, finishOnboarding, knownName, useOnboardingDraft, type OnboardingDraft } from '@/features/auth/onboarding';
+import {
+  changeHomeSpot,
+  finishOnboarding,
+  knownName,
+  useOnboardingDraft,
+  type HomeSaveResult,
+  type OnboardingDraft,
+} from '@/features/auth/onboarding';
 import { useLiveCounts } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { MUNICH_CENTER } from '@/features/courts/nearby';
-import { MAP_CREDIT } from '@/features/courts/osm';
+import { MAP_CREDIT, type Court } from '@/features/courts/osm';
 import { useCourts } from '@/features/courts/use-courts';
 import { districtAt, districtOfCourt, type District } from '@/features/districts/districts';
 import { requestLocation, useLocation, type LocationState } from '@/features/location/use-location';
@@ -48,6 +57,9 @@ const NAME_PROBLEM = {
   empty: 'Add a name so buddies know who you are.',
   'too-long': `Keep it to ${MAX_NAME_LENGTH} characters or fewer.`,
 } as const;
+
+const SAVE_PROBLEM = 'Couldn’t save your home spot. Check your connection and try again.';
+const SAVED: HomeSaveResult = { ok: true };
 
 export default function HomeSpotScreen() {
   const draft = useOnboardingDraft();
@@ -67,6 +79,8 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
   const [pickedId, setPickedId] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [triedToSubmit, setTriedToSubmit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saveProblem, setSaveProblem] = useState<string | undefined>(undefined);
 
   const located = location.status === 'located';
   const from = located ? location.position : MUNICH_CENTER;
@@ -87,26 +101,60 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
     return null;
   }
 
-  function finish(homeCourtId: string | undefined) {
-    if (mode.kind === 'change') {
-      if (homeCourtId) changeHomeSpot({ district: district.id, homeCourtId });
-      goBack();
-      return;
-    }
+  /** What Continue saves: all of onboarding, or (changing it later) just the spot. Null while the name is missing. */
+  function saveFor(court: Court | undefined): (() => Promise<HomeSaveResult>) | null {
+    if (mode.kind === 'change') return () => (court ? changeHomeSpot({ district: district.id, court }) : Promise.resolve(SAVED));
     const finalName = nameOrComplain();
-    if (!finalName) return;
-    finishOnboarding(mode.draft, { name: finalName, district: district.id, homeCourtId });
-    enterApp();
+    if (!finalName) return null;
+    return () => finishOnboarding(mode.draft, { name: finalName, district: district.id, court });
   }
 
+  /** Saves the spot with your account (on the server, with the backend), then home or back. On failure it says so and stays. */
+  async function finish(court: Court | undefined) {
+    if (busy) return;
+    const save = saveFor(court);
+    if (!save) return;
+    setBusy(true);
+    setSaveProblem(undefined);
+    const saved = await save();
+    setBusy(false);
+    if (!saved.ok) {
+      setSaveProblem(SAVE_PROBLEM);
+      AccessibilityInfo.announceForAccessibility(SAVE_PROBLEM);
+      return;
+    }
+    if (mode.kind === 'onboarding') enterApp();
+    else goBack();
+  }
+
+  const continueLabel = mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot';
+  const footer = (
+    <>
+      {saveProblem ? (
+        <Text accessibilityLiveRegion="polite" style={[type.label, { color: colors.danger }]}>
+          {saveProblem}
+        </Text>
+      ) : null}
+      <Button
+        label={busy ? 'Saving…' : continueLabel}
+        size="lg"
+        disabled={!selected || busy}
+        onPress={() => void finish(selected?.court)}
+      />
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
+        Under 16? Ask a parent first. We never show your exact location.
+      </Text>
+    </>
+  );
+
   return (
-    <Screen scroll>
+    <ScreenWithFooter footer={footer}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46 }}>
         <BackButton />
         {mode.kind === 'onboarding' ? (
           <>
             <StepProgress step={ONBOARDING_STEPS} />
-            <TextLink tone="light" label="Skip" accessibilityHint="Starts without a home spot" onPress={() => finish(undefined)} />
+            <TextLink tone="light" label="Skip" accessibilityHint="Starts without a home spot" onPress={() => void finish(undefined)} />
           </>
         ) : null}
       </View>
@@ -144,19 +192,9 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
       <DistrictStrip district={district} />
       <SportToggles choices={choices} onToggle={(choice) => setChoices((c) => toggleChoice(c, choice))} />
 
-      <View style={{ marginTop: 'auto', gap: space.sm }}>
-        <Button
-          label={mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot'}
-          size="lg"
-          disabled={!selected}
-          onPress={() => finish(selected?.court.id)}
-        />
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-          Under 16? Ask a parent first. We never show your exact location.
-        </Text>
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>Court data {MAP_CREDIT}</Text>
-      </View>
-    </Screen>
+      {/* The credit sits with the spot list it belongs to, keeping the pinned footer short. */}
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>Court data {MAP_CREDIT}</Text>
+    </ScreenWithFooter>
   );
 }
 

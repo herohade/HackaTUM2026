@@ -10,6 +10,7 @@ import { formatTime, spotName } from '@/features/courts/format';
 import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { districtById, type DistrictId } from '@/features/districts/districts';
+import { berlinWeek } from '@/features/points/rules';
 import { timeLeft, type BuddyRequest, type RequestStatus } from '@/features/games/requests';
 import { confirmedScore, opponentOf, scoreFor, type Game } from '@/features/games/results';
 import type { Settings } from '@/features/profile/profile';
@@ -21,7 +22,9 @@ export type FeedTarget =
   | { screen: 'request'; requestId: string }
   | { screen: 'result'; gameId: string }
   | { screen: 'dispute'; gameId: string }
-  | { screen: 'ranks' };
+  | { screen: 'ranks' }
+  /** `week` is a Berlin week number (features/points/rules.ts berlinWeek). */
+  | { screen: 'recap'; week: number };
 
 export type FeedText = { title: string; subtitle: string; target?: FeedTarget };
 
@@ -140,7 +143,7 @@ export function weeklyRecapText(weekStart: number, at: number, now: number): Fee
   return {
     title: 'Your weekly recap is ready',
     subtitle: `Week of ${shortDate.format(weekStart)} · ${timeAgo(at, now)}`,
-    target: { screen: 'ranks' },
+    target: { screen: 'recap', week: berlinWeek(weekStart) },
   };
 }
 
@@ -150,7 +153,7 @@ const ANSWER_REFUSALS: Record<AnswerRefusal, string> = {
   'not-found': 'That request is gone.',
   expired: 'Too late, that request has closed.',
   'already-answered': 'You already answered that one.',
-  'needs-profile': 'Sign in to play. It only takes a name and your district.',
+  'needs-profile': 'Log in to play. It only takes an email and a password.',
 };
 
 /** Toast text when Accept / Not now can't go through. */

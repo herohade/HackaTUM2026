@@ -1,14 +1,15 @@
 /**
- * Design "1 Welcome and sign in" (Main.dc.html). Shown while the profile is
- * new: the tabs layout redirects here until you sign in or choose to browse.
- * "Continue with Google" goes through onboarding (Kindl, then Pick your home
- * spot); "Continue with email" opens Log in. TODO(auth): both stay on this phone.
+ * Design "1 Welcome and sign in" (Main.dc.html). The app opens here for a
+ * guest: Home and Ranks redirect here (components/auth/account-gate.tsx), and
+ * signing out lands here. "Continue with email" opens Log in; "Just look at
+ * the map first" opens the map as a guest. "Continue with Google" explains
+ * that it isn't available yet (TODO(auth): no OAuth client) and offers email.
  */
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { continueWithGoogle } from '@/components/auth/navigation';
+import { explainGoogleSignIn } from '@/components/auth/navigation';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
@@ -22,6 +23,8 @@ const PADDING = space.xl + space.xs;
 const GOOGLE_BUTTON_HEIGHT = 58;
 /** 0.08 em on the 15 pt eyebrow. */
 const EYEBROW_TRACKING = 1.2;
+
+const toLogIn = () => router.push('/login');
 
 function browse() {
   startBrowsing();
@@ -66,15 +69,15 @@ export default function WelcomeScreen() {
             label="Continue with Google"
             icon="user"
             variant="white"
-            accessibilityHint="Google sign-in isn't connected yet; sets up your profile on this phone"
-            onPress={continueWithGoogle}
+            accessibilityHint="Google sign-in isn't available yet; offers email instead"
+            onPress={() => explainGoogleSignIn(toLogIn)}
             style={{ minHeight: GOOGLE_BUTTON_HEIGHT }}
           />
           <Button
             label="Continue with email"
             variant="outlineNight"
             accessibilityHint="Log in or create an account"
-            onPress={() => router.push('/login')}
+            onPress={toLogIn}
           />
           <TextLink tone="night" label="Just look at the map first" accessibilityHint="No account needed" onPress={browse} />
         </View>
