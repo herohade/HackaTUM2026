@@ -52,9 +52,19 @@ export function Screen({ children, tone = 'light', scroll = false, bottomInset =
     <View style={{ flex: 1, backgroundColor: BACKGROUND[tone] }}>
       <StatusBar style={tone === 'night' ? 'light' : 'dark'} />
       {scroll ? (
-        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
+        <>
+          <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+          {/* Scrolled content slides under the status bar; cover it so the clock and icons stay readable. */}
+          {padded ? (
+            <View
+              aria-hidden
+              pointerEvents="none"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: BACKGROUND[tone] }}
+            />
+          ) : null}
+        </>
       ) : (
         <View style={content}>{children}</View>
       )}
