@@ -1,6 +1,9 @@
 // End-to-end tests: real HTTP + WebSocket against an in-memory SQLite database,
 // with a mock instead of Expo's push service. Run: npm test
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
@@ -9,6 +12,7 @@ import { createApp } from '../src/app.ts';
 import { openDb } from '../src/db.ts';
 
 let base = '';
+const photosDir = mkdtempSync(join(tmpdir(), 'munich-sports-photos-'));
 let server: Server;
 let pushServer: Server;
 const pushed: { to: string; title: string; data: { courtId: string } }[] = [];
@@ -25,13 +29,14 @@ before(async () => {
   await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
   const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
 
-  server = createApp(openDb(':memory:'), { pushUrl });
+  server = createApp(openDb(':memory:'), { pushUrl, photosDir });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 after(() => {
   server.close();
   pushServer.close();
+  rmSync(photosDir, { recursive: true, force: true });
 });
 
 type Res = { status: number; body: any };
@@ -215,5 +220,70 @@ describe('realtime and push', () => {
     await call('POST', '/push-tokens', b.token, { token: 'ExponentPushToken[same]' });
     const everything = JSON.stringify((await call('GET', '/state', a.token)).body);
     assert.ok(!everything.includes('ExponentPushToken'));
+  });
+});
+
+describe('court photos', () => {
+  // Smallest valid images: a 1×1 PNG and the JPEG magic bytes are what the server checks.
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
+  const court = { ...COURT, id: 'table_tennis-node-photos' };
+
+  test('members can add photos; others cannot', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    const notMember = await call('POST', `/courts/${court.id}/photos`, b.token, { data: PNG.toString('base64') });
+    assert.equal(notMember.status, 403);
+    const up = await call('POST', `/courts/${court.id}/photos`, a.token, { data: PNG.toString('base64') });
+    assert.equal(up.status, 200);
+    const { photos } = (await call('GET', '/state?tables=photos', b.token)).body;
+    const mine = photos.find((p: any) => p.id === up.body.id);
+    assert.equal(mine.courtId, court.id);
+    assert.equal(mine.user.id, a.user.id);
+  });
+
+  test('the file is served publicly by id, with the right type', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    const { body } = await call('POST', `/courts/${court.id}/photos`, a.token, { data: JPEG.toString('base64') });
+    const res = await fetch(`${base}/photos/${body.id}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), JPEG);
+    assert.equal((await fetch(`${base}/photos/00000000-0000-0000-0000-000000000000`)).status, 404);
+    assert.equal((await fetch(`${base}/photos/../../etc/passwd`)).status, 401, 'no path tricks');
+  });
+
+  test('only real JPEG/PNG under 2 MB', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    const up = (data: Buffer) => call('POST', `/courts/${court.id}/photos`, a.token, { data: data.toString('base64') });
+    assert.equal((await up(Buffer.from('<svg onload=alert(1)>'))).status, 400);
+    assert.equal((await up(Buffer.concat([JPEG, Buffer.alloc(2 * 1024 * 1024)]))).status, 413);
+    assert.equal((await call('POST', `/courts/${court.id}/photos`, a.token, {})).status, 400);
+  });
+
+  test('only the uploader can remove a photo, and the file goes too', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    const { body } = await call('POST', `/courts/${court.id}/photos`, a.token, { data: PNG.toString('base64') });
+    assert.equal((await call('DELETE', `/photos/${body.id}`, b.token)).status, 403);
+    assert.ok(readdirSync(photosDir).some((f) => f.startsWith(body.id)));
+    assert.equal((await call('DELETE', `/photos/${body.id}`, a.token)).status, 200);
+    assert.ok(!readdirSync(photosDir).some((f) => f.startsWith(body.id)));
+    assert.equal((await fetch(`${base}/photos/${body.id}`)).status, 404);
+  });
+
+  test('at most 10 uploads per person per hour', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, court);
+    await call('POST', `/courts/${court.id}/members`, a.token);
+    const statuses = [];
+    for (let i = 0; i < 11; i++) statuses.push((await call('POST', `/courts/${court.id}/photos`, a.token, { data: PNG.toString('base64') })).status);
+    assert.deepEqual(statuses, [...Array(10).fill(200), 429]);
   });
 });
