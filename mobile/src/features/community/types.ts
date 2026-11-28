@@ -28,3 +28,15 @@ export type Match = {
 };
 
 export type NewMatch = Pick<Match, 'courtId' | 'sport' | 'title' | 'startsAt' | 'spots' | 'level' | 'note'>;
+
+/** Things about a court the community votes on, because OSM rarely knows them. */
+export type Topic = 'access' | 'hours';
+
+/** One person's current answer to one topic at one court. */
+export type Vote = {
+  courtId: string;
+  topic: Topic;
+  /** For access: 'public' | 'restricted' | 'private'. For hours: an hours key, see facts.ts. */
+  value: string;
+  userId: string;
+};

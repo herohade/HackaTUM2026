@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CourtMap } from '@/components/court-map';
 import { Chip, tap } from '@/components/ui';
-import { useLiveCounts } from '@/features/community/store';
+import { useAccessByCourt, useLiveCounts } from '@/features/community/store';
 import type { Sport } from '@/features/courts/osm';
 import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
@@ -17,6 +17,7 @@ export default function CourtsScreen() {
   const insets = useSafeAreaInsets();
   const { data: courts = [] } = useCourts();
   const liveCounts = useLiveCounts();
+  const access = useAccessByCourt(courts);
   const location = useUserLocation();
   const [sport, setSport] = useState<Sport | null>(null);
   const [recenterKey, setRecenterKey] = useState(0);
@@ -29,6 +30,7 @@ export default function CourtsScreen() {
       <CourtMap
         courts={shown}
         liveCounts={liveCounts}
+        access={access}
         userLocation={location}
         recenterKey={recenterKey}
         onSelect={(court) => router.push({ pathname: '/court/[id]', params: { id: court.id } })}
