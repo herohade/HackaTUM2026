@@ -832,6 +832,8 @@ export function createApp(db: Db, opts: Options) {
 
   const server: Server = createServer((req, res) => void handle(req, res));
   const wss = new WebSocketServer({ noServer: true });
+  /** Sockets that answered the last protocol ping (see the heartbeat below). */
+  const alive = new Set<WebSocket>();
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== '/realtime' || !userFor(url.searchParams.get('token') ?? undefined)) {
@@ -841,12 +843,34 @@ export function createApp(db: Db, opts: Options) {
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
       sockets.add(ws);
-      ws.on('close', () => sockets.delete(ws));
+      alive.add(ws);
+      ws.on('pong', () => alive.add(ws));
+      ws.on('close', () => {
+        sockets.delete(ws);
+        alive.delete(ws);
+      });
       ws.send(JSON.stringify({ type: 'hello' }));
     });
   });
-  // Keep idle connections alive through NATs and phones going to sleep.
-  const ping = setInterval(() => sockets.forEach((ws) => ws.ping()), 25000);
+  /**
+   * Every 25 s: a protocol ping keeps the connection open through NATs, and a
+   * {"type":"ping"} message lets the app see the connection is alive (it can't
+   * see protocol pings). A phone that switched networks can leave a dead socket
+   * without a close event: the app reconnects after a minute without messages,
+   * and here a socket that didn't answer the last ping is closed.
+   */
+  const ping = setInterval(() => {
+    const msg = JSON.stringify({ type: 'ping' });
+    for (const ws of sockets) {
+      if (!alive.has(ws)) {
+        ws.terminate();
+        continue;
+      }
+      alive.delete(ws);
+      ws.ping();
+      if (ws.readyState === ws.OPEN) ws.send(msg);
+    }
+  }, 25000);
   server.on('close', () => {
     clearInterval(ping);
     sockets.forEach((ws) => ws.terminate());
