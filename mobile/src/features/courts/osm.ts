@@ -32,7 +32,18 @@ export type Court = {
   count: number;
   lit?: boolean;
   surface?: string;
+  /** What OSM says about who may play. Unknown for most courts; people vote on it in the app. */
+  access?: OsmAccess;
+  /** At least one pitch lies inside school grounds. */
+  school?: boolean;
+  /** Raw OSM `opening_hours`, rarely set. */
+  hours?: string;
 };
+
+export type OsmAccess = 'public' | 'restricted';
+
+const PUBLIC_ACCESS = new Set(['yes', 'permissive', 'public']);
+const RESTRICTED_ACCESS = new Set(['customers', 'members', 'permit', 'limited', 'school', 'destination']);
 
 /** Munich city area (south, west, north, east). */
 export const MUNICH_BBOX = [48.061, 11.36, 48.248, 11.723] as const;
@@ -45,7 +56,14 @@ export const OVERPASS_URLS = [
 
 export function buildOverpassQuery(bbox: readonly number[] = MUNICH_BBOX): string {
   const sports = SUPPORTED_SPORTS.join('|');
-  return `[out:json][timeout:60];nwr["leisure"="pitch"]["sport"~"${sports}"](${bbox.join(',')});out center tags;`;
+  const b = bbox.join(',');
+  // Set 1: the pitches with tags. Set 2: ids only (no tags) of pitches inside school grounds.
+  return (
+    `[out:json][timeout:90];` +
+    `nwr["leisure"="pitch"]["sport"~"${sports}"](${b})->.p;.p out center tags;` +
+    `(way["amenity"="school"](${b});relation["amenity"="school"](${b}););map_to_area->.s;` +
+    `nwr.p(area.s);out ids;`
+  );
 }
 
 type OsmElement = {
@@ -77,8 +95,12 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
   const groups: Court[] = [];
   const bySport = new Map<Sport, Court[]>();
 
-  for (const el of json.elements ?? []) {
-    const tags = el.tags ?? {};
+  const elements = json.elements ?? [];
+  const inSchool = new Set(elements.filter((e) => !e.tags).map((e) => `${e.type}-${e.id}`));
+
+  for (const el of elements) {
+    if (!el.tags) continue;
+    const tags = el.tags;
     if (HIDDEN_ACCESS.has(tags.access ?? '')) continue;
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
@@ -101,6 +123,9 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
         near.name ??= tags.name;
         if (tags.lit === 'yes') near.lit = true;
         near.surface ??= tags.surface;
+        near.access ??= accessOf(tags.access);
+        near.hours ??= tags.opening_hours;
+        if (inSchool.has(`${el.type}-${el.id}`)) near.school = true;
       } else {
         const court: Court = {
           id: `${sport}-${el.type}-${el.id}`,
@@ -111,6 +136,9 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
           ...(tags.name ? { name: tags.name } : {}),
           ...(tags.lit === 'yes' ? { lit: true } : {}),
           ...(tags.surface ? { surface: tags.surface } : {}),
+          ...(accessOf(tags.access) ? { access: accessOf(tags.access) } : {}),
+          ...(tags.opening_hours ? { hours: tags.opening_hours } : {}),
+          ...(inSchool.has(`${el.type}-${el.id}`) ? { school: true } : {}),
         };
         list.push(court);
         groups.push(court);
@@ -119,8 +147,17 @@ export function courtsFromOverpass(json: { elements?: OsmElement[] }): Court[] {
   }
 
   for (const c of groups) {
+    // School grounds are usually only open outside school hours.
+    if (c.school && !c.access) c.access = 'restricted';
     c.lat = Math.round(c.lat * 1e6) / 1e6;
     c.lon = Math.round(c.lon * 1e6) / 1e6;
   }
   return groups;
+}
+
+function accessOf(value: string | undefined): OsmAccess | undefined {
+  if (!value) return undefined;
+  if (PUBLIC_ACCESS.has(value)) return 'public';
+  if (RESTRICTED_ACCESS.has(value)) return 'restricted';
+  return undefined;
 }
