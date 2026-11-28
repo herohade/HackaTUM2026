@@ -11,6 +11,7 @@
  */
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { CSSAnimationKeyframes } from 'react-native-reanimated';
 import Svg from 'react-native-svg';
 
 import { Animate } from '@/components/motion';
@@ -21,6 +22,7 @@ import {
   GroundShadow,
   HEAD_BOX,
   KindlHeadShapes,
+  LeftArmJoy,
   LeftArmPaddleUp,
   LeftArmRaised,
   LeftArmTucked,
@@ -31,6 +33,7 @@ import {
   PlacedHead,
   POINT_PIVOT,
   RightArmBasketball,
+  RightArmJoy,
   RightArmPaddle,
   RightArmPointing,
   RightArmTossing,
@@ -51,11 +54,14 @@ export type { KindlExpression } from './kindl-parts';
  * - `point`: winking and pointing at a map pin (intro, step 2).
  * - `jump`: jumping with a paddle up and a basketball tossed (intro, step 3).
  * - `wave`: hello, paddle in the other hand (Onboarding with Kindl).
- * - `cheer`: athlete in sweatband and bib, eyes shut with joy (Buddy found; coins earned, quest done).
+ * - `cheer`: athlete in sweatband and bib, eyes shut with joy (coins earned, quest done).
+ * - `joy`: jumping for joy with both hands up (12 Buddy found). Stands still
+ *   and has no ground shadow: the screen jumps it together with its stars
+ *   (`jumpKeyframes`) and draws a shadow that shrinks while Kindl is in the air.
  * - `think`: holding the paddle up with sleepy eyes, waiting for someone (empty spot).
  * - `paddle` / `basketball`: the mascot sheet's two hero poses.
  */
-export type KindlPose = 'hello' | 'point' | 'jump' | 'wave' | 'cheer' | 'think' | 'paddle' | 'basketball';
+export type KindlPose = 'hello' | 'point' | 'jump' | 'wave' | 'cheer' | 'joy' | 'think' | 'paddle' | 'basketball';
 
 /** How the whole figure moves. Lifts are in figure units (the figure is 300 wide). */
 type BodyMotion =
@@ -63,7 +69,9 @@ type BodyMotion =
   /** Rocks around its feet, ±degrees. */
   | { kind: 'sway'; degrees: number; duration: number }
   /** Squash, leap and land (the design's cpJump). */
-  | { kind: 'jump'; lift: number; duration: number };
+  | { kind: 'jump'; lift: number; duration: number }
+  /** The screen moves the figure, together with what it draws around it. */
+  | { kind: 'still' };
 
 /** An arm on its own layer, rotating back and forth around the shoulder. */
 type Swing = { arm: () => ReactNode; pivot: { x: number; y: number }; degrees: number; duration: number };
@@ -80,7 +88,8 @@ type PoseSpec = {
   expression: KindlExpression;
   headwear: KindlHeadwear;
   trim: RobeTrim;
-  shadow: { rx: number; ry: number };
+  /** Null when the screen draws its own, animated shadow under the figure. */
+  shadow: { rx: number; ry: number } | null;
   leftArm: () => ReactNode;
   /** Drawn on the body layer; null when the right arm is the `swing`. */
   rightArm: (() => ReactNode) | null;
@@ -162,6 +171,18 @@ const POSES: Record<KindlPose, PoseSpec> = {
     // 16 px on the 200 px figure.
     motion: { kind: 'hop', lift: 24, duration: 1100, peak: '40%' },
   },
+  joy: {
+    label: 'Kindl jumping for joy with both hands up',
+    expression: 'cheer',
+    headwear: 'none',
+    trim: 'stripe',
+    shadow: null,
+    leftArm: () => <LeftArmJoy />,
+    rightArm: () => <RightArmJoy />,
+    swing: null,
+    prop: null,
+    motion: { kind: 'still' },
+  },
   think: {
     label: 'Kindl waiting with sleepy eyes, holding a table tennis paddle',
     expression: 'sleepy',
@@ -221,9 +242,11 @@ export function Kindl({ pose, size, groundColor = colors.nightSunken }: KindlPro
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={spec.label} style={{ width, height }}>
       {/* The shadow stays on the ground while the figure moves. */}
-      <FigureLayer width={width} height={height}>
-        <GroundShadow color={groundColor} rx={spec.shadow.rx} ry={spec.shadow.ry} />
-      </FigureLayer>
+      {spec.shadow ? (
+        <FigureLayer width={width} height={height}>
+          <GroundShadow color={groundColor} rx={spec.shadow.rx} ry={spec.shadow.ry} />
+        </FigureLayer>
+      ) : null}
       <BodyMotionView motion={spec.motion} width={width} height={height} scale={scale}>
         <FigureLayer width={width} height={height}>
           <Robe trim={spec.trim} />
@@ -245,11 +268,26 @@ export function Kindl({ pose, size, groundColor = colors.nightSunken }: KindlPro
 
 type Layer = { width: number; height: number; scale: number };
 
+/**
+ * The design's cpJump: squash, leap `lift` px and land. Shared with screens
+ * that jump Kindl together with what they draw around it.
+ */
+export function jumpKeyframes(lift: number): CSSAnimationKeyframes {
+  return {
+    '0%': { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] },
+    '12%': { transform: [{ translateY: 0 }, { scaleX: 1.06 }, { scaleY: 0.93 }] },
+    '45%': { transform: [{ translateY: -lift }, { scaleX: 0.97 }, { scaleY: 1.05 }] },
+    '80%': { transform: [{ translateY: 0 }, { scaleX: 1.03 }, { scaleY: 0.97 }] },
+    '100%': { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] },
+  };
+}
+
 function BodyMotionView({ motion, width, height, scale, children }: Layer & { motion: BodyMotion; children: ReactNode }) {
-  const lift = motion.kind === 'sway' ? 0 : motion.lift * scale;
   // Sway and jump pivot on the feet (the bottom centre of the figure).
   const feet = { transformOrigin: [width / 2, height, 0] as [number, number, number] };
   switch (motion.kind) {
+    case 'still':
+      return <View style={StyleSheet.absoluteFill}>{children}</View>;
     case 'hop':
       return (
         <Animate
@@ -258,7 +296,7 @@ function BodyMotionView({ motion, width, height, scale, children }: Layer & { mo
           style={StyleSheet.absoluteFill}
           keyframes={{
             '0%': { transform: [{ translateY: 0 }] },
-            [motion.peak]: { transform: [{ translateY: -lift }] },
+            [motion.peak]: { transform: [{ translateY: -motion.lift * scale }] },
             '100%': { transform: [{ translateY: 0 }] },
           }}
         >
@@ -286,13 +324,7 @@ function BodyMotionView({ motion, width, height, scale, children }: Layer & { mo
           loop
           duration={motion.duration}
           style={[StyleSheet.absoluteFill, feet, { width, height }]}
-          keyframes={{
-            '0%': { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] },
-            '12%': { transform: [{ translateY: 0 }, { scaleX: 1.06 }, { scaleY: 0.93 }] },
-            '45%': { transform: [{ translateY: -lift }, { scaleX: 0.97 }, { scaleY: 1.05 }] },
-            '80%': { transform: [{ translateY: 0 }, { scaleX: 1.03 }, { scaleY: 0.97 }] },
-            '100%': { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] },
-          }}
+          keyframes={jumpKeyframes(motion.lift * scale)}
         >
           {children}
         </Animate>
