@@ -103,13 +103,11 @@ const HIDDEN_ACCESS = new Set(['private', 'no']);
 export const MUNICH_BBOX = [48.061, 11.36, 48.248, 11.723] as const;
 
 /**
- * Public Overpass instances, tried in order. On 2026-11-28 maps.mail.ru answered
- * this query fastest and states no request limit. overpass-api.de asks regular
- * users (all of an app's users together) for under ~100 queries a day, so it is
- * only the fallback; a production app should serve a daily snapshot instead (README).
+ * Public Overpass instances, tried in order. overpass-api.de asks regular users
+ * (all of an app's users together) for under ~100 queries a day; a production
+ * app should serve a daily snapshot instead (README).
  */
 export const OVERPASS_URLS = [
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
 ];
 
