@@ -215,7 +215,7 @@ The challenge asks for a responsive MVP that works, so the build is a web page w
 - Leaderboard per spot, "Regulars this month": days you showed up (once per day) plus matches played; #1 is the regular of the spot
 - Votes on who can play (public / sometimes / private) and opening hours, starting from OSM data
 - Create and join matches; Matches tab and You tab
-- Everything community-related is still in memory per phone, with demo data (`TODO(backend)`); notifications are local for now
+- Supabase backend: anonymous sign-in, shared data with live updates, server-side check-in verification (positions are never stored), push notifications to members. Without keys the app runs in demo mode with made-up activity
 
 ### Getting started
 
@@ -226,6 +226,8 @@ cd mobile
 npm install
 npx expo start        # scan the QR code with Expo Go (phone on the same network as the laptop)
 ```
+
+This runs in **demo mode**. To share data between phones, put the Supabase keys in `mobile/.env.local` (template: `mobile/.env.example`) and restart with `npx expo start -c`. Setup: [supabase/README.md](supabase/README.md).
 
 If the phone can't connect (eduroam blocks device-to-device traffic), use `npx expo start --tunnel`.
 `npm run web` works too, but the map is phone-only; web shows a list instead.
@@ -243,16 +245,21 @@ mobile/src/
   features/
     courts/osm.ts            Overpass query + OSM → Court conversion (groups nearby pitches)
     courts/use-courts.ts     Live OSM data, falls back to the bundled snapshot
-    community/store.ts       Check-ins + matches, IN MEMORY for now (see TODO(backend))
+    community/store.ts       Community state + actions; syncs with Supabase or runs in demo mode
+    community/backend.ts     Supabase reads/writes/realtime
+    community/leaderboard.ts Per-court scoring
+    notifications/           Local + push notifications
     location/                User location
   components/                Map, match card, buttons/chips
   theme/tokens.ts            Colours, spacing, type
   data/courts-snapshot.json  Offline copy of Munich courts (`npm run fetch-courts`)
+  lib/supabase.ts            Supabase client (null without keys)
+supabase/                    Database schema, rules, Edge Function; see supabase/README.md
 ```
 
-**Open work** (search the code for `TODO(`):
-- `TODO(backend)`: check-ins and matches only live on your phone. Swap the actions in `community/store.ts` for a real backend (Supabase/Firebase). Screens use the hooks, so they don't need to change.
-- `TODO(auth)`: everyone is "You" right now.
+**Open work:**
+- Accounts are anonymous (one per install). Linking an email so you keep your history on a new phone is not built yet.
+- Real push needs the Edge Function deployed and an EAS project id (see supabase/README.md).
 
 OSM data is © OpenStreetMap contributors (ODbL). Keep the attribution visible in the app.
 
