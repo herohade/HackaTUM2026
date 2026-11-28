@@ -1,6 +1,11 @@
 import type { Sport } from '@/features/courts/osm';
+import type { DistrictId } from '@/features/districts/districts';
 
-export type User = { id: string; name: string };
+/**
+ * A player as other people see them. `district` is their team; it is missing
+ * for people who only browse without an account, and they score for no team.
+ */
+export type User = { id: string; name: string; district?: DistrictId };
 
 /** "I'm at this court right now", expires automatically. */
 export type CheckIn = {
@@ -11,6 +16,12 @@ export type CheckIn = {
   until: number;
   /** The phone's location was at the court. Only verified check-ins score. */
   verified: boolean;
+  /**
+   * "Show me at a spot" was off: it still scores, but other players don't see
+   * you there and nobody is sent your way. TODO(backend): the server must not
+   * list hidden check-ins to anyone else.
+   */
+  hidden?: boolean;
 };
 
 /** Joining a court's community: you get notified when someone checks in there. */

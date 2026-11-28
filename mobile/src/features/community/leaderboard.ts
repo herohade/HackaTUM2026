@@ -6,18 +6,15 @@
  *   check-ins on one day still count once, so nobody can farm points
  * - playing in a match here adds a little on top
  */
+import { withSharedRanks } from '@/features/coins/standings';
 import type { CheckIn, Match, User } from '@/features/community/types';
+import { dayKey } from '@/features/time/week';
 
 export const WINDOW_DAYS = 30;
 export const POINTS_PER_VISIT = 10;
 export const POINTS_PER_MATCH = 5;
 
 export type Standing = { user: User; visits: number; matches: number; points: number; rank: number };
-
-const dayKey = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-};
 
 export function leaderboard(courtId: string, checkIns: CheckIn[], matches: Match[], now: number): Standing[] {
   const since = now - WINDOW_DAYS * 86400000;
@@ -46,11 +43,5 @@ export function leaderboard(courtId: string, checkIns: CheckIn[], matches: Match
     .filter((r) => r.points > 0)
     .sort((a, b) => b.points - a.points || b.visits - a.visits || a.user.name.localeCompare(b.user.name));
 
-  // Equal points share a rank (1, 2, 2, 4).
-  const out: Standing[] = [];
-  sorted.forEach((r, i) => {
-    const prev = out[i - 1];
-    out.push({ ...r, rank: prev && prev.points === r.points ? prev.rank : i + 1 });
-  });
-  return out;
+  return withSharedRanks(sorted);
 }

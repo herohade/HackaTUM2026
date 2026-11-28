@@ -1,0 +1,29 @@
+import { View } from 'react-native';
+
+import { Banner } from '@/components/banner';
+import { Button } from '@/components/button';
+import { checkInRefusalText, type CheckInRefusal } from '@/features/games/check-in-flow';
+import { space } from '@/theme/tokens';
+
+type Props = {
+  refusal: CheckInRefusal;
+  /** Testing only: shown in development builds, because demos rarely happen at a spot. */
+  onCheckInAnyway: () => void;
+  /** Shown when location is off, where the screen can't open "Location is off" (a form sheet). */
+  onTurnOnLocation?: () => void;
+};
+
+/** Why a check-in didn't happen, inside the map sheet and the spot's page. */
+export function CheckInRefusalNotice({ refusal, onCheckInAnyway, onTurnOnLocation }: Props) {
+  return (
+    <View style={{ gap: space.sm }}>
+      <Banner tone="orange" icon={refusal.kind === 'locating' ? 'clock' : 'pin-off'} text={checkInRefusalText(refusal)} />
+      {refusal.kind === 'turn-on-location' && onTurnOnLocation ? (
+        <Button label="Turn on location" size="sm" onPress={onTurnOnLocation} />
+      ) : null}
+      {__DEV__ && refusal.kind !== 'locating' ? (
+        <Button label="Check in anyway (testing)" variant="outline" size="sm" onPress={onCheckInAnyway} />
+      ) : null}
+    </View>
+  );
+}

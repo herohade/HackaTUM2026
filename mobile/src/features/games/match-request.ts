@@ -1,0 +1,32 @@
+/**
+ * Decisions for the match-request screen ("Buddy found!"). Pure; state in
+ * games/store.ts, request rules in games/requests.ts.
+ */
+import type { Membership } from '@/features/community/types';
+import { REQUEST_HURRY_SECONDS, type RequestStatus } from '@/features/games/requests';
+
+/** What the bottom of the screen shows: the countdown, "You're on!", or "No worries". */
+export type RequestPhase = 'waiting' | 'accepted' | 'over';
+
+export function requestPhase(status: RequestStatus): RequestPhase {
+  if (status === 'pending') return 'waiting';
+  if (status === 'accepted') return 'accepted';
+  return 'over';
+}
+
+/** "0:07". Whole seconds, rounded up, so the number reaches 0 when the bar is empty. */
+export function countdownLabel(secondsLeft: number): string {
+  const whole = Math.max(0, Math.ceil(secondsLeft));
+  const minutes = Math.floor(whole / 60);
+  return `${minutes}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+/** The last few seconds turn orange. */
+export function isHurry(secondsLeft: number): boolean {
+  return secondsLeft <= REQUEST_HURRY_SECONDS;
+}
+
+/** A member of the court's community: "Regular here" under their avatar. */
+export function isRegularAt(userId: string, courtId: string, members: Membership[]): boolean {
+  return members.some((m) => m.courtId === courtId && m.userId === userId);
+}

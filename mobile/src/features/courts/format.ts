@@ -1,8 +1,22 @@
 import { distanceMeters, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
+import { districtOfCourt } from '@/features/districts/districts';
 
+/**
+ * Title for places that show the district right next to it (the map sheet's
+ * details line, map search rows, the web list). Everywhere else use `spotName`.
+ */
 export function courtTitle(court: Court): string {
   return court.name ?? SPORTS[court.sport].label;
+}
+
+/**
+ * A spot's name on its own, in lists and sentences. Most OSM courts have no
+ * name, and "Table tennis" alone doesn't say where, so those become
+ * "Table tennis in Altstadt".
+ */
+export function spotName(court: Court): string {
+  return court.name ?? `${SPORTS[court.sport].label} in ${districtOfCourt(court).short}`;
 }
 
 export function courtDetails(court: Court, from?: { lat: number; lon: number } | null): string {

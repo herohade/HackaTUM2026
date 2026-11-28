@@ -1,0 +1,136 @@
+import { Pressable, Text, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { Card } from '@/components/card';
+import { Icon } from '@/components/icon';
+import { tap } from '@/components/tap';
+import type { User } from '@/features/community/types';
+import type { Sides } from '@/features/games/match-result';
+import { colors, radius, space, touch, type } from '@/theme/tokens';
+
+export type Side = keyof Sides;
+
+type Steppers = {
+  onStep: (side: Side, by: 1 | -1) => void;
+  /** Sets needed to win; "+" stops there. */
+  max: number;
+};
+
+type Props = {
+  me: User;
+  them: User;
+  /** Missing for a friendly game: no score was kept. */
+  score?: Sides;
+  /** Shown while entering a score. */
+  steppers?: Steppers;
+};
+
+/** Stepper colours: purple for you, teal for the other player. */
+const STEPPER_LOOK: Record<Side, Record<'minus' | 'plus', { bg: string; fg: string }>> = {
+  mine: { minus: { bg: colors.primarySoft, fg: colors.primaryText }, plus: { bg: colors.primary, fg: colors.inverse } },
+  theirs: { minus: { bg: colors.mintSoft, fg: colors.tealDeep }, plus: { bg: colors.teal, fg: colors.onTeal } },
+};
+
+const AVATAR = 54;
+/** Moves the colon down beside the digits (design: margin-top 60). */
+const COLON_DROP = 60;
+
+/** "You 2 : 1 Lena", with − and + under each score while entering it. */
+export function ScoreCard({ me, them, score, steppers }: Props) {
+  return (
+    <Card
+      elevation="high"
+      style={{
+        borderRadius: radius.card,
+        paddingVertical: space.gutter,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 0,
+      }}
+    >
+      <PlayerScore user={me} name="You" side="mine" sets={score?.mine} steppers={steppers} />
+      {score ? (
+        <Text aria-hidden style={[type.hero, { color: colors.outline, marginTop: COLON_DROP }]}>
+          :
+        </Text>
+      ) : null}
+      <PlayerScore user={them} name={them.name} side="theirs" sets={score?.theirs} steppers={steppers} />
+    </Card>
+  );
+}
+
+type PlayerScoreProps = { user: User; name: string; side: Side; sets?: number; steppers?: Steppers };
+
+function PlayerScore({ user, name, side, sets, steppers }: PlayerScoreProps) {
+  const forWhom = side === 'mine' ? 'you' : name;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: space.sm }}>
+      <Avatar name={user.name} id={user.id} size={AVATAR} />
+      <Text style={[type.label, { color: colors.text }]}>{name}</Text>
+      {sets === undefined ? null : (
+        <Text
+          accessibilityLabel={`${name}: ${sets} ${sets === 1 ? 'set' : 'sets'}`}
+          accessibilityLiveRegion="polite"
+          style={[type.score, { color: colors.text, fontVariant: ['tabular-nums'] }]}
+        >
+          {sets}
+        </Text>
+      )}
+      {steppers && sets !== undefined ? (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <StepButton
+            icon="minus"
+            look={STEPPER_LOOK[side].minus}
+            label={`One set less for ${forWhom}`}
+            disabled={sets <= 0}
+            onPress={() => steppers.onStep(side, -1)}
+          />
+          <StepButton
+            icon="plus"
+            look={STEPPER_LOOK[side].plus}
+            label={`One set more for ${forWhom}`}
+            disabled={sets >= steppers.max}
+            onPress={() => steppers.onStep(side, 1)}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type StepButtonProps = {
+  icon: 'minus' | 'plus';
+  look: { bg: string; fg: string };
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+};
+
+function StepButton({ icon, look, label, disabled, onPress }: StepButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        width: touch,
+        height: touch,
+        borderRadius: radius.sm,
+        borderCurve: 'continuous',
+        backgroundColor: look.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+      })}
+    >
+      <Icon name={icon} size={22} color={look.fg} />
+    </Pressable>
+  );
+}

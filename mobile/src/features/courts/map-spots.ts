@@ -1,0 +1,175 @@
+/**
+ * What the map shows and says about spots: filters, the sheet's details line,
+ * the busiest spot and directions. Pure.
+ */
+import { CHECK_IN_RADIUS_M } from '@/features/community/check-in';
+import type { Access } from '@/features/community/facts';
+import { amountLabel, formatDistance, spotName } from '@/features/courts/format';
+import { searchCourts } from '@/features/courts/nearby';
+import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
+import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
+import { districtOfCourt } from '@/features/districts/districts';
+
+type Point = { lat: number; lon: number };
+
+/**
+ * The map's filter chips. Live and sports combine; "My spots" narrows to
+ * communities you joined. Several sports can be on at once; none means all.
+ */
+export type SpotFilters = { liveOnly: boolean; sports: readonly Sport[]; mineOnly: boolean };
+
+/**
+ * Nothing filtered. The design shows "Live now" switched on, but with real data
+ * only a handful of spots are live, so the map opens on every spot.
+ */
+export const NO_FILTERS: SpotFilters = { liveOnly: false, sports: [], mineOnly: false };
+
+type VisibleInput = {
+  filters: SpotFilters;
+  query: string;
+  liveCounts: Map<string, number>;
+  joined: Set<string>;
+  /** What people voted (or OSM says); private spots are never shown. */
+  access: Map<string, Access>;
+};
+
+/** Every spot that passes the filters and the search. Never capped. */
+export function visibleSpots(courts: Court[], { filters, query, liveCounts, joined, access }: VisibleInput): Court[] {
+  const kept = courts.filter(
+    (c) =>
+      access.get(c.id) !== 'private' &&
+      (!filters.liveOnly || (liveCounts.get(c.id) ?? 0) > 0) &&
+      (filters.sports.length === 0 || filters.sports.includes(c.sport)) &&
+      (!filters.mineOnly || joined.has(c.id)),
+  );
+  return searchCourts(kept, query);
+}
+
+export function isFiltered(filters: SpotFilters, query: string): boolean {
+  return filters.liveOnly || filters.sports.length > 0 || filters.mineOnly || query.trim() !== '';
+}
+
+/** A sport chip: adds the sport to the filter, or takes it out again. */
+export function toggleSport(filters: SpotFilters, sport: Sport): SpotFilters {
+  const sports = filters.sports.includes(sport) ? filters.sports.filter((s) => s !== sport) : [...filters.sports, sport];
+  return { ...filters, sports };
+}
+
+/** How many spots each sport has (all spots, before filtering), for the chips' spoken labels. */
+export function countBySport(courts: Court[]): Map<Sport, number> {
+  const counts = new Map<Sport, number>();
+  for (const c of courts) counts.set(c.sport, (counts.get(c.sport) ?? 0) + 1);
+  return counts;
+}
+
+/** What the map says when the search or filters leave no spots. */
+export function nothingMatchesMessage(filters: SpotFilters, query: string): string {
+  const q = query.trim();
+  if (q) return `No spots match “${q}”.`;
+  if (filters.liveOnly && filters.sports.length === 1) return `Nobody is playing ${SPORTS[filters.sports[0]].label.toLowerCase()} right now.`;
+  if (filters.liveOnly && filters.sports.length > 1) return 'Nobody is playing these sports right now.';
+  if (filters.liveOnly) return 'Nobody is playing right now. Check in somewhere and be the first!';
+  return 'No spots match these filters.';
+}
+
+/** Sport chips, in the usual order, only for sports that have spots. */
+export function sportsOnMap(courts: Court[]): Sport[] {
+  const present = new Set(courts.map((c) => c.sport));
+  return SPORT_ORDER.filter((s) => present.has(s));
+}
+
+/** Walking at about 4.8 km/h. */
+const WALK_METERS_PER_MINUTE = 80;
+
+export function walkMinutes(meters: number): number {
+  return Math.max(1, Math.ceil(meters / WALK_METERS_PER_MINUTE));
+}
+
+/**
+ * "350 m away · 5 min walk · 2 tables" ("tables (number unknown)" when the
+ * source doesn't say). Unnamed spots (most of OSM) start with their district so
+ * two "Table tennis" sheets can be told apart.
+ */
+export function spotDetails(court: Court, from: Point | null): string {
+  const parts: string[] = [];
+  if (!court.name) parts.push(districtOfCourt(court).short);
+  if (from) {
+    const meters = distanceMeters(from.lat, from.lon, court.lat, court.lon);
+    if (meters <= CHECK_IN_RADIUS_M) parts.push("You're here");
+    else parts.push(formatDistance(meters), `${walkMinutes(meters)} min walk`);
+  }
+  parts.push(amountLabel(court));
+  if (court.lit) parts.push('floodlit');
+  return parts.join(' · ');
+}
+
+/** "4 here now" */
+export function hereNowLabel(people: number): string {
+  return `${people} here now`;
+}
+
+/** "13 people playing now" */
+export function playingNowLabel(people: number): string {
+  return `${people} ${people === 1 ? 'person' : 'people'} playing now`;
+}
+
+/** Spoken name of a map pin, as in the design: "Westpark tables, 4 playing, held by Sendling". */
+export function spotPinLabel(court: Court, live: number, heldBy: string | undefined): string {
+  const playing = live > 0 ? `${live} playing` : 'nobody playing';
+  const held = heldBy ? `, held by ${heldBy}` : '';
+  return `${spotName(court)}, ${playing}${held}`;
+}
+
+export function totalPlaying(liveCounts: Map<string, number>): number {
+  let sum = 0;
+  for (const n of liveCounts.values()) sum += n;
+  return sum;
+}
+
+/** The spot with the most people right now; undefined when nobody is playing. */
+export function busiestSpot(courts: Court[], liveCounts: Map<string, number>): Court | undefined {
+  let best: Court | undefined;
+  let most = 0;
+  for (const c of courts) {
+    const n = liveCounts.get(c.id) ?? 0;
+    if (n > most) {
+      best = c;
+      most = n;
+    }
+  }
+  return best;
+}
+
+/** "2 people at Flaucher hoop"; unnamed spots by district: "2 people in Isarvorstadt". */
+export function peopleAtSpotLabel(court: Court, people: number): string {
+  const who = `${people} ${people === 1 ? 'person' : 'people'}`;
+  return court.name ? `${who} at ${court.name}` : `${who} in ${districtOfCourt(court).short}`;
+}
+
+export type LiveSpot = { court: Court; live: number; meters: number };
+
+/** "While you wait": the nearest other spot where people are playing. */
+export function nearestLiveSpot(courts: Court[], liveCounts: Map<string, number>, from: Point, excludeId: string): LiveSpot | undefined {
+  let best: LiveSpot | undefined;
+  for (const court of courts) {
+    const live = liveCounts.get(court.id) ?? 0;
+    if (live === 0 || court.id === excludeId) continue;
+    const meters = distanceMeters(from.lat, from.lon, court.lat, court.lon);
+    if (!best || meters < best.meters) best = { court, live, meters };
+  }
+  return best;
+}
+
+export type Platform = 'ios' | 'android' | 'web';
+
+/**
+ * Walking directions in the platform's maps app. Apple Maps on iOS; the
+ * Google Maps universal link on Android (opens the app when installed);
+ * OpenStreetMap on web, the source of the court data.
+ */
+export function directionsUrl(court: Point, platform: Platform): string {
+  const to = `${court.lat},${court.lon}`;
+  if (platform === 'ios') return `maps://?daddr=${to}&dirflg=w`;
+  if (platform === 'android') return `https://www.google.com/maps/dir/?api=1&destination=${to}&travelmode=walking`;
+  return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=%3B${court.lat}%2C${court.lon}`;
+}

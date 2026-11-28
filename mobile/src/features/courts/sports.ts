@@ -1,3 +1,5 @@
+// Type-only import: scripts/check-clusters.mjs and make-map-dots.mjs load this
+// file with plain Node, which can't resolve the `@/` alias at runtime.
 import type { Sport } from '@/features/courts/osm';
 
 type SportMeta = {
@@ -19,6 +21,11 @@ export const SPORTS: Record<Sport, SportMeta> = {
   skateboard: { label: 'Skate', unit: ['spot', 'spots'], emoji: '🛹', color: '#6E4BC4' },
   boules: { label: 'Boules', unit: ['pitch', 'pitches'], emoji: '⚪', color: '#7D6648' },
 };
+
+/** For route params such as the map's `?sport=` (Home's sport cards). SPORTS has every Sport as a key. */
+export function isSport(value: string | undefined): value is Sport {
+  return value !== undefined && Object.hasOwn(SPORTS, value);
+}
 
 /** Order of the filter chips: the sports people actually meet up for first. */
 export const SPORT_ORDER: Sport[] = [

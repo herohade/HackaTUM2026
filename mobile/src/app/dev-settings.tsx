@@ -1,7 +1,7 @@
 import { ScrollView, Switch, Text, View } from 'react-native';
 
 import { Button, Card, Section } from '@/components/ui';
-import { ME, useCommunity } from '@/features/community/store';
+import { ME, serverAccountId, useCommunity } from '@/features/community/store';
 import { FLAGS, resetFlags, setFlag, useFlags, type Flag } from '@/features/flags/flags';
 import { space, type, useTokens } from '@/theme/tokens';
 
@@ -34,7 +34,7 @@ export default function DevSettingsScreen() {
         <Card>
           <Info label="Backend" value={process.env.EXPO_PUBLIC_API_URL || 'none (demo mode)'} />
           <Info label="Status" value={backend} />
-          <Info label="Your account" value={`${ME.name} (${ME.id})`} />
+          <Info label="Your account" value={`${ME.name} (${serverAccountId() ?? 'no server account'})`} />
         </Card>
       </Section>
     </ScrollView>
