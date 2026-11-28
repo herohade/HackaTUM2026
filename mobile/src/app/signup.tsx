@@ -11,9 +11,9 @@ import { AuthField } from '@/components/auth/auth-field';
 import { ConsentCheck } from '@/components/auth/consent-check';
 import { FooterLink } from '@/components/auth/footer-link';
 import { PasswordStrength } from '@/components/auth/password-strength';
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { StepProgress } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
-import { Screen } from '@/components/screen';
 import { BackButton } from '@/components/screen-header';
 import { createLocalAccount, MAX_ACCOUNTS_PER_PHONE, type CreateAccountResult } from '@/features/auth/accounts';
 import { startEmailOnboarding } from '@/features/auth/onboarding';
@@ -83,8 +83,20 @@ export default function SignUpScreen() {
     router.replace('/onboarding/kindl');
   }
 
+  const footer = (
+    <>
+      {createProblem ? (
+        <Text accessibilityLiveRegion="polite" style={[type.label, { color: colors.danger }]}>
+          {createProblem}
+        </Text>
+      ) : null}
+      <Button label={busy ? 'Creating your account…' : 'Create my account'} size="lg" disabled={busy} onPress={() => void submit()} />
+      <FooterLink prompt="Already playing?" label="Log in" onPress={() => router.dismissTo('/login')} />
+    </>
+  );
+
   return (
-    <Screen scroll contentStyle={{ gap: space.cozy }}>
+    <ScreenWithFooter footer={footer} contentStyle={{ gap: space.cozy }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46 }}>
         <BackButton />
         <StepProgress step={1} />
@@ -149,16 +161,6 @@ export default function SignUpScreen() {
       </View>
 
       <ConsentCheck checked={consent} onChange={setConsent} problem={texts.consent} />
-
-      <View style={{ marginTop: 'auto', gap: space.sm }}>
-        {createProblem ? (
-          <Text accessibilityLiveRegion="polite" style={[type.label, { color: colors.danger }]}>
-            {createProblem}
-          </Text>
-        ) : null}
-        <Button label={busy ? 'Creating your account…' : 'Create my account'} size="lg" disabled={busy} onPress={() => void submit()} />
-        <FooterLink prompt="Already playing?" label="Log in" onPress={() => router.dismissTo('/login')} />
-      </View>
-    </Screen>
+    </ScreenWithFooter>
   );
 }

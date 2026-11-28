@@ -7,6 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -86,6 +87,7 @@ function SpotPage({ court }: { court: Court }) {
   const photosOn = useFlag('courtPhotos');
   const now = useNow();
   const wall = useSpotWall(court.id);
+  const insets = useSafeAreaInsets();
 
   const title = spotName(court);
   const district = districtOfCourt(court);
@@ -108,7 +110,8 @@ function SpotPage({ court }: { court: Court }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {/* Edge to edge on Android: the end of the page (court data credits) must clear the navigation bar. */}
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <SpotHeader title={title} badge={badgeName(court)} eyebrow={eyebrow} details={details} liveCount={hereNow.length} goal={goal} />
 
         <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space.gutter, paddingTop: space.lg, gap: space.xl }}>

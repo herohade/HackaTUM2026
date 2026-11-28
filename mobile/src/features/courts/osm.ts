@@ -90,8 +90,11 @@ export const SOURCE_CREDITS: Record<CourtSource, string> = {
     '(opendata.muenchen.de/dataset/oeffentliche-spielplaetze-muenchen), dl-de/by-2-0 (govdata.de/dl-de/by-2-0); ' +
     'filtered to table tennis and merged with OpenStreetMap',
 };
-/** Short form for the map corner; the full notes are on the court and profile screens. */
-export const MAP_CREDIT = '© OpenStreetMap contributors (ODbL) · Landeshauptstadt München, dl-de/by-2-0, modified';
+/**
+ * Short form for the map corner, kept to one line on a phone ("© OpenStreetMap" is the OSMF's accepted
+ * short attribution); the full notes are on the court and profile screens.
+ */
+export const MAP_CREDIT = '© OpenStreetMap (ODbL) · LH München, dl-de/by-2-0, modified';
 
 export type OsmAccess = 'public' | 'restricted';
 

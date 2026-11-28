@@ -7,13 +7,13 @@
  * sent state says so in small print.
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { SentEnvelopeArt, SwingingKeyArt } from '@/components/auth/auth-art';
 import { AuthField } from '@/components/auth/auth-field';
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
-import { Screen } from '@/components/screen';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { checkEmail, MAX_EMAIL_LENGTH } from '@/features/auth/validation';
@@ -33,15 +33,20 @@ type Step = { kind: 'form' } | { kind: 'sent'; email: string };
 export default function ResetPasswordScreen() {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [email, setEmail] = useState('');
+  return step.kind === 'form' ? (
+    <ResetForm email={email} onChangeEmail={setEmail} onSent={(sentTo) => setStep({ kind: 'sent', email: sentTo })} />
+  ) : (
+    <ResetSent email={step.email} onAgain={() => setStep({ kind: 'form' })} />
+  );
+}
+
+/** Both steps: back to Log in on top, the step's actions pinned above the navigation bar. */
+function ResetFrame({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   return (
-    <Screen scroll>
+    <ScreenWithFooter footer={footer}>
       <BackButton label="Back to log in" onPress={backToLogIn} />
-      {step.kind === 'form' ? (
-        <ResetForm email={email} onChangeEmail={setEmail} onSent={(sentTo) => setStep({ kind: 'sent', email: sentTo })} />
-      ) : (
-        <ResetSent email={step.email} onAgain={() => setStep({ kind: 'form' })} />
-      )}
-    </Screen>
+      {children}
+    </ScreenWithFooter>
   );
 }
 
@@ -61,8 +66,15 @@ function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
     onSent(check.email);
   }
 
+  const footer = (
+    <>
+      <Button label="Send me the link" size="lg" onPress={send} />
+      <TextLink tone="light" label="I remember it, back to log in" onPress={backToLogIn} />
+    </>
+  );
+
   return (
-    <View style={{ flexGrow: 1, gap: space.lg }}>
+    <ResetFrame footer={footer}>
       <SwingingKeyArt />
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
@@ -87,17 +99,20 @@ function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
         onSubmitEditing={send}
         problem={problem}
       />
-      <View style={{ marginTop: 'auto', gap: space.sm }}>
-        <Button label="Send me the link" size="lg" onPress={send} />
-        <TextLink tone="light" label="I remember it, back to log in" onPress={backToLogIn} />
-      </View>
-    </View>
+    </ResetFrame>
   );
 }
 
 function ResetSent({ email, onAgain }: { email: string; onAgain: () => void }) {
+  const footer = (
+    <>
+      <Button label="Back to log in" size="lg" onPress={backToLogIn} />
+      <Button label="Use a different email" variant="outline" size="sm" onPress={onAgain} style={{ minHeight: 48, borderRadius: radius.xl }} />
+    </>
+  );
+
   return (
-    <View style={{ flexGrow: 1, gap: space.lg }}>
+    <ResetFrame footer={footer}>
       <SentEnvelopeArt />
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
@@ -113,13 +128,9 @@ function ResetSent({ email, onAgain }: { email: string; onAgain: () => void }) {
           Nothing after a few minutes? Look in your spam folder, or check the address for typos.
         </Text>
       </View>
-      <View style={{ marginTop: 'auto', gap: space.sm }}>
-        <Button label="Back to log in" size="lg" onPress={backToLogIn} />
-        <Button label="Use a different email" variant="outline" size="sm" onPress={onAgain} style={{ minHeight: 48, borderRadius: radius.xl }} />
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-          This demo doesn&apos;t send emails yet: accounts live on this phone, so no reset link will arrive.
-        </Text>
-      </View>
-    </View>
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
+        This demo doesn&apos;t send emails yet: accounts live on this phone, so no reset link will arrive.
+      </Text>
+    </ResetFrame>
   );
 }

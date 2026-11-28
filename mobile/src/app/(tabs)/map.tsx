@@ -41,6 +41,9 @@ import { colors, radius, space, type } from '@/theme/tokens';
 
 /** react-native-maps has no web build; there the "map" is a list and can't fly to you. */
 const HAS_MAP = process.env.EXPO_OS !== 'web';
+/** The map credit is a corner caption, smaller than `type.caption`. */
+const CREDIT_FONT_SIZE = 10;
+const CREDIT_LINE_HEIGHT = 13;
 
 export default function MapScreen() {
   const tabBarInset = useTabBarInset();
@@ -226,7 +229,15 @@ export default function MapScreen() {
             pointerEvents="none"
             style={{ flexShrink: 1, backgroundColor: colors.mapBg, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: space.xxs }}
           >
-            <Text style={[type.caption, { color: colors.muted }]}>{MAP_CREDIT}</Text>
+            {/* One small line: shrinks a little rather than wrap on narrow phones. */}
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[type.caption, { fontSize: CREDIT_FONT_SIZE, lineHeight: CREDIT_LINE_HEIGHT, color: colors.muted }]}
+            >
+              {MAP_CREDIT}
+            </Text>
           </View>
           {HAS_MAP ? (
             <IconButton icon="locate" accessibilityLabel="Centre on my location" variant="float" size={50} iconSize={24} onPress={onLocate} />

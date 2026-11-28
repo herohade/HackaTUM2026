@@ -23,6 +23,8 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel }: P
         onPress();
       }}
       style={({ pressed }) => ({
+        // Never squeezed: in a horizontal ScrollView the row scrolls, the label doesn't wrap onto a hidden line.
+        flexShrink: 0,
         minHeight: 44,
         paddingHorizontal: space.lg,
         borderRadius: radius.pill,
@@ -33,7 +35,9 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel }: P
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text style={[type.chip, { color: selected ? colors.inverse : colors.text }]}>{label}</Text>
+      <Text numberOfLines={1} textBreakStrategy="simple" style={[type.chip, { flexShrink: 0, color: selected ? colors.inverse : colors.text }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

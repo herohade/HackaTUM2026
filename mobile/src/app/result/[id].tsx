@@ -45,7 +45,7 @@ import { ANSWER_WINDOW_MS, isCompleteScore, opponentOf, scoreFrom, type Game, ty
 import { demoOpponentDisputes, markFriendly, submitScore, useGame, useMyGames } from '@/features/games/store';
 import { isRepeatThisWeek } from '@/features/points/repeat';
 import type { PlayerPoints } from '@/features/points/rules';
-import { useGamePoints } from '@/features/points/store';
+import { useGamePoints, useScoringDistrict } from '@/features/points/store';
 import { ME_ID, useMe, useSettings } from '@/features/profile/store';
 import { HOUR } from '@/features/time/week';
 import { space } from '@/theme/tokens';
@@ -137,7 +137,8 @@ function Entering({ game, view, draft }: { game: Game; view: ResultView; draft: 
 type DoneOutcome = 'confirmed' | 'friendly' | 'no-result';
 
 function Done({ game, outcome, mine }: { game: Game; outcome: DoneOutcome; mine: PlayerPoints | undefined }) {
-  const me = useMe();
+  // The spot's district, not your team: that's where Ranks counts these points.
+  const district = useScoringDistrict(game.courtId);
   const ledger = useMyLedger();
   const myGames = useMyGames();
   const { lines, total } = resultCoins(ledger, game, myGames);
@@ -146,7 +147,7 @@ function Done({ game, outcome, mine }: { game: Game; outcome: DoneOutcome; mine:
       outcome={outcome}
       lines={lines}
       total={total}
-      district={me.district === undefined ? undefined : districtById(me.district).short}
+      district={district === undefined ? undefined : districtById(district).short}
       communityPoints={communityPointsOf(outcome, mine)}
       onSeeRanks={() => router.dismissTo('/ranks')}
     />

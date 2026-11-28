@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { LiveDot } from '@/components/live-dot';
+import { tap } from '@/components/tap';
 import { useCheckIn } from '@/components/use-check-in';
 import { checkOut, useLiveCounts, useMyCheckIn, useNow, useOpenHour } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
@@ -47,8 +48,54 @@ function HomeSpot({ court, onMessage }: { court: Court } & Props) {
     else if (refusal) onMessage(checkInRefusalText(refusal));
   };
 
+  const cta =
+    hereUntil === undefined
+      ? { label: `Check in at ${name}`, run: checkInHere }
+      : { label: `Leave ${name}`, run: checkOut };
+  const openSpot = () => router.push({ pathname: '/court/[id]', params: { id: court.id } });
+
   return (
-    <SpotFrame>
+    <OpenSpotPressable onOpen={openSpot} cta={cta}>
+      <SpotFrame>
+        <SpotCardBody name={name} line={line} here={here} checkedIn={hereUntil !== undefined} cta={cta} />
+      </SpotFrame>
+    </OpenSpotPressable>
+  );
+}
+
+type Cta = { label: string; run: () => void };
+
+/**
+ * Tapping the card (anywhere but its button) opens the spot's page, as in the design. The inner button
+ * takes its own touches. A screen reader reads the card as one button, so the inner action is offered
+ * as a custom action too (iOS hides an accessible element's children).
+ */
+function OpenSpotPressable({ onOpen, cta, children }: { onOpen: () => void; cta: Cta; children: ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Opens your home spot's page"
+      accessibilityActions={[{ name: 'activate' }, { name: 'cta', label: cta.label }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'cta') cta.run();
+        else onOpen();
+      }}
+      onPress={() => {
+        tap();
+        onOpen();
+      }}
+      style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+type BodyProps = { name: string; line: string; here: number; checkedIn: boolean; cta: Cta };
+
+function SpotCardBody({ name, line, here, checkedIn, cta }: BodyProps) {
+  return (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <Eyebrow />
         {here > 0 ? (
@@ -60,13 +107,13 @@ function HomeSpot({ court, onMessage }: { court: Court } & Props) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
         <SpotText title={name} line={line} />
-        {hereUntil === undefined ? (
-          <Button label="Check in" accessibilityLabel={`Check in at ${name}`} variant="orange" size="sm" onPress={checkInHere} style={ctaStyle} />
+        {checkedIn ? (
+          <Button label="Leave" accessibilityLabel={cta.label} variant="white" size="sm" onPress={cta.run} style={ctaStyle} />
         ) : (
-          <Button label="Leave" accessibilityLabel={`Leave ${name}`} variant="white" size="sm" onPress={checkOut} style={ctaStyle} />
+          <Button label="Check in" accessibilityLabel={cta.label} variant="orange" size="sm" onPress={cta.run} style={ctaStyle} />
         )}
       </View>
-    </SpotFrame>
+    </>
   );
 }
 
