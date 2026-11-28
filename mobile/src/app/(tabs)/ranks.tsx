@@ -1,92 +1,98 @@
-// Design "6 Leaderboard" (Leaderboard.dc.html): season standings for districts, spots and buddies.
+/**
+ * Design "18 Ranks: local and beyond" (RanksScope.dc.html), replacing the old
+ * coin leaderboard: community points by scope (your home spot's regulars, the
+ * spots in your district, Munich's districts). Breadth, not wins: points come
+ * from variety (README, "Fair play"). No coin badge here; "How points work"
+ * opens the Wallet.
+ */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { CoinBadge } from '@/components/coin-badge';
+import { Button } from '@/components/button';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
-import { Podium } from '@/components/ranks-profile/podium';
-import { RankGap, RankRow } from '@/components/ranks-profile/rank-row';
+import { RankHead } from '@/components/ranks-profile/rank-head';
+import { RankGap } from '@/components/ranks-profile/rank-row';
+import { useMyDistrict, useRankScope } from '@/components/ranks-profile/rank-scope';
+import { RankScopeRow } from '@/components/ranks-profile/rank-scope-row';
 import { RankTabs } from '@/components/ranks-profile/rank-tabs';
-import { SeasonCard } from '@/components/ranks-profile/season-card';
-import { useRankBoard } from '@/components/ranks-profile/use-ranks';
 import { Screen } from '@/components/screen';
 import { useTabBarInset } from '@/components/tab-bar';
-import { useCoins } from '@/features/coins/hooks';
-import type { BoardEntry, RankTab } from '@/features/coins/ranks-board';
-import { isSignedIn } from '@/features/profile/profile';
-import { useProfile } from '@/features/profile/store';
-import { useHomeSpotId } from '@/features/profile/use-home-spot';
+import { districtById } from '@/features/districts/districts';
+import type { RankScope, ScopeRow, ScopeView } from '@/features/points/ranks-view';
 import { colors, space, type } from '@/theme/tokens';
 
-/** How your own entry is spoken on each tab. */
-const MINE_NOUN: Record<RankTab, string> = { districts: 'your district', spots: 'your home spot', buddies: 'you' };
-
-const EMPTY: Record<RankTab, string> = {
-  districts: 'No team has scored yet this season. Check in at a spot to put your district on the board.',
-  spots: 'No spot has scored yet this season. Check in somewhere to start.',
-  buddies: 'Nobody has scored yet this season. Check in at a spot to be the first.',
-};
+/** How your own row is spoken in each scope. */
+const MINE_NOUN: Record<RankScope, string> = { spot: 'you', district: 'your home spot', city: 'your district' };
 
 export default function RanksScreen() {
   const tabBarInset = useTabBarInset();
-  const coins = useCoins();
-  const [tab, setTab] = useState<RankTab>('districts');
-  const board = useRankBoard(tab);
-  const signedIn = isSignedIn(useProfile());
-  const hasHomeSpot = useHomeSpotId() !== undefined;
-  const mineNoun = MINE_NOUN[tab];
-  const { mineBelow } = board;
-  // Spots open their court (and its own "Regulars this month" board); districts and buddies have no page.
-  const openSpot = tab === 'spots' ? (entry: BoardEntry) => router.push({ pathname: '/court/[id]', params: { id: entry.id } }) : undefined;
+  const [scope, setScope] = useState<RankScope>('spot');
+  const district = useMyDistrict();
+  const result = useRankScope(scope);
+  const tabs = [
+    { id: 'spot', label: 'My spot' },
+    { id: 'district', label: district === undefined ? 'District' : districtById(district).short },
+    { id: 'city', label: 'Munich' },
+  ] as const;
 
   return (
     <Screen scroll bottomInset={tabBarInset} contentStyle={{ gap: space.cozy }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-        <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.text }]}>
           Ranks
         </Text>
-        <CoinBadge amount={coins} />
+        <Button
+          label="How points work"
+          variant="card"
+          size="sm"
+          depth={3}
+          onPress={() => router.push('/wallet')}
+          style={{ paddingHorizontal: space.cozy }}
+        />
       </View>
 
-      <SeasonCard />
-      <RankTabs value={tab} onChange={setTab} />
+      <RankTabs tabs={tabs} value={scope} onChange={setScope} accessibilityLabel="Ranking scope" />
 
-      {board.isEmpty ? (
-        <Text style={[type.body, { color: colors.muted, textAlign: 'center', paddingVertical: space.xl }]}>{EMPTY[tab]}</Text>
+      {result.kind === 'needs' ? (
+        <Text style={[type.body, { color: colors.muted, textAlign: 'center', paddingVertical: space.xl }]}>{result.text}</Text>
       ) : (
         <>
-          {/* Keyed by tab: each ranking's podium rises in fresh, the same on native and web. */}
-          <Podium key={tab} podium={board.podium} mineNoun={mineNoun} onPressEntry={openSpot} />
-          <View accessibilityRole="list" style={{ gap: space.sm }}>
-            {board.rows.map((entry) => (
-              <RankRow key={entry.id} entry={entry} mineNoun={mineNoun} onPress={openSpot ? () => openSpot(entry) : undefined} />
-            ))}
-            {mineBelow ? (
-              <>
-                <RankGap />
-                <RankRow entry={mineBelow} mineNoun={mineNoun} onPress={openSpot ? () => openSpot(mineBelow) : undefined} />
-              </>
-            ) : null}
-          </View>
+          <RankHead head={result.view.head} />
+          {result.view.rows.length === 0 ? (
+            <Text style={[type.body, { color: colors.muted, textAlign: 'center', paddingVertical: space.lg }]}>{result.whenEmpty}</Text>
+          ) : (
+            <RankList view={result.view} scope={scope} />
+          )}
+          <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>{result.view.foot}</Text>
         </>
       )}
-
-      {board.onBoard ? null : (
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>{notOnBoardHint(tab, signedIn, hasHomeSpot)}</Text>
-      )}
-      {tab === 'spots' ? (
-        <OsmCredit />
-      ) : null}
+      {scope === 'district' ? <OsmCredit /> : null}
     </Screen>
   );
 }
 
-/** Why you're not on this tab's board, and what gets you there. */
-function notOnBoardHint(tab: RankTab, signedIn: boolean, hasHomeSpot: boolean): string {
-  if (tab === 'districts' && !signedIn) return 'Sign in and pick your district to score for a team.';
-  if (tab === 'districts') return 'Your district has no coins yet this season. Every check-in scores for your team.';
-  if (tab === 'spots' && !hasHomeSpot) return 'Check in at a spot or join one to make it your home spot.';
-  if (tab === 'spots') return 'Your home spot has no coins yet this season. Check in there to put it on the board.';
-  return 'You have no coins yet this season. Check in at a spot to get on the board.';
+function RankList({ view, scope }: { view: ScopeView; scope: RankScope }) {
+  const { rows, mineBelow } = view;
+  const row = (r: ScopeRow) => (
+    <RankScopeRow
+      key={r.id}
+      row={r}
+      mineNoun={MINE_NOUN[scope]}
+      people={scope === 'spot'}
+      // Spots open their page; people and districts have none.
+      onPress={scope === 'district' ? () => router.push({ pathname: '/court/[id]', params: { id: r.id } }) : undefined}
+    />
+  );
+  return (
+    <View accessibilityRole="list" style={{ gap: space.sm }}>
+      {rows.map(row)}
+      {mineBelow ? (
+        <>
+          <RankGap />
+          {row(mineBelow)}
+        </>
+      ) : null}
+    </View>
+  );
 }
