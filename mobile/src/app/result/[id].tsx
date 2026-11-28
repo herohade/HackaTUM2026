@@ -37,14 +37,13 @@ import {
   resultBackTarget,
   resultCoins,
   resultView,
-  setsToWin,
   shownScore,
   spotPoints,
-  stepSets,
   type DoneOutcome,
   type ResultView,
   type Sides,
 } from '@/features/games/match-result';
+import { finishedScoreHint, maxScore, scoreFormat, stepScore } from '@/features/games/format';
 import type { MissingGame } from '@/features/games/game-on';
 import { isCompleteScore, opponentOf, scoreFrom, type Game, type GameStatus } from '@/features/games/results';
 import { demoOpponentDisputes, markFriendly, submitScore, useMyGames } from '@/features/games/store';
@@ -109,7 +108,8 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
 
   const friendlyOnly = settings.friendlyOnly && view.kind === 'enter';
   const editing = (view.kind === 'enter' || view.kind === 'fix') && !friendlyOnly;
-  const step = (side: Side, by: 1 | -1) => setDraft((d) => ({ ...d, [side]: stepSets(d[side], by, game.bestOf) }));
+  const format = scoreFormat(game.sport, game.bestOf);
+  const step = (side: Side, by: 1 | -1) => setDraft((d) => ({ ...d, [side]: stepScore(d[side], by, format) }));
   const showFriendlyNote = friendlyOnly || (view.kind === 'done' && view.outcome === 'friendly');
 
   // Design "15": a confirmed game with someone you already played this week explains the weekly rule.
@@ -130,7 +130,8 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
         me={me}
         them={them}
         score={editing ? draft : shownScore(game, status, ME_ID)}
-        steppers={editing ? { onStep: step, max: setsToWin(game.bestOf) } : undefined}
+        steppers={editing ? { onStep: step, max: maxScore(format) } : undefined}
+        format={format}
       />
       {showFriendlyNote ? (
         <FriendlyNote />
@@ -168,8 +169,8 @@ function Entering({ game, view, draft, onOtherOptions }: EnteringProps) {
   return (
     <EnterActions
       view={view.kind === 'fix' ? 'fix' : 'enter'}
-      setsToWin={setsToWin(game.bestOf)}
-      canConfirm={isCompleteScore(score, game.bestOf)}
+      confirmHint={finishedScoreHint(scoreFormat(game.sport, game.bestOf))}
+      canConfirm={isCompleteScore(score, game)}
       onConfirm={submit}
       onFriendly={() => warnIfUnexpected(markFriendly(game.id))}
       onOtherOptions={onOtherOptions}

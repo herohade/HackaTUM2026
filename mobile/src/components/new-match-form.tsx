@@ -6,7 +6,8 @@ import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { LEVEL_LABEL } from '@/components/match-row';
 import { Stepper } from '@/components/ui';
-import { createMatch } from '@/features/community/store';
+import { canStartNow, hoursLabel, matchStartHours } from '@/features/community/facts';
+import { createMatch, useCourtFacts } from '@/features/community/store';
 import type { Level } from '@/features/community/types';
 import type { Court, Sport } from '@/features/courts/osm';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
@@ -23,6 +24,9 @@ const DEFAULT_TITLE: Record<Sport, string> = {
 };
 
 const LEVELS = Object.keys(LEVEL_LABEL) as Level[];
+
+/** The "Now" chip's value in `hour` (a real hour is 0–23). */
+const NOW = -1;
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 22;
@@ -48,11 +52,15 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
   const [level, setLevel] = useState<Level>('casual');
   const [note, setNote] = useState('');
 
-  // Today: only hours still ahead. Courts are outdoors, so 7:00 to 22:00.
+  // The court's opening hours (votes, else OpenStreetMap); unknown: 7:00 to midnight.
+  const openingHours = useCourtFacts(court).hours.answer;
+  const now = new Date();
+  const startNowOk = day === 0 && canStartNow(openingHours, now);
   const hours = useMemo(() => {
-    const first = day === 0 ? Math.max(7, new Date().getHours() + 1) : 7;
-    return Array.from({ length: Math.max(0, 23 - first) }, (_, i) => first + i);
-  }, [day]);
+    const date = new Date();
+    date.setDate(date.getDate() + day);
+    return matchStartHours(openingHours, date, new Date());
+  }, [day, openingHours]);
 
   const pickDay = (next: 0 | 1) => {
     setDay(next);
@@ -62,8 +70,10 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
   const create = () => {
     if (hour == null) return;
     const start = new Date();
-    start.setDate(start.getDate() + day);
-    start.setHours(hour, 0, 0, 0);
+    if (hour !== NOW) {
+      start.setDate(start.getDate() + day);
+      start.setHours(hour, 0, 0, 0);
+    }
     createMatch({
       courtId: court.id,
       sport: court.sport,
@@ -96,16 +106,22 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
           <Chip label="Today" selected={day === 0} onPress={() => pickDay(0)} />
           <Chip label="Tomorrow" selected={day === 1} onPress={() => pickDay(1)} />
         </View>
-        {hours.length === 0 ? (
-          <Text style={[type.body, { color: colors.muted }]}>It&apos;s late. Plan for tomorrow instead.</Text>
+        {hours.length === 0 && !startNowOk ? (
+          <Text style={[type.body, { color: colors.muted }]}>
+            {day === 0 ? 'No more start times today. Plan for tomorrow instead.' : 'Closed tomorrow, by its opening hours.'}
+          </Text>
         ) : (
           // Bottom padding leaves room for the chips' shadow, which the scroll view would clip.
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.xs }}>
+            {startNowOk ? <Chip label="Now" selected={hour === NOW} onPress={() => setHour(NOW)} /> : null}
             {hours.map((h) => (
               <Chip key={h} label={`${h}:00`} selected={hour === h} onPress={() => setHour(h)} />
             ))}
           </ScrollView>
         )}
+        <Text style={[type.caption, { color: colors.muted }]}>
+          {openingHours ? `Open: ${hoursLabel(openingHours)}` : 'Opening hours not known yet'}
+        </Text>
       </Field>
 
       <Field label="Players, including you">

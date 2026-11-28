@@ -53,6 +53,34 @@ export function isOpenAt(value: string, now: Date): boolean | null {
   return m ? h >= Number(m[1]) && h < Number(m[2]) : null;
 }
 
+/** When the opening hours are unknown: a sensible day for an outdoor court, until midnight. */
+const UNKNOWN_HOURS = { from: 7, to: 24 };
+
+/**
+ * Start hours for a planned match on `day` (any time that day), at `hours`
+ * (a value from the tally; undefined when nobody knows). Today only lists full
+ * hours still ahead of `now`. An hour counts when the court is open at its start.
+ */
+export function matchStartHours(hours: string | undefined, day: Date, now: Date): number[] {
+  const out: number[] = [];
+  for (let h = 0; h < 24; h++) {
+    const at = new Date(day);
+    at.setHours(h, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) continue;
+    const open = hours ? isOpenAt(hours, at) : null;
+    if (open === true || (open === null && h >= UNKNOWN_HOURS.from && h < UNKNOWN_HOURS.to)) out.push(h);
+  }
+  return out;
+}
+
+/** Can a match start right now: open by the known hours, or within the default day when unknown. */
+export function canStartNow(hours: string | undefined, now: Date): boolean {
+  const open = hours ? isOpenAt(hours, now) : null;
+  if (open !== null) return open;
+  const h = now.getHours();
+  return h >= UNKNOWN_HOURS.from && h < UNKNOWN_HOURS.to;
+}
+
 export type Tally = {
   /** Every option with at least one vote, plus the presets, most votes first. */
   options: { value: string; votes: number }[];
