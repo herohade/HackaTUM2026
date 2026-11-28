@@ -329,5 +329,9 @@ describe('demo seed', () => {
     assert.ok(Date.now() - started < 5000, `seeding took ${Date.now() - started} ms`);
     assert.equal(s.players, 1000);
     assert.ok(s.courts > 50 && s.hereNow > 10, JSON.stringify(s));
+    const s2 = seedDemo(db, snapshot, { lat: 48.1374, lon: 11.5755 }, { players: 1000, online: 150 });
+    assert.equal(s2.hereNow, 150, '--online sets exactly how many are playing now');
+    const live = (db.prepare('select count(distinct user_id) as n from check_ins where until > ?').get(Date.now()) as { n: number }).n;
+    assert.equal(live, 150, 'each online player checked in once');
   });
 });
