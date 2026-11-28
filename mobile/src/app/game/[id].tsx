@@ -42,8 +42,8 @@ export default function GameOnScreen() {
     return (
       <NotFound
         tone="night"
-        title="This game is gone"
-        text="It may have been cancelled. Check in at a court to find a buddy."
+        title="Game cancelled"
+        text="The game was cancelled, so it doesn't count for anyone. Check in at a court to find another buddy."
         backLabel="Back to map"
         onBack={backToMap}
       />
