@@ -3,6 +3,8 @@
  * React or the store; store.ts calls these and keeps the UI state.
  * The server returns rows already shaped like the app's types.
  */
+import { AppState } from 'react-native';
+
 import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import type { Court, Sport } from '@/features/courts/osm';
 import { isDistrictId, type DistrictId } from '@/features/districts/districts';
@@ -141,7 +143,9 @@ const ALL: Table[] = ['members', 'checkIns', 'matches', 'votes', 'photos', 'budd
 
 async function load<K extends Table>(table: K) {
   const state = await api<Record<Table, unknown>>('GET', `/state?tables=${table}`);
-  return state[table];
+  const rows = state[table];
+  if (!Array.isArray(rows)) throw new Error(`The server sent no ${table}`);
+  return rows;
 }
 
 export const loadMembers = async () => (await load('members')) as Membership[];
@@ -174,35 +178,69 @@ export async function subscribe(onChange: (table: Table) => void): Promise<() =>
   let closed = false;
   let retries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastMessageAt = Date.now();
 
   const connect = () => {
-    ws = new WebSocket(realtimeUrl());
-    ws.onopen = () => {
-      if (retries > 0) ALL.forEach(onChange);
+    const socket = new WebSocket(realtimeUrl());
+    ws = socket;
+    lastMessageAt = Date.now();
+    socket.onopen = () => {
+      if (retries > 0) ALL.forEach((table) => onChange(table));
       retries = 0;
     };
-    ws.onmessage = (e) => {
+    socket.onmessage = (e) => {
+      lastMessageAt = Date.now();
       try {
         const msg = JSON.parse(String(e.data)) as { type: string; tables?: Table[] };
-        if (msg.type === 'changed') msg.tables?.forEach(onChange);
+        if (msg.type === 'changed') msg.tables?.forEach((table) => onChange(table));
       } catch {
         // ignore malformed messages
       }
     };
-    ws.onclose = () => {
-      if (closed) return;
+    socket.onclose = () => {
+      // An old socket we replaced (see `reconnect`) closing late isn't news.
+      if (closed || ws !== socket) return;
       retries++;
       timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** Math.min(retries, 5)));
     };
   };
+
+  /** Drop the current socket and open a new one; reopening reloads every table. */
+  const reconnect = () => {
+    if (closed) return;
+    clearTimeout(timer);
+    const old = ws;
+    ws = null;
+    old?.close();
+    retries = Math.max(retries, 1);
+    connect();
+  };
+
+  // The server sends {"type":"ping"} every 25 s. After a network switch Android can keep a dead
+  // socket that never fires onclose; without this, live updates silently stopped until a restart.
+  const watchdog = setInterval(() => {
+    if (Date.now() - lastMessageAt > STALE_SOCKET_MS) reconnect();
+  }, 10000);
+  // Back from the background: the socket may have died while the phone slept.
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active' && Date.now() - lastMessageAt > FOREGROUND_RECHECK_MS) reconnect();
+  });
+
   connect();
 
   return () => {
     closed = true;
     clearTimeout(timer);
+    clearInterval(watchdog);
+    appState.remove();
     ws?.close();
   };
 }
+
+/** Longer than two server pings (25 s apart): no message for this long means the socket is dead. */
+const STALE_SOCKET_MS = 60000;
+/** Coming back to the app after this long without a message: reconnect at once instead of waiting. */
+const FOREGROUND_RECHECK_MS = 30000;
 
 // ---------- writes ----------
 
