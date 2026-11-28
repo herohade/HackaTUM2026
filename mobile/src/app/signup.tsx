@@ -14,6 +14,7 @@ import { PasswordStrength } from '@/components/auth/password-strength';
 import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { StepProgress } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
+import { BrandLockup } from '@/components/brand';
 import { BackButton } from '@/components/screen-header';
 import { MAX_ACCOUNTS_PER_PHONE } from '@/features/auth/accounts';
 import { startEmailOnboarding } from '@/features/auth/onboarding';
@@ -44,7 +45,7 @@ function createProblemFor(result: Exclude<SignUpResult, { ok: true }>): string {
     case 'rate-limited':
       return 'Too many tries. Wait a minute, then try again.';
     case 'unavailable':
-      return 'Couldn’t reach Come Play. Check your connection and try again.';
+      return 'Couldn’t reach Meetball. Check your connection and try again.';
   }
 }
 
@@ -115,6 +116,7 @@ export default function SignUpScreen() {
       </View>
 
       <View style={{ gap: space.xs }}>
+        <BrandLockup size={22} tone="onLight" />
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
           Join the game
         </Text>
