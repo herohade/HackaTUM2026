@@ -1,12 +1,14 @@
 /**
  * Design "1 Welcome and sign in" (Main.dc.html). Shown while the profile is
  * new: the tabs layout redirects here until you sign in or choose to browse.
- * TODO(auth): both "Continue with …" buttons lead to a local profile setup.
+ * "Continue with Google" goes through onboarding (Kindl, then Pick your home
+ * spot); "Continue with email" opens Log in. TODO(auth): both stay on this phone.
  */
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { continueWithGoogle } from '@/components/auth/navigation';
 import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
@@ -64,15 +66,15 @@ export default function WelcomeScreen() {
             label="Continue with Google"
             icon="user"
             variant="white"
-            accessibilityHint="Sets up your profile on this phone"
-            onPress={() => router.push({ pathname: '/setup', params: { method: 'google' } })}
+            accessibilityHint="Google sign-in isn't connected yet; sets up your profile on this phone"
+            onPress={continueWithGoogle}
             style={{ minHeight: GOOGLE_BUTTON_HEIGHT }}
           />
           <Button
             label="Continue with email"
             variant="outlineNight"
-            accessibilityHint="Sets up your profile on this phone"
-            onPress={() => router.push({ pathname: '/setup', params: { method: 'email' } })}
+            accessibilityHint="Log in or create an account"
+            onPress={() => router.push('/login')}
           />
           <TextLink tone="night" label="Just look at the map first" accessibilityHint="No account needed" onPress={browse} />
         </View>
