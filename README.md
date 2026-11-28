@@ -1,6 +1,8 @@
-# HackaTUM 2026 – Munich Sports
+# Meetball – HackaTUM 2026
 
-A mobile app for finding sport places in Munich (City of Munich challenge).
+<img src="mobile/assets/images/logo-mark.png" alt="Meetball logo: an orange ball with a white headband" width="160">
+
+**Meetball** is a mobile app for finding sport places in Munich and meeting people to play with (City of Munich challenge).
 
 > **Every table gets its Stammtisch.**
 

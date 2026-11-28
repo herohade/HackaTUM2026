@@ -3,6 +3,7 @@ import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { Nunito_900Black_Italic } from '@expo-google-fonts/nunito/900Black_Italic';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
@@ -70,6 +71,7 @@ export default function RootLayout() {
     [fonts.body]: Nunito_600SemiBold,
     [fonts.bodyBold]: Nunito_700Bold,
     [fonts.bodyHeavy]: Nunito_800ExtraBold,
+    [fonts.brand]: Nunito_900Black_Italic,
   });
 
   useEffect(() => {
