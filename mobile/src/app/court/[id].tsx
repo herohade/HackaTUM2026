@@ -9,6 +9,7 @@ import { Avatars, Button, Chip, Empty, Section, Stepper } from '@/components/ui'
 import { VoteCard } from '@/components/vote-card';
 import { ACCESS_OPTIONS, hoursLabel, isOpenAt, type Access } from '@/features/community/facts';
 import {
+  CHECK_IN_RADIUS_M,
   checkIn,
   checkOut,
   joinCommunity,
@@ -32,9 +33,6 @@ const DURATIONS = [
   { label: '1 hour', minutes: 60 },
   { label: '2 hours', minutes: 120 },
 ];
-
-/** You have to be this close to a court for a check-in to count. */
-const CHECK_IN_RADIUS_M = 150;
 
 const ACCESS_SUMMARY: Record<Access, string> = {
   public: 'Public',
@@ -76,7 +74,7 @@ function CourtDetail({ court }: { court: Court }) {
       setCheckInError(`You're ${formatDistance(distance)}. Check in when you're at the court.`);
     } else {
       setCheckInError(null);
-      checkIn(court.id, minutes, true);
+      checkIn(court.id, minutes, location);
     }
   };
 
@@ -197,7 +195,8 @@ function CourtDetail({ court }: { court: Court }) {
                     variant="quiet"
                     onPress={() => {
                       setCheckInError(null);
-                      checkIn(court.id, minutes, true);
+                      // Pretend to stand at the court. Dev builds only.
+                      checkIn(court.id, minutes, { lat: court.lat, lon: court.lon });
                     }}
                   />
                 )}

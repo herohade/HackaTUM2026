@@ -38,7 +38,8 @@
         {
           "locationWhenInUsePermission": "Your location is used to show sport courts near you."
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

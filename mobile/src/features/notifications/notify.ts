@@ -6,6 +6,7 @@
  * member of that court instead (expo-notifications push tokens + Expo push
  * service). Remote push doesn't work in Expo Go on Android; it needs a dev build.
  */
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 
 const supported = process.env.EXPO_OS === 'ios' || process.env.EXPO_OS === 'android';
@@ -60,4 +61,23 @@ export function onNotificationTap(open: (courtId: string) => void): () => void {
     if (typeof courtId === 'string') open(courtId);
   });
   return () => sub.remove();
+}
+
+/**
+ * This phone's Expo push token, or null if push isn't possible here:
+ * web, no permission, no EAS project id (run `npx eas-cli init` once), or
+ * Expo Go on Android, which can't receive remote push (use a dev build).
+ */
+export async function getPushToken(): Promise<string | null> {
+  if (!supported) return null;
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+  if (!projectId) return null;
+  try {
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (!granted) return null;
+    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  } catch (e) {
+    console.warn('No push token:', e);
+    return null;
+  }
 }
