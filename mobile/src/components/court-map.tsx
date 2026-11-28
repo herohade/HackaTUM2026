@@ -45,13 +45,19 @@ const CLUSTER_RADIUS = 48;
 /** Load markers a little beyond the screen edge, so a short pan shows no gaps. */
 const PAD = 0.6;
 
-/** Heat around live courts: stacked translucent circles, gold → orange → red towards the centre. */
+/**
+ * Heat around live courts: stacked translucent circles, gold → orange → red
+ * towards the centre. Sized in screen points (converted to metres for the
+ * current zoom), so the glow looks the same at every zoom and only grows
+ * with the number of people there.
+ */
 const HEAT_RINGS = [
-  { scale: 1, color: 'rgba(242, 183, 5, 0.16)' },
-  { scale: 0.62, color: 'rgba(245, 130, 20, 0.2)' },
-  { scale: 0.32, color: 'rgba(230, 60, 30, 0.26)' },
+  { scale: 1, color: 'rgba(255, 196, 0, 0.22)' },
+  { scale: 0.66, color: 'rgba(255, 128, 0, 0.3)' },
+  { scale: 0.36, color: 'rgba(235, 45, 20, 0.38)' },
 ];
-const heatRadius = (people: number) => Math.min(120 + 70 * people, 600);
+/** Glow radius in screen points: 44 for one person, up to 104 for six or more. */
+const heatPoints = (people: number) => 32 + 12 * Math.min(people, 6);
 /** Live pins grow with the number of people there, up to 6. */
 const pinSize = (people: number) => 34 + Math.min(people, 6) * 6;
 
@@ -169,6 +175,8 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
 
   // Heat is drawn for every live court, even off-screen ones, so it's visible while panning.
   const hot = useMemo(() => shown.filter((c) => (liveCounts.get(c.id) ?? 0) > 0), [shown, liveCounts]);
+  /** Metres per screen point at the current zoom, to keep the heat a constant size on screen. */
+  const metresPerPoint = (region.longitudeDelta * 111320 * Math.cos((region.latitude * Math.PI) / 180)) / width;
 
   return (
     <MapView
@@ -191,7 +199,7 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
       toolbarEnabled={false}
     >
       {hot.map((court) => (
-        <Heat key={`heat-${court.id}`} court={court} people={liveCounts.get(court.id) ?? 0} />
+        <Heat key={`heat-${court.id}`} court={court} radius={heatPoints(liveCounts.get(court.id) ?? 0) * metresPerPoint} />
       ))}
       {items.map((item) =>
         item.kind === 'group' ? (
@@ -306,8 +314,7 @@ const LiveMarker = memo(function LiveMarker(props: { court: Court; live: number;
   );
 });
 
-const Heat = memo(function Heat({ court, people }: { court: Court; people: number }) {
-  const r = heatRadius(people);
+const Heat = memo(function Heat({ court, radius: r }: { court: Court; radius: number }) {
   return HEAT_RINGS.map((ring, i) => (
     <Circle
       key={i}

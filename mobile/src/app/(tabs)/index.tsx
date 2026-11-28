@@ -156,7 +156,7 @@ export default function CourtsScreen() {
             style={{ backgroundColor: t.live, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: space.lg, ...floating }}
           >
             <Text style={[type.label, { color: t.onLive, fontVariant: ['tabular-nums'] }]}>
-              {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
+              🔥 {playingNow} {playingNow === 1 ? 'person' : 'people'} playing now
             </Text>
           </Pressable>
         ) : (
