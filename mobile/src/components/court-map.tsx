@@ -5,7 +5,7 @@ import Supercluster from 'supercluster';
 
 import { DOT, GROUP, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
 import type { Access } from '@/features/community/facts';
-import { GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
+import { fitZoom, GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
 import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import type { LatLon } from '@/features/location/use-location';
@@ -76,9 +76,8 @@ const deltaFor = (zoom: number, width: number) => (360 * (width / 256)) / 2 ** z
 
 export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLocation, recenterKey }: CourtMapProps) {
   const map = useRef<MapView>(null);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [region, setRegion] = useState<Region>(MUNICH);
-  const regionRef = useRef(region);
 
   useEffect(() => {
     if (recenterKey > 0 && userLocation) {
@@ -89,10 +88,7 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
     }
   }, [recenterKey, userLocation]);
 
-  const onRegionChangeComplete = useCallback((r: Region) => {
-    regionRef.current = r;
-    setRegion(r);
-  }, []);
+  const onRegionChangeComplete = useCallback((r: Region) => setRegion(r), []);
 
   const shown = useMemo(() => courts.filter((c) => access.get(c.id) !== 'private'), [courts, access]);
   const byId = useMemo(() => new Map(shown.map((c) => [c.id, c])), [shown]);
@@ -121,17 +117,21 @@ export function CourtMap({ courts, liveCounts, access, joined, onSelect, userLoc
   }, [shown, liveCounts, joined]);
 
   /**
-   * Tapping a cluster zooms in on it until it splits into smaller clusters or
-   * courts: at least one zoom level per tap, so it always visibly opens up.
+   * Tapping a cluster opens it: zoom so all its courts fill the screen. A big
+   * cluster opens into its smaller clusters, a small one zooms in close. It
+   * always zooms at least to where the cluster splits.
    */
   const expand = useCallback(
-    (clusterId: number, lat: number, lon: number) => {
-      const current = zoomOf(regionRef.current, width);
-      const target = Math.min(Math.max(index.getClusterExpansionZoom(clusterId), Math.floor(current) + 1), CLUSTER_MAX_ZOOM + 2);
-      const delta = deltaFor(target, width);
-      map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: delta, longitudeDelta: delta }, 500);
+    (clusterId: number) => {
+      const leaves = index.getLeaves(clusterId, Infinity).map((f) => f.geometry.coordinates as [number, number]);
+      const fit = fitZoom(leaves, width, height);
+      const target = Math.min(Math.max(fit.zoom, index.getClusterExpansionZoom(clusterId)), CLUSTER_MAX_ZOOM + 2);
+      const lonDelta = deltaFor(target, width);
+      // Match the screen's shape so the map doesn't zoom out to fit a square.
+      const latDelta = lonDelta * Math.cos((fit.lat * Math.PI) / 180) * (height / width);
+      map.current?.animateToRegion({ latitude: fit.lat, longitude: fit.lon, latitudeDelta: latDelta, longitudeDelta: lonDelta }, 500);
     },
-    [index, width],
+    [index, width, height],
   );
 
   const zoom = zoomOf(region, width);
@@ -230,7 +230,7 @@ const GroupMarker = memo(function GroupMarker(props: {
   lon: number;
   count: number;
   sport: Sport;
-  onExpand: (id: number, lat: number, lon: number) => void;
+  onExpand: (id: number) => void;
 }) {
   const { id, lat, lon, count, sport, onExpand } = props;
   const i = groupIndex(count);
@@ -242,7 +242,7 @@ const GroupMarker = memo(function GroupMarker(props: {
       tracksViewChanges={false}
       zIndex={5}
       accessibilityLabel={`${GROUP_LABELS[i]} courts, mostly ${SPORTS[sport].label}. Zoom in`}
-      onPress={() => onExpand(id, lat, lon)}
+      onPress={() => onExpand(id)}
     />
   );
 });
