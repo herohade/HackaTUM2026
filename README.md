@@ -262,6 +262,7 @@ The challenge asks for a responsive MVP that works, so the build is a web page w
 - Leaderboard per spot, "Regulars this month": days you showed up (once per day) plus matches played; #1 is the regular of the spot
 - Votes on who can play (public / sometimes / private) and opening hours, starting from OSM data
 - Create and join matches; Matches tab and You tab
+- Court photos (feature flag `courtPhotos`): photos linked in OpenStreetMap (with author and licence) plus photos members upload
 - Own backend on a laptop (`server/`: Node + SQLite): anonymous accounts, shared data with live updates over a WebSocket, server-side check-in verification (positions are never stored), push notifications to members. Without it the app runs in demo mode with made-up activity
 
 ### Getting started
@@ -283,6 +284,8 @@ cd mobile && npx expo start -c
 ```
 
 Details: [server/README.md](server/README.md).
+
+**Feature flags:** You tab → *Developer settings* switches features on and off on that phone (saved on the device). Add new flags in `mobile/src/features/flags/flags.ts` and read them with `useFlag('name')`.
 
 If the phone can't connect (eduroam blocks device-to-device traffic), use `npx expo start --tunnel`.
 `npm run web` works too, but the map is phone-only; web shows a list instead.

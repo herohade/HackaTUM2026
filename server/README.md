@@ -1,7 +1,7 @@
 # Backend (Node + SQLite)
 
 Runs on one laptop and lets every phone share check-ins, communities, matches, votes and leaderboards, with live updates and push notifications.
-The data is a single SQLite file: `server/data/munich-sports.db`.
+The data is a single SQLite file, `server/data/munich-sports.db`, plus uploaded court photos in `server/data/photos/`.
 
 Without the backend the app runs in demo mode (made-up activity, nothing shared).
 
@@ -27,7 +27,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 
 - Phones must be on the same network as the laptop. Some networks (eduroam) block phone-to-laptop traffic; use a phone hotspot instead.
 - If the laptop's IP changes, update `.env.local` and restart Expo with `-c`.
-- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`.
+- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`, `PHOTOS_DIR`.
 - Start from scratch: stop the server and delete `server/data/`. Phones create a new account automatically.
 
 ## What it does
@@ -36,12 +36,15 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 | --- | --- |
 | `POST /auth/anonymous` | New anonymous account → `{ user, token }`. Max 30 per IP per hour. |
 | `GET /me`, `POST /me/name` | Who you are; change your display name |
-| `GET /state?tables=members,checkIns,matches,votes` | Community data (check-ins and matches from the last 30 days) |
+| `GET /state?tables=members,checkIns,matches,votes,photos` | Community data (check-ins and matches from the last 30 days) |
 | `POST /courts` | Copy of an OSM court the first time someone uses it. First writer wins, so a court can't be moved later. |
 | `POST`/`DELETE /courts/:id/members` | Join / leave a court's community |
 | `POST /check-ins`, `POST /check-out` | Check in with the phone's position; the server decides **verified** (within 150 m). The position is never stored. |
 | `POST /matches`, `POST`/`DELETE /matches/:id/players` | Host / join / leave a match. Full matches answer 409. The host leaving cancels it. |
 | `PUT /votes` | Vote on access or opening hours (`value: null` takes it back) |
+| `POST /courts/:id/photos` | Members add a photo (`{ data: base64 }`): only real JPEG/PNG, max 2 MB, 10 per person per hour |
+| `GET /photos/:id` | The photo file (public by its unguessable id, so the app's image view can load it) |
+| `DELETE /photos/:id` | Remove your own photo (the file is deleted too) |
 | `POST /push-tokens` | Register the phone's Expo push token |
 | `GET /health` | Liveness check |
 | `WS /realtime?token=…` | Sends `{"type":"changed","tables":[…]}` after every change; the app reloads those tables |

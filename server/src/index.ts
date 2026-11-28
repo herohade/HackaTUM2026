@@ -4,7 +4,8 @@
  *   cd server && npm install && npm start
  *
  * Env: PORT (8787), HOST (0.0.0.0 = reachable from phones on the same network),
- * DB_PATH (server/data/munich-sports.db), EXPO_PUSH_URL (only for tests).
+ * DB_PATH (server/data/munich-sports.db), PHOTOS_DIR (server/data/photos),
+ * EXPO_PUSH_URL (only for tests).
  */
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,8 @@ const host = process.env.HOST ?? '0.0.0.0';
 const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/munich-sports.db', import.meta.url));
 
 const db = openDb(dbPath);
-const server = createApp(db, { pushUrl: process.env.EXPO_PUSH_URL, log: true });
+const photosDir = process.env.PHOTOS_DIR ?? fileURLToPath(new URL('../data/photos', import.meta.url));
+const server = createApp(db, { pushUrl: process.env.EXPO_PUSH_URL, log: true, photosDir });
 
 server.listen(port, host, () => {
   console.log(`Munich sports backend running (SQLite: ${dbPath})`);

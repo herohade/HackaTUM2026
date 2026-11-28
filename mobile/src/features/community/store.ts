@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ACCESS_OPTIONS, HOURS_PRESETS, hoursFromOsm, tally, type Access } from '@/features/community/facts';
 import * as backend from '@/features/community/backend';
 import { leaderboard, type Standing } from '@/features/community/leaderboard';
-import type { CheckIn, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
+import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import { courtTitle } from '@/features/courts/format';
 import { distanceMeters, type Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
@@ -33,6 +33,8 @@ type State = {
   checkIns: CheckIn[];
   matches: Match[];
   votes: Vote[];
+  /** Newest first. */
+  photos: CourtPhoto[];
   seeded: boolean;
   backend: BackendStatus;
   /** This phone gets real push notifications, so no in-app ones are needed. */
@@ -44,6 +46,7 @@ let state: State = {
   checkIns: [],
   matches: [],
   votes: [],
+  photos: [],
   seeded: false,
   backend: backend.backendEnabled ? 'connecting' : 'off',
   pushReady: false,
@@ -103,14 +106,15 @@ export function startCommunity() {
 }
 
 async function reloadAll() {
-  const [members, checkIns, matches, votes] = await Promise.all([
+  const [members, checkIns, matches, votes, photos] = await Promise.all([
     backend.loadMembers(),
     backend.loadCheckIns(),
     backend.loadMatches(),
     backend.loadVotes(),
+    backend.loadPhotos(),
   ]);
   applyCheckIns(checkIns);
-  setState({ members, matches, votes });
+  setState({ members, matches, votes, photos });
 }
 
 /** Realtime fires once per row; wait a moment and reload the table once. */
@@ -291,6 +295,19 @@ export function vote(courtId: string, topic: Topic, value: string) {
   }, ['votes']);
 }
 
+/** Add a photo of a court you're a member of. `uri` shows it right away; `base64` is uploaded. */
+export function addPhoto(courtId: string, photo: { uri: string; base64: string }) {
+  const local: CourtPhoto = { id: uid(), courtId, user: { ...ME }, createdAt: Date.now(), uri: photo.uri };
+  setState({ photos: [local, ...state.photos] });
+  remote(() => backend.addPhoto(courtId, photo.base64), ['photos']);
+}
+
+/** Remove one of your own photos. */
+export function removePhoto(photoId: string) {
+  setState({ photos: state.photos.filter((p) => p.id !== photoId) });
+  remote(() => backend.removePhoto(photoId), ['photos']);
+}
+
 // ---------- hooks ----------
 
 export function useCommunity(): State {
@@ -332,6 +349,11 @@ export function useCourtCommunity(courtId: string) {
     memberCount: members.filter((m) => m.courtId === courtId).length,
     isMember: members.some((m) => m.courtId === courtId && m.userId === ME.id),
   };
+}
+
+export function useCourtPhotos(courtId: string): CourtPhoto[] {
+  const { photos } = useCommunity();
+  return useMemo(() => photos.filter((p) => p.courtId === courtId), [photos, courtId]);
 }
 
 export function useLeaderboard(courtId: string): Standing[] {

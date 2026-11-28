@@ -61,6 +61,11 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   }
 }
 
+/** Where the server serves an uploaded photo (public by its unguessable id). */
+export function photoUrl(id: string): string {
+  return `${base}/photos/${id}`;
+}
+
 export function realtimeUrl(): string {
   if (!base) throw new Error('EXPO_PUBLIC_API_URL is not set');
   return `${base.replace(/^http/, 'ws')}/realtime?token=${encodeURIComponent(session.get() ?? '')}`;

@@ -78,6 +78,17 @@ create table if not exists votes (
   primary key (court_id, topic, user_id)
 );
 
+-- Photos people took of their court. The image itself is a file: data/photos/<id>.<ext>.
+create table if not exists court_photos (
+  id text primary key,
+  court_id text not null references courts (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  mime text not null check (mime in ('image/jpeg', 'image/png')),
+  bytes integer not null,
+  created_at integer not null
+);
+create index if not exists court_photos_court_idx on court_photos (court_id, created_at);
+
 -- Expo push tokens; never sent to other users.
 create table if not exists push_tokens (
   token text primary key check (length(token) <= 200),

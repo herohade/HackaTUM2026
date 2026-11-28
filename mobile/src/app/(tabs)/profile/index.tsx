@@ -123,6 +123,8 @@ export default function ProfileScreen() {
         )}
       </Section>
 
+      <Button label="Developer settings" variant="quiet" onPress={() => router.push('/dev-settings')} />
+
       <Text selectable style={[type.small, { color: backend === 'error' ? t.danger : t.muted }]}>
         {STATUS[backend]}
         {'\n'}Court data © OpenStreetMap contributors (ODbL).

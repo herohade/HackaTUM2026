@@ -39,7 +39,14 @@
           "locationWhenInUsePermission": "Your location is used to show sport courts near you."
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a court to share with its community.",
+          "cameraPermission": "Take a photo of a court to share with its community."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
