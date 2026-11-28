@@ -23,6 +23,8 @@ export const colors = {
   nightRaised: '#432FA8',
   /** Progress tracks and floor shadows on `night`. */
   nightSunken: '#2A1B78',
+  /** The intro's inactive step dots on `night`. */
+  nightDot: '#6A58C9',
 
   // Ink
   text: '#251C4D',

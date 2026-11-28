@@ -57,7 +57,7 @@ export function RequestCountdown({ secondsLeft, fraction, totalSeconds, onAccept
 }
 
 /** Accepted: "You're on!" and the way to the result screen. */
-export function RequestAccepted({ buddyName, onEnterResult }: { buddyName: string; onEnterResult: () => void }) {
+export function RequestAccepted({ buddyName, onStart }: { buddyName: string; onStart: () => void }) {
   return (
     <PopIn style={{ gap: space.lg }}>
       <Card tone="mint" style={{ flexDirection: 'row', alignItems: 'center', gap: space.cozy, padding: space.roomy }}>
@@ -79,7 +79,7 @@ export function RequestAccepted({ buddyName, onEnterResult }: { buddyName: strin
           <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.onTeal }]}>Walk over to {buddyName} and say Servus.</Text>
         </View>
       </Card>
-      <Button label="Game done? Enter the result" variant="white" size="lg" onPress={onEnterResult} style={BIG_BUTTON} />
+      <Button label="Start the game" variant="white" size="lg" onPress={onStart} style={BIG_BUTTON} />
     </PopIn>
   );
 }
