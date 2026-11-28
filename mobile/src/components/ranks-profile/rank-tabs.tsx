@@ -1,21 +1,22 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { tap } from '@/components/tap';
-import type { RankTab } from '@/features/coins/ranks-board';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
-const TABS: { id: RankTab; label: string }[] = [
-  { id: 'districts', label: 'Districts' },
-  { id: 'spots', label: 'Spots' },
-  { id: 'buddies', label: 'Buddies' },
-];
+type Props<T extends string> = {
+  tabs: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (tab: T) => void;
+  /** Spoken name of the switch: "Ranking scope". */
+  accessibilityLabel: string;
+};
 
-/** The "Ranking type" switch: Districts / Spots / Buddies. */
-export function RankTabs({ value, onChange }: { value: RankTab; onChange: (tab: RankTab) => void }) {
+/** The Ranks segmented control: "My spot" / "Sendling" / "Munich". */
+export function RankTabs<T extends string>({ tabs, value, onChange, accessibilityLabel }: Props<T>) {
   return (
     <View
       accessibilityRole="tablist"
-      accessibilityLabel="Ranking type"
+      accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
         gap: space.tight,
@@ -25,7 +26,7 @@ export function RankTabs({ value, onChange }: { value: RankTab; onChange: (tab: 
         backgroundColor: colors.track,
       }}
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const selected = tab.id === value;
         return (
           <Pressable
@@ -39,6 +40,7 @@ export function RankTabs({ value, onChange }: { value: RankTab; onChange: (tab: 
             style={{
               flex: 1,
               height: touch,
+              paddingHorizontal: space.xs,
               borderRadius: radius.md,
               borderCurve: 'continuous',
               backgroundColor: selected ? colors.card : 'transparent',
@@ -46,7 +48,9 @@ export function RankTabs({ value, onChange }: { value: RankTab; onChange: (tab: 
               justifyContent: 'center',
             }}
           >
-            <Text style={[type.chip, { color: selected ? colors.primaryText : colors.body }]}>{tab.label}</Text>
+            <Text numberOfLines={1} style={[type.chip, { color: selected ? colors.primaryText : colors.body }]}>
+              {tab.label}
+            </Text>
           </Pressable>
         );
       })}

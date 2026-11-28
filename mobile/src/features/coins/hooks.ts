@@ -10,6 +10,7 @@ import { coinLedgers, totalCoins, type CoinEntry } from '@/features/coins/ledger
 import { weeklyQuests, type QuestProgress } from '@/features/coins/quests';
 import { seasonAt, type Season } from '@/features/coins/season';
 import { districtStandings, playerStandings, spotStandings, type Ranked } from '@/features/coins/standings';
+import { useSpentCoins } from '@/features/coins/wardrobe';
 import { useCommunity, useNow } from '@/features/community/store';
 import type { DistrictId } from '@/features/districts/districts';
 import { holdersBetween, holdersForWeek, type Hold } from '@/features/districts/held-by';
@@ -40,10 +41,11 @@ export function useMyLedger(): CoinEntry[] {
   return useMemo(() => [...(ledgers.get(ME_ID) ?? [])].reverse(), [ledgers]);
 }
 
-/** Your coin balance. */
+/** Your coin balance: earned minus spent in the shop. Every screen shows this number. */
 export function useCoins(): number {
   const ledgers = useLedgers();
-  return useMemo(() => totalCoins(ledgers.get(ME_ID)), [ledgers]);
+  const spent = useSpentCoins();
+  return useMemo(() => totalCoins(ledgers.get(ME_ID)) - spent, [ledgers, spent]);
 }
 
 /** This week's quests and your progress. */

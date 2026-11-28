@@ -2,13 +2,14 @@
  * Coins: why each coin was earned. Pure and derived from the history, so a
  * coin can't be awarded twice and there is nothing to keep in sync.
  *
- * Showing up is what scores (project brief); a win is only a small bonus:
+ * Showing up is what scores (project brief). Winning earns nothing extra
+ * (README "Fair play", SCREENS.md "no win bonus"): coins are for every game,
+ * friends included; community points (features/points) reward variety.
  * - check-in: a verified check-in, once per court per day
  * - new spot: your first verified check-in at a court
  * - game played: any game that counts as played (friendly, confirmed,
  *   disputed or unanswered: "both keep their activity coins")
  * - new buddy: your first game with someone
- * - win bonus: only a ranked result both players confirmed
  * - quest: a weekly quest's reward, once per week
  *
  * Accepted risk: games aren't capped per day. TODO(backend): rate-limit games
@@ -16,11 +17,16 @@
  */
 import { historyOf, type History } from '@/features/coins/history';
 import { weeklyQuests, type QuestId } from '@/features/coins/quests';
-import { confirmedScore, opponentOf, playedAt, winnerOf, type Game } from '@/features/games/results';
+import { opponentOf, playedAt, type Game } from '@/features/games/results';
 import { dayKey, startOfWeek } from '@/features/time/week';
 
-export const COINS = { checkIn: 10, newSpot: 10, gamePlayed: 10, newBuddy: 10, winBonus: 5 } as const;
+export const COINS = { checkIn: 10, newSpot: 10, gamePlayed: 10, newBuddy: 10 } as const;
 
+/**
+ * 'win-bonus' is no longer awarded. It stays in the union only because
+ * components/match-result-dispute/coins-earned.tsx and games/match-result.ts
+ * (other owners) still list it; remove it there, then here.
+ */
 export type CoinReason = 'check-in' | 'new-spot' | 'game-played' | 'new-buddy' | 'win-bonus' | 'quest';
 
 export type CoinEntry = {
@@ -101,10 +107,6 @@ function gameCoins(userId: string, history: History): CoinEntry[] {
     if (!buddies.has(other)) {
       buddies.add(other);
       out.push({ ...base, key: `buddy:${game.id}`, amount: COINS.newBuddy, reason: 'new-buddy' });
-    }
-    const score = confirmedScore(game);
-    if (score && winnerOf(game, score)?.id === userId) {
-      out.push({ ...base, key: `win:${game.id}`, amount: COINS.winBonus, reason: 'win-bonus' });
     }
   }
   return out;

@@ -48,7 +48,15 @@ export function HomeHeader() {
         onPress={() => router.push('/notifications')}
         style={{ marginLeft: 'auto', marginRight: space.snug }}
       />
-      <CoinBadge amount={coins} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${coins} coins`}
+        accessibilityHint="Opens your coins and community points"
+        onPress={() => router.push('/wallet')}
+        style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
+      >
+        <CoinBadge amount={coins} />
+      </Pressable>
     </View>
   );
 }

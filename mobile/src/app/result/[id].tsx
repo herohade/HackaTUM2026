@@ -5,6 +5,9 @@
  * confirmation (TODO(backend): simulated by the games store) → coins. Two
  * different scores open "Scores do not match" (/dispute/[id]); coming back
  * here from it lets you fix your score. Friendly games need no confirmation.
+ *
+ * A confirmed game with someone you already played this week shows design
+ * "15 Result with a regular buddy" (ResultRepeat.dc.html) instead.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -23,6 +26,7 @@ import {
 import { ScoreCard, type Side } from '@/components/match-result-dispute/score-card';
 import { Screen } from '@/components/screen';
 import { goBack } from '@/components/screen-header';
+import { ResultRepeat } from '@/components/wallet/result-repeat';
 import { useMyLedger } from '@/features/coins/hooks';
 import { districtById } from '@/features/districts/districts';
 import {
@@ -39,8 +43,11 @@ import {
 } from '@/features/games/match-result';
 import { ANSWER_WINDOW_MS, isCompleteScore, opponentOf, scoreFrom, type Game, type GameStatus } from '@/features/games/results';
 import { demoOpponentDisputes, markFriendly, submitScore, useGame, useMyGames } from '@/features/games/store';
+import { isRepeatThisWeek } from '@/features/points/repeat';
+import { useGamePoints } from '@/features/points/store';
 import { ME_ID, useMe, useSettings } from '@/features/profile/store';
 import { HOUR } from '@/features/time/week';
+import { space } from '@/theme/tokens';
 
 export default function ResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -72,6 +79,16 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
   const editing = (view.kind === 'enter' || view.kind === 'fix') && !friendlyOnly;
   const step = (side: Side, by: 1 | -1) => setDraft((d) => ({ ...d, [side]: stepSets(d[side], by, game.bestOf) }));
   const showFriendlyNote = friendlyOnly || (view.kind === 'done' && view.outcome === 'friendly');
+  const { mine } = useGamePoints(game.id);
+
+  // Design "15": a confirmed game with someone you already played this week explains the weekly rule.
+  if (view.kind === 'done' && view.outcome === 'confirmed' && isRepeatThisWeek(mine)) {
+    return (
+      <Screen scroll contentStyle={{ gap: space.cozy }}>
+        <ResultRepeat game={game} them={them} score={shownScore(game, status, ME_ID)} mine={mine} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll>
