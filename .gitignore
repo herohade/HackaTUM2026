@@ -1,0 +1,7 @@
+# Secrets and local data, anywhere in the repo.
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
