@@ -3,6 +3,7 @@
  * the result rules in games/results.ts, the coin rules in coins/ledger.ts.
  */
 import type { CoinEntry, CoinReason } from '@/features/coins/ledger';
+import type { GamePoints, NotCountedReason, PlayerPoints } from '@/features/points/rules';
 import { playedAt, scoreFor, type Game, type GameEntry, type GameStatus } from '@/features/games/results';
 import { dayKey } from '@/features/time/week';
 
@@ -20,6 +21,8 @@ export type ResultView =
   | { kind: 'done'; outcome: 'confirmed' | 'friendly' | 'no-result' }
   /** A decider replaced this game; its result lives there. */
   | { kind: 'replaced'; deciderId: string };
+
+export type DoneOutcome = Extract<ResultView, { kind: 'done' }>['outcome'];
 
 export function resultView(status: GameStatus, myId: string): ResultView {
   switch (status.kind) {
@@ -100,6 +103,44 @@ export function isNewDispute(seen: number | undefined, current: number | undefin
   return current !== undefined && current !== seen;
 }
 
+/**
+ * Where the result screen's back button goes. Game on redirects to the result
+ * as soon as anyone entered one (app/game/[id].tsx), so going back to it would
+ * bounce straight here again: only a game nobody scored yet goes back.
+ */
+export function resultBackTarget(status: GameStatus): 'game' | 'home' {
+  return status.kind === 'open' ? 'game' : 'home';
+}
+
+// ---------- spot points ----------
+
+/**
+ * The "Spot points" tile on a finished result. A game that earned nothing
+ * says why instead of showing a bare +0.
+ */
+export type SpotPoints =
+  | { kind: 'earned'; total: number }
+  | { kind: 'none'; reason: string }
+  /**
+   * Confirmed, but not scored on this phone yet: with the server, the
+   * check-ins a game is scored against can arrive after the game itself.
+   */
+  | { kind: 'counting' };
+
+const NOT_COUNTED: Record<NotCountedReason, string> = {
+  'not-checked-in': 'Needs a verified check-in',
+  'not-confirmed': 'Not confirmed',
+};
+
+export function spotPoints(outcome: DoneOutcome, record: GamePoints | undefined, mine: PlayerPoints | undefined): SpotPoints {
+  if (outcome === 'friendly') return { kind: 'none', reason: "Friendly games don't score" };
+  if (outcome === 'no-result') return { kind: 'none', reason: 'Played, no result' };
+  if (record?.kind === 'not-counted') return { kind: 'none', reason: NOT_COUNTED[record.reason] };
+  if (!mine) return { kind: 'counting' };
+  if (mine.total > 0) return { kind: 'earned', total: mine.total };
+  return { kind: 'none', reason: mine.capped > 0 ? 'Daily limit reached' : 'No points this time' };
+}
+
 // ---------- coins ----------
 
 export type CoinLine = { reason: Exclude<CoinReason, 'quest'>; amount: number };
@@ -126,6 +167,11 @@ export function resultCoins(ledger: CoinEntry[], game: Game, myGames: Game[]): {
     if (amount > 0) lines.push({ reason, amount });
   }
   return { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
+}
+
+/** The game paid the first-game-together coins, so the result names the new buddy. */
+export function earnedNewBuddy(lines: readonly CoinLine[]): boolean {
+  return lines.some((l) => l.reason === 'new-buddy');
 }
 
 function isFirstGameOfVisit(game: Game, at: number, myGames: Game[]): boolean {
