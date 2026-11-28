@@ -135,6 +135,31 @@ describe('email accounts', () => {
   });
 });
 
+describe('behind a reverse proxy', () => {
+  test('rate limits count each forwarded client separately only when the proxy is trusted', async () => {
+    const start = async (trustProxy: boolean) => {
+      const srv = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 2, trustProxy });
+      await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+      return { srv, url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}` };
+    };
+    const signupFrom = (url: string, ip: string) =>
+      fetch(url + '/auth/anonymous', { method: 'POST', headers: { 'X-Forwarded-For': `${ip}, 10.0.0.1` } }).then((r) => r.status);
+
+    const trusted = await start(true);
+    // Two each for two different clients: four sign-ups, none limited.
+    for (const ip of ['198.51.100.1', '198.51.100.1', '198.51.100.2', '198.51.100.2']) assert.equal(await signupFrom(trusted.url, ip), 201);
+    assert.equal(await signupFrom(trusted.url, '198.51.100.1'), 429);
+    trusted.srv.close();
+
+    // Not trusted: the header is ignored, so a client can't dodge the limit by inventing IPs.
+    const plain = await start(false);
+    assert.equal(await signupFrom(plain.url, '203.0.113.1'), 201);
+    assert.equal(await signupFrom(plain.url, '203.0.113.2'), 201);
+    assert.equal(await signupFrom(plain.url, '203.0.113.3'), 429);
+    plain.srv.close();
+  });
+});
+
 describe('avatar colour', () => {
   test('is saved on your account and comes back with /me; unknown colours are refused', async () => {
     const signup = await call('POST', '/auth/signup', undefined, { name: 'Ava', email: 'ava.colour@example.com', password: 'Testpass1' });
