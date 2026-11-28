@@ -7,10 +7,10 @@
 import { Redirect, router, Stack } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
 import { Kindl } from '@/components/kindl/kindl';
 import { PopIn } from '@/components/motion';
-import { Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useOnboardingDraft } from '@/features/auth/onboarding';
 import { chunky, colors, fonts, radius, space, type } from '@/theme/tokens';
@@ -35,7 +35,12 @@ export default function OnboardingKindlScreen() {
   if (!draft) return <Redirect href="/" />;
 
   return (
-    <Screen tone="night" scroll contentStyle={{ paddingHorizontal: space.xl, gap: space.cozy }}>
+    <ScreenWithFooter
+      tone="night"
+      gutter={space.xl}
+      contentStyle={{ gap: space.cozy }}
+      footer={<Button label="Pack ma's! Let's go" variant="orange" size="lg" onPress={toHomeSpot} />}
+    >
       <Stack.Screen options={{ contentStyle: { backgroundColor: colors.night } }} />
       <Circles />
 
@@ -103,9 +108,7 @@ export default function OnboardingKindlScreen() {
           </View>
         ))}
       </View>
-
-      <Button label="Pack ma's! Let's go" variant="orange" size="lg" onPress={toHomeSpot} style={{ marginTop: 'auto' }} />
-    </Screen>
+    </ScreenWithFooter>
   );
 }
 

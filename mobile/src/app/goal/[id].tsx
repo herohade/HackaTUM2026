@@ -2,7 +2,7 @@
 // goal (the spot page opens it). The reward is cosmetic and shared: every regular gets the spot's badge.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/button';
@@ -17,7 +17,7 @@ import { useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { useCourt } from '@/features/courts/use-courts';
 import { berlinWeekStart } from '@/features/points/rules';
-import { spotGoal, spotPlayersInWeek } from '@/features/spot/goal';
+import { spotGoal, spotPlayersInWeek, type SpotGoal } from '@/features/spot/goal';
 import { usePointsRecords } from '@/features/spot/records';
 import { useSpotBadges, wearBadge } from '@/features/spot/store';
 import { WEEK } from '@/features/time/week';
@@ -37,6 +37,12 @@ const CONFETTI = [
 
 const BURST = 230;
 
+/** Week of the season that Berlin week `week` falls in, counted from 1 (the weekly recap counts the same way). */
+function weekOfSeason(week: number): number {
+  const start = berlinWeekStart(week);
+  return Math.max(1, Math.floor((start - seasonAt(start).startsAt) / WEEK) + 1);
+}
+
 export default function GoalReachedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
@@ -48,12 +54,12 @@ export default function GoalReachedScreen() {
   const players = useMemo(() => spotPlayersInWeek(records, id, goal.week), [records, id, goal.week]);
   const title = court ? spotName(court) : 'Your spot';
   const name = court ? badgeName(court) : 'Spot';
-  const season = seasonAt(now);
-  const weekOfSeason = Math.floor((berlinWeekStart(goal.week) - season.startsAt) / WEEK) + 1;
   const isWorn = wearing || worn === id;
 
+  // The screen itself doesn't scroll: the celebration scrolls when the phone is short, while the buttons and
+  // the credit stay put above the Android navigation bar (Screen pads the bottom safe-area inset).
   return (
-    <Screen tone="night" scroll contentStyle={{ alignItems: 'center', gap: space.lg }}>
+    <Screen tone="night" contentStyle={{ gap: space.md }}>
       <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: colors.night } }} />
 
       {/* Falling confetti behind everything (still when reduced motion is on). */}
@@ -75,56 +81,60 @@ export default function GoalReachedScreen() {
         ))}
       </View>
 
-      <Pill label={`${title} · week ${Math.max(1, weekOfSeason)}`} tone="night" round style={{ minHeight: 36 }} />
+      <ScrollView
+        style={{ flex: 1, alignSelf: 'stretch' }}
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', gap: space.lg }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Bold, not the Pill's extra-bold, and no flexShrink/centring on the label: on the A17 (Android, 450 dpi)
+            both made Android size the label too narrow, so "week N" fell onto a hidden second line. */}
+        <Pill
+          label={`${title} · week ${weekOfSeason(goal.week)}`}
+          tone="night"
+          round
+          style={{ minHeight: 36 }}
+          labelStyle={{ fontFamily: type.caption.fontFamily }}
+        />
 
-      <View aria-hidden style={{ width: BURST, height: BURST, marginTop: space.sm }}>
-        <Spin duration={18000} style={{ position: 'absolute', left: 0, top: 0 }}>
-          <Svg width={BURST} height={BURST} viewBox="0 0 230 230">
-            <Path
-              fill={colors.nightRaised}
-              d="M115 0l12 60h-24zM115 230l-12-60h24zM0 115l60-12v24zM230 115l-60 12v-24zM34 34l51 34-17 17zM196 196l-51-34 17-17zM196 34l-34 51-17-17zM34 196l34-51 17 17z"
-            />
-          </Svg>
-        </Spin>
-        <Animate
-          loop={false}
-          duration={800}
-          easing={RISE_EASING}
-          keyframes={{
-            '0%': { transform: [{ scale: 0.3 }, { rotate: '-30deg' }], opacity: 0 },
-            '70%': { transform: [{ scale: 1.1 }, { rotate: '6deg' }], opacity: 1 },
-            '100%': { transform: [{ scale: 1 }, { rotate: '0deg' }], opacity: 1 },
-          }}
-          style={{ position: 'absolute', left: 35, top: 35 }}
-        >
-          <SpotBadge name={name} />
-        </Animate>
-      </View>
+        <View aria-hidden style={{ width: BURST, height: BURST, marginTop: space.sm }}>
+          <Spin duration={18000} style={{ position: 'absolute', left: 0, top: 0 }}>
+            <Svg width={BURST} height={BURST} viewBox="0 0 230 230">
+              <Path
+                fill={colors.nightRaised}
+                d="M115 0l12 60h-24zM115 230l-12-60h24zM0 115l60-12v24zM230 115l-60 12v-24zM34 34l51 34-17 17zM196 196l-51-34 17-17zM196 34l-34 51-17-17zM34 196l34-51 17 17z"
+              />
+            </Svg>
+          </Spin>
+          <Animate
+            loop={false}
+            duration={800}
+            easing={RISE_EASING}
+            keyframes={{
+              '0%': { transform: [{ scale: 0.3 }, { rotate: '-30deg' }], opacity: 0 },
+              '70%': { transform: [{ scale: 1.1 }, { rotate: '6deg' }], opacity: 1 },
+              '100%': { transform: [{ scale: 1 }, { rotate: '0deg' }], opacity: 1 },
+            }}
+            style={{ position: 'absolute', left: 35, top: 35 }}
+          >
+            <SpotBadge name={name} />
+          </Animate>
+        </View>
 
-      <View style={{ gap: space.sm }}>
-        <Text accessibilityRole="header" style={[type.headline, { color: colors.inverse, textAlign: 'center', fontSize: 32, lineHeight: 35 }]}>
-          {goal.reached ? 'Your spot did it, together!' : 'Not there yet!'}
-        </Text>
-        <Text style={[type.body, { color: colors.onNightMuted, textAlign: 'center' }]}>
-          {goal.reached
-            ? `${goal.points} community points by ${players} ${players === 1 ? 'regular' : 'regulars'} this week. Every one of you gets the ${name} badge, whether you came once or ten times.`
-            : `${goal.points} of ${goal.goal} community points this week. Reach the goal together and every regular gets the ${name} badge.`}
-        </Text>
-      </View>
-
-      {goal.reached ? (
-        <View style={{ alignSelf: 'stretch', backgroundColor: colors.nightRaised, borderRadius: radius.xl, borderCurve: 'continuous', padding: space.lg, gap: space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Text style={[type.label, { color: colors.inverse }]}>Next week&apos;s goal</Text>
-            <Text style={[type.stat, { color: colors.inverse, fontSize: 17 }]}>{goal.next} points</Text>
-          </View>
-          <Text style={[type.chip, { color: colors.onNightMuted, fontFamily: type.caption.fontFamily }]}>
-            A little more than this week. Reach it together and every regular gets the next badge.
+        <View style={{ gap: space.sm }}>
+          <Text accessibilityRole="header" style={[type.headline, { color: colors.inverse, textAlign: 'center', fontSize: 32, lineHeight: 35 }]}>
+            {goal.reached ? 'Your spot did it, together!' : 'Not there yet!'}
+          </Text>
+          <Text style={[type.body, { color: colors.onNightMuted, textAlign: 'center' }]}>
+            {goal.reached
+              ? `${goal.points} community points by ${players} ${players === 1 ? 'regular' : 'regulars'} this week. Every one of you gets the ${name} badge, whether you came once or ten times.`
+              : `${goal.points} of ${goal.goal} community points this week. Reach the goal together and every regular gets the ${name} badge.`}
           </Text>
         </View>
-      ) : null}
 
-      <View style={{ alignSelf: 'stretch', marginTop: 'auto', gap: space.snug }}>
+        {goal.reached ? <NextWeekGoal goal={goal} /> : null}
+      </ScrollView>
+
+      <View style={{ alignSelf: 'stretch', gap: space.snug }}>
         {goal.reached ? (
           <Button
             label={isWorn ? 'See it in the shop' : 'Wear the badge'}
@@ -139,8 +149,23 @@ export default function GoalReachedScreen() {
           />
         ) : null}
         <Button label="Back to my spot" variant="ghostNight" onPress={goBack} />
+        <OsmCredit tone="night" />
       </View>
-      <OsmCredit tone="night" />
     </Screen>
+  );
+}
+
+/** Next week's goal: features/spot/goal.ts keeps it at least one step above this week's once reached. */
+function NextWeekGoal({ goal }: { goal: SpotGoal }) {
+  return (
+    <View style={{ alignSelf: 'stretch', backgroundColor: colors.nightRaised, borderRadius: radius.xl, borderCurve: 'continuous', padding: space.lg, gap: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.md }}>
+        <Text style={[type.label, { color: colors.inverse }]}>Next week&apos;s goal</Text>
+        <Text style={[type.stat, { color: colors.inverse, fontSize: 17 }]}>{goal.next} points</Text>
+      </View>
+      <Text style={[type.chip, { color: colors.onNightMuted, fontFamily: type.caption.fontFamily }]}>
+        {goal.next - goal.goal} more than this week&apos;s {goal.goal}. Reach it together and every regular gets the badge again.
+      </Text>
+    </View>
   );
 }

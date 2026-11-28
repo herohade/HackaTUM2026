@@ -12,11 +12,11 @@ import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/auth-field';
 import { enterApp } from '@/components/auth/navigation';
+import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { SpotOption } from '@/components/auth/spot-option';
 import { StepProgress, ONBOARDING_STEPS } from '@/components/auth/step-progress';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { Screen } from '@/components/screen';
 import { BackButton, goBack } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import {
@@ -99,8 +99,22 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
     enterApp();
   }
 
+  const footer = (
+    <>
+      <Button
+        label={mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot'}
+        size="lg"
+        disabled={!selected}
+        onPress={() => finish(selected?.court.id)}
+      />
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
+        Under 16? Ask a parent first. We never show your exact location.
+      </Text>
+    </>
+  );
+
   return (
-    <Screen scroll>
+    <ScreenWithFooter footer={footer}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46 }}>
         <BackButton />
         {mode.kind === 'onboarding' ? (
@@ -144,19 +158,9 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
       <DistrictStrip district={district} />
       <SportToggles choices={choices} onToggle={(choice) => setChoices((c) => toggleChoice(c, choice))} />
 
-      <View style={{ marginTop: 'auto', gap: space.sm }}>
-        <Button
-          label={mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot'}
-          size="lg"
-          disabled={!selected}
-          onPress={() => finish(selected?.court.id)}
-        />
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-          Under 16? Ask a parent first. We never show your exact location.
-        </Text>
-        <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>Court data {MAP_CREDIT}</Text>
-      </View>
-    </Screen>
+      {/* The credit sits with the spot list it belongs to, keeping the pinned footer short. */}
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>Court data {MAP_CREDIT}</Text>
+    </ScreenWithFooter>
   );
 }
 

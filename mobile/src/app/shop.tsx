@@ -17,6 +17,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { DressedAvatar, wornPhrase } from '@/components/shop/dressed-avatar';
 import { ShopItemCard } from '@/components/shop/shop-item-card';
 import { SpotBadgeCard } from '@/components/shop/spot-badge-card';
+import { useWornSpotBadge } from '@/components/shop/use-spot-badges';
 import { useCoins } from '@/features/coins/hooks';
 import { itemsIn, itemState, SHOP_CATEGORIES, type ShopCategory, type ShopItem } from '@/features/coins/shop-items';
 import { buyItem, wearItem, useWardrobe, useWornItems } from '@/features/coins/wardrobe';
@@ -85,7 +86,7 @@ export default function ShopScreen() {
 /** You, wearing what you picked: the same avatar as on your rank row. */
 function YouLook() {
   const me = useMe();
-  const worn = wornPhrase(useWornItems());
+  const worn = wornPhrase(useWornItems(), useWornSpotBadge()?.badge);
   return (
     <View
       style={{
