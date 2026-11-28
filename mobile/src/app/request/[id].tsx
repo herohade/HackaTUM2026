@@ -1,6 +1,6 @@
 /**
  * Design "4 Match request" (Match.dc.html). Param id = BuddyRequest id.
- * Waiting (20 s countdown) → accepted ("You're on!") or over (declined/expired).
+ * Waiting (20 s countdown) → accepted ("You're on!", then Game on) or over (declined/expired).
  * The phase is derived from the stored answer and the clock, so an expiry while
  * the screen is open needs no bookkeeping here.
  */
@@ -72,7 +72,7 @@ export default function MatchRequestScreen() {
             onDecline={() => declineRequest(request.id)}
           />
         ) : null}
-        {phase === 'accepted' ? <RequestAccepted buddyName={request.from.name} onEnterResult={() => openResult(request)} /> : null}
+        {phase === 'accepted' ? <RequestAccepted buddyName={request.from.name} onStart={() => openGame(request)} /> : null}
         {phase === 'over' ? <RequestClosed buddyName={request.from.name} onFindAnother={() => findAnother(request)} /> : null}
       </View>
       <OsmCredit tone="night" />
@@ -87,9 +87,10 @@ function accept(request: BuddyRequest) {
   if (!result.ok && result.reason === 'needs-profile') promptForAccount();
 }
 
-function openResult(request: BuddyRequest) {
+/** Game on: the rally and the clock; its "We're done" enters the result. */
+function openGame(request: BuddyRequest) {
   if (request.answer?.kind !== 'accepted') return;
-  router.push({ pathname: '/result/[id]', params: { id: request.answer.gameId } });
+  router.push({ pathname: '/game/[id]', params: { id: request.answer.gameId } });
 }
 
 /**

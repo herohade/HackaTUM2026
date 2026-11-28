@@ -22,7 +22,13 @@ export type Profile =
       district: DistrictId;
       /** Chosen on the profile screen; otherwise derived, see `homeSpotId`. */
       homeCourtId?: string;
+      /** Picked on Change my info; lilac ("violet") until then. Only this phone shows it. */
+      avatarColor?: AvatarColorId;
     };
+
+/** Your avatar's colour choices (Change my info). The colours themselves are in components/avatar.tsx. */
+export const AVATAR_COLOR_IDS = ['violet', 'teal', 'orange', 'pink', 'blue'] as const;
+export type AvatarColorId = (typeof AVATAR_COLOR_IDS)[number];
 
 export type SignedInProfile = Extract<Profile, { status: 'signed-in' }>;
 

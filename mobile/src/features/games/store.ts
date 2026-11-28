@@ -129,6 +129,19 @@ export function acceptRequest(requestId: string): AnswerResult {
   return { ok: true, gameId: game.id };
 }
 
+/**
+ * "Cancel game" on Game on: the game didn't happen, so it goes, and with it
+ * the coins it would earn (they're derived from games). Only before anyone
+ * has entered a result.
+ */
+export function cancelGame(gameId: string): { ok: true } | { ok: false; reason: 'not-found' | 'has-result' } {
+  const game = store.get().games.find((g) => g.id === gameId);
+  if (!game) return { ok: false, reason: 'not-found' };
+  if (game.result.kind !== 'open') return { ok: false, reason: 'has-result' };
+  store.set({ games: store.get().games.filter((g) => g.id !== gameId) });
+  return { ok: true };
+}
+
 /** "Not now". */
 export function declineRequest(requestId: string): { ok: true } | { ok: false; reason: 'not-found' | 'expired' | 'already-answered' } {
   const now = Date.now();

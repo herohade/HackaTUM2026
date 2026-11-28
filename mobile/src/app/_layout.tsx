@@ -101,6 +101,7 @@ function AppStack() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name='(tabs)' />
+      <Stack.Screen name='intro' options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: colors.night } }} />
       <Stack.Screen name='welcome' options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: colors.night } }} />
       <Stack.Screen name='setup' />
       <Stack.Screen name='notifications' />
@@ -115,6 +116,7 @@ function AppStack() {
       {/* Opened from the profile; it uses the native header for its title and to close. */}
       <Stack.Screen name='dev-settings' options={{ presentation: 'modal', headerShown: true, title: 'Developer settings' }} />
       <Stack.Screen name='request/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />
+      <Stack.Screen name='game/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />
       <Stack.Screen name='result/[id]' />
       <Stack.Screen name='dispute/[id]' />
       <Stack.Screen name='nobody-here/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />
