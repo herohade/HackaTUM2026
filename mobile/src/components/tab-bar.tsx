@@ -5,14 +5,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icon';
 import { LiveDot } from '@/components/live-dot';
 import { tap } from '@/components/tap';
+import { useIsGuest } from '@/features/auth/session';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
 /** Height of the bar above the bottom safe area. */
 export const TAB_BAR_HEIGHT = 78;
 
-/** The bar floats over tab screens (the map shows behind its rounded corners); pad content by this much. */
+/**
+ * The bar floats over tab screens (the map shows behind its rounded corners); pad content by this much.
+ * Guests see the map without the bar, so for them it's only the safe area.
+ */
 export function useTabBarInset(): number {
-  return TAB_BAR_HEIGHT + useSafeAreaInsets().bottom;
+  const bottom = useSafeAreaInsets().bottom;
+  return useIsGuest() ? bottom : TAB_BAR_HEIGHT + bottom;
 }
 
 /** The white bottom bar with rounded top corners. Used as `<TabList asChild>` in the tabs layout. */

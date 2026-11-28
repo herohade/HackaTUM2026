@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icon';
 import { MAX_CONTENT_WIDTH } from '@/components/screen';
+import { BackButton } from '@/components/screen-header';
 import { tap } from '@/components/tap';
 import { courtTitle } from '@/features/courts/format';
 import { spotDetails, toggleSport, type SpotFilters } from '@/features/courts/map-spots';
@@ -49,6 +50,11 @@ type Props = {
   inputRef: Ref<TextInputInstance>;
   /** Height of the field and chips, so the map keeps its centre below them. */
   onHeight: (height: number) => void;
+  /**
+   * Guests: a back button (to Welcome) next to the search field, and no filter
+   * chips; they only look around.
+   */
+  onBack?: () => void;
 };
 
 export function MapHeader({
@@ -65,6 +71,7 @@ export function MapHeader({
   onShowAll,
   inputRef,
   onHeight,
+  onBack,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState(false);
@@ -80,22 +87,37 @@ export function MapHeader({
         onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top, gap: space.snug, backgroundColor: BACKDROP }}
       >
-        <View style={{ paddingHorizontal: space.gutter, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' }}>
-          <SearchField
-            query={query}
-            onQuery={onQuery}
-            inputRef={inputRef}
-            onFocus={() => {
-              clearTimer(blurTimer.current);
-              setTyping(true);
-            }}
-            onBlur={() => {
-              blurTimer.current = setTimeout(() => setTyping(false), BLUR_GRACE_MS);
-            }}
-            onSubmit={onShowAll}
-          />
+        <View
+          style={{
+            paddingHorizontal: space.gutter,
+            width: '100%',
+            maxWidth: MAX_CONTENT_WIDTH,
+            alignSelf: 'center',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.snug,
+          }}
+        >
+          {onBack ? <BackButton label="Back to welcome" onPress={onBack} /> : null}
+          <View style={{ flex: 1 }}>
+            <SearchField
+              query={query}
+              onQuery={onQuery}
+              inputRef={inputRef}
+              onFocus={() => {
+                clearTimer(blurTimer.current);
+                setTyping(true);
+              }}
+              onBlur={() => {
+                blurTimer.current = setTimeout(() => setTyping(false), BLUR_GRACE_MS);
+              }}
+              onSubmit={onShowAll}
+            />
+          </View>
         </View>
-        <FilterChips filters={filters} onFilters={onFilters} sports={sports} sportCounts={sportCounts} hasJoined={hasJoined} />
+        {onBack ? null : (
+          <FilterChips filters={filters} onFilters={onFilters} sports={sports} sportCounts={sportCounts} hasJoined={hasJoined} />
+        )}
       </View>
 
       {open ? (

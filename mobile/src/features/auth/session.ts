@@ -16,7 +16,8 @@ import { clearOnboarding, signInWithAccount, startEmailOnboarding } from '@/feat
 import { normalizeEmail } from '@/features/auth/validation';
 import * as backend from '@/features/community/backend';
 import { startCommunity, stopCommunity } from '@/features/community/store';
-import { onSignOut } from '@/features/profile/store';
+import { isSignedIn } from '@/features/profile/profile';
+import { onSignOut, useProfile } from '@/features/profile/store';
 import { createStore, useStore } from '@/features/store/create-store';
 import { ApiError } from '@/lib/api';
 
@@ -49,6 +50,16 @@ let restoreStarted = false;
 
 export function useRestoringSession(): boolean {
   return useStore(restoring).restoring;
+}
+
+/**
+ * Looking around without an account: the map only, no tab bar. Someone whose
+ * saved session is still being checked isn't a guest yet, so a returning
+ * player never sees the guest layout flash at start-up.
+ */
+export function useIsGuest(): boolean {
+  const profile = useProfile();
+  return !useRestoringSession() && !isSignedIn(profile);
 }
 
 /**
