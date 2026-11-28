@@ -169,6 +169,7 @@ export function stopCommunity() {
   phoneOnly.clear();
   ready = new Promise<void>((resolve) => (markReady = resolve));
   store.set({ members: [], checkIns: [], matches: [], votes: [], photos: [], backend: 'signed-out', pushReady: false });
+  stopHandlers.forEach((handler) => handler());
 }
 
 /** A table load that only lands if the session it started in is still the current one. */
@@ -206,19 +207,48 @@ async function reloadAll() {
   await Promise.all([...reloaders.values()].map((reload) => reload()));
 }
 
-/** Realtime fires once per row; wait a moment and reload the table once. */
+/** Gaps before retrying a failed reload; after the last, the next change or reconnect reloads it. */
+const RELOAD_RETRY_MS = [1000, 2000, 4000, 8000];
+
+/**
+ * Realtime fires once per row; wait a moment and reload the table once. A
+ * failed reload is retried: when the phone switches networks (Wi-Fi to mobile
+ * data) Android cancels the request, and without a retry the change, e.g. a
+ * buddy accepting your match, would be missed until something else changes.
+ */
 function scheduleReload(table: backend.Table) {
+  reloadWithRetry(table, 0, 300);
+}
+
+function reloadWithRetry(table: backend.Table, attempt: number, delay: number) {
   clearTimeout(reloadTimers.get(table));
+  const session = generation;
   reloadTimers.set(
     table,
     setTimeout(async () => {
       try {
         await reloaders.get(table)?.();
       } catch (e) {
-        console.warn(`Reload ${table} failed:`, e);
+        if (session !== generation) return;
+        const retryIn = RELOAD_RETRY_MS[attempt];
+        console.warn(`Reload ${table} failed${retryIn ? `, retrying in ${retryIn / 1000} s` : ''}:`, e);
+        if (retryIn) reloadWithRetry(table, attempt + 1, retryIn);
       }
-    }, 300),
+    }, delay),
   );
+}
+
+/** Reload a table now (e.g. a screen waiting on someone else's answer). No-op without the backend or a session. */
+export function refreshTable(table: backend.Table) {
+  if (!backend.backendEnabled || accountId === null || store.get().backend !== 'online') return;
+  scheduleReload(table);
+}
+
+const stopHandlers: (() => void)[] = [];
+
+/** Sibling stores (games/store.ts) forget their data on sign-out too. */
+export function onCommunityStop(handler: () => void) {
+  stopHandlers.push(handler);
 }
 
 /**

@@ -31,7 +31,14 @@ const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 type Table = (typeof TABLES)[number];
 
 type User = { id: string; name: string };
-type Options = { pushUrl?: string; log?: boolean; /** Where uploaded court photos are stored. */ photosDir: string };
+type Options = {
+  pushUrl?: string;
+  log?: boolean;
+  /** Where uploaded court photos are stored. */
+  photosDir: string;
+  /** Anonymous sign-ups per IP per hour (default 30); the tests make many accounts from one IP. */
+  signupsPerHour?: number;
+};
 
 class HttpError extends Error {
   status: number;
@@ -115,7 +122,7 @@ function rateLimit(max: number, windowMs: number) {
 // ---------- server ----------
 
 export function createApp(db: Db, opts: Options) {
-  const limitSignups = rateLimit(30, 3600000);
+  const limitSignups = rateLimit(opts.signupsPerHour ?? 30, 3600000);
   const limitEmailSignups = rateLimit(30, 3600000);
   // Password guessing: per phone/IP and per account.
   const limitLogins = rateLimit(20, 15 * 60000);
@@ -181,6 +188,7 @@ export function createApp(db: Db, opts: Options) {
       'insert into game_entries (game_id, user_id, score_a, score_b, entered_at) values (?, ?, ?, ?, ?) on conflict (game_id, user_id) do update set score_a = excluded.score_a, score_b = excluded.score_b, entered_at = excluded.entered_at',
     ),
     deleteGameEntries: db.prepare('delete from game_entries where game_id = ?'),
+    deleteGame: db.prepare('delete from games where id = ?'),
     // reads for the app
     members: db.prepare('select court_id as courtId, user_id as userId, joined_at as joinedAt from memberships'),
     checkIns: db.prepare(
@@ -623,6 +631,23 @@ export function createApp(db: Db, opts: Options) {
       q.upsertGameEntry.run(game.id, user.id, body.score[0], body.score[1], now);
     });
     broadcast('games');
+    return { ok: true };
+  });
+
+  // "Cancel game" on Game on: the game never happened. Only a player, and only before anyone entered a result.
+  route('POST', '/games/:id/cancel', ({ user, params }) => {
+    const changed = tx(db, () => {
+      const game = q.game.get(params[0]) as GameRow | undefined;
+      if (!game) return false; // Already gone: cancelling twice is fine.
+      if (game.player_a_id !== user.id && game.player_b_id !== user.id) throw new HttpError(403, 'Not your game');
+      const entries = q.gameEntriesFor.all(game.id) as GameEntryRow[];
+      if (game.result_kind !== 'open' || entries.length > 0 || game.decider_of || game.decider_id) {
+        throw new HttpError(409, 'has-result');
+      }
+      q.deleteGame.run(game.id);
+      return true;
+    });
+    if (changed) broadcast('games');
     return { ok: true };
   });
 

@@ -265,6 +265,11 @@ export async function submitGameScore(gameId: string, score: Score) {
   await api('POST', `/games/${encodeURIComponent(gameId)}/score`, { score });
 }
 
+/** "Cancel game": deletes a game nobody has entered a result for yet. */
+export async function cancelGame(gameId: string) {
+  await api('POST', `/games/${encodeURIComponent(gameId)}/cancel`);
+}
+
 export async function markGameFriendly(gameId: string) {
   await api('POST', `/games/${encodeURIComponent(gameId)}/friendly`);
 }
