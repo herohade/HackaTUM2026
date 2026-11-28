@@ -136,7 +136,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {isMember ? (
-          <Button label={slides.length === 0 ? 'Add the first photo' : 'Add photo'} variant="quiet" style={{ paddingVertical: 8, paddingHorizontal: space.lg }} onPress={chooseSource} />
+          <Button label={slides.length === 0 ? 'Add the first photo' : 'Add photo'} variant="outline" size="sm" style={{ paddingHorizontal: space.lg }} onPress={chooseSource} />
         ) : (
           <Text style={[type.small, { color: t.muted, flex: 1 }]}>Join this court to add photos.</Text>
         )}
@@ -144,7 +144,8 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
           <Button
             label="Remove"
             variant="danger"
-            style={{ paddingVertical: 8, paddingHorizontal: space.lg }}
+            size="sm"
+            style={{ paddingHorizontal: space.lg }}
             onPress={() => {
               tap();
               remove(current.mineId!);

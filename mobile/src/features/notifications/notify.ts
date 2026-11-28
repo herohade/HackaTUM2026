@@ -53,6 +53,42 @@ export async function notifyCheckIn(args: { courtId: string; courtName: string; 
   }
 }
 
+/** courtId → the OS id of its scheduled reminder, so it can be replaced or cancelled. In memory, like the stores. */
+const reminderIds = new Map<string, string>();
+
+/**
+ * A one-off reminder at `at` (ms), e.g. before an open hour. Tapping it opens
+ * the court. One per court: a new one replaces the one already set.
+ */
+export async function scheduleReminder(args: { courtId: string; title: string; body: string; at: number }) {
+  if (!supported) return;
+  try {
+    await cancelReminders([args.courtId]);
+    const id = await Notifications.scheduleNotificationAsync({
+      content: { title: args.title, body: args.body, data: { courtId: args.courtId } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: args.at },
+    });
+    reminderIds.set(args.courtId, id);
+  } catch (e) {
+    console.warn('Reminder failed:', e);
+  }
+}
+
+/** Cancels the reminders set for these courts; courts without one are skipped. */
+export async function cancelReminders(courtIds: readonly string[]) {
+  if (!supported) return;
+  for (const courtId of courtIds) {
+    const id = reminderIds.get(courtId);
+    if (!id) continue;
+    reminderIds.delete(courtId);
+    try {
+      await Notifications.cancelScheduledNotificationAsync(id);
+    } catch (e) {
+      console.warn('Cancelling a reminder failed:', e);
+    }
+  }
+}
+
 /** Tapping a notification opens that court. */
 export function onNotificationTap(open: (courtId: string) => void): () => void {
   if (!supported) return () => {};

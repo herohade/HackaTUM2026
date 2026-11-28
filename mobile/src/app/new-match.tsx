@@ -1,16 +1,26 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+/**
+ * New scheduled match at a court (no design screen; restyled in the Come Play
+ * look). Modal with the native header from the root layout, styled here.
+ */
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 
-import { Button, Chip, Empty, Stepper } from '@/components/ui';
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Chip } from '@/components/chip';
+import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
+import { Pill } from '@/components/pill';
+import { Empty, Stepper } from '@/components/ui';
 import { createMatch } from '@/features/community/store';
 import type { Level } from '@/features/community/types';
-import { courtTitle } from '@/features/courts/format';
+import { spotName } from '@/features/courts/format';
+import type { Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
-import { radius, space, type, useTokens } from '@/theme/tokens';
+import { colors, fonts, radius, shadow, space, touch, type } from '@/theme/tokens';
 
-const DEFAULT_TITLE: Record<string, string> = {
+const DEFAULT_TITLE: Record<Sport, string> = {
   table_tennis: 'Round the table',
   basketball: 'Pickup game',
   soccer: 'Kickabout',
@@ -27,8 +37,22 @@ const LEVELS: { value: Level; label: string }[] = [
   { value: 'competitive', label: 'Competitive' },
 ];
 
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 22;
+
+const INPUT: TextStyle = {
+  ...type.body,
+  minHeight: touch + space.sm,
+  backgroundColor: colors.card,
+  color: colors.text,
+  borderRadius: radius.md,
+  borderCurve: 'continuous',
+  paddingHorizontal: space.lg,
+  paddingVertical: space.md,
+  boxShadow: shadow.card,
+};
+
 export default function NewMatchScreen() {
-  const t = useTokens();
   const { courtId } = useLocalSearchParams<{ courtId: string }>();
   const court = useCourt(courtId);
 
@@ -45,16 +69,19 @@ export default function NewMatchScreen() {
     return Array.from({ length: Math.max(0, 23 - first) }, (_, i) => first + i);
   }, [day]);
 
-  if (!court) return <Empty text="Pick a court on the map first." />;
+  if (!court) {
+    return (
+      <Body>
+        <HeaderStyle />
+        <Empty text="Pick a court on the map first." />
+        <Button label="Back" variant="outline" onPress={() => router.back()} />
+      </Body>
+    );
+  }
 
-  const sport = SPORTS[court.sport];
-  const input = {
-    backgroundColor: t.card,
-    color: t.text,
-    borderRadius: radius.sm,
-    borderCurve: 'continuous' as const,
-    padding: space.md,
-    fontSize: 16,
+  const pickDay = (next: 0 | 1) => {
+    setDay(next);
+    setHour(null);
   };
 
   const create = () => {
@@ -75,29 +102,28 @@ export default function NewMatchScreen() {
   };
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: space.lg, gap: space.xl }}
-    >
-      <Text style={[type.label, { color: sport.color }]}>
-        {sport.emoji} {courtTitle(court)}
-      </Text>
+    <Body>
+      <HeaderStyle />
+      <Card style={{ gap: space.sm }}>
+        <Pill tone="primarySoft" label={SPORTS[court.sport].label} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[type.heading, { color: colors.text }]}>{spotName(court)}</Text>
+      </Card>
 
       <Field label="Name">
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder={DEFAULT_TITLE[court.sport]}
-          placeholderTextColor={t.muted}
-          style={input}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Name"
+          style={INPUT}
         />
       </Field>
 
       <Field label="When">
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Chip label="Today" selected={day === 0} onPress={() => { setDay(0); setHour(null); }} />
-          <Chip label="Tomorrow" selected={day === 1} onPress={() => { setDay(1); setHour(null); }} />
+          <Chip label="Today" selected={day === 0} onPress={() => pickDay(0)} />
+          <Chip label="Tomorrow" selected={day === 1} onPress={() => pickDay(1)} />
         </View>
         {hours.length === 0 ? (
           <Empty text="It's late. Plan for tomorrow instead." />
@@ -112,11 +138,15 @@ export default function NewMatchScreen() {
 
       <Field label="Players, including you">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <Stepper label="−" onPress={() => setSpots(Math.max(2, spots - 1))} />
-          <Text style={[type.title, { color: t.text, fontVariant: ['tabular-nums'], minWidth: 40, textAlign: 'center' }]}>
+          <Stepper label="−" accessibilityLabel="One player fewer" onPress={() => setSpots(Math.max(MIN_PLAYERS, spots - 1))} />
+          <Text
+            accessibilityLabel={`${spots} players`}
+            accessibilityLiveRegion="polite"
+            style={[type.title, { color: colors.text, fontVariant: ['tabular-nums'], minWidth: space.xxl + space.sm, textAlign: 'center' }]}
+          >
             {spots}
           </Text>
-          <Stepper label="+" onPress={() => setSpots(Math.min(22, spots + 1))} />
+          <Stepper label="+" accessibilityLabel="One player more" onPress={() => setSpots(Math.min(MAX_PLAYERS, spots + 1))} />
         </View>
       </Field>
 
@@ -133,22 +163,50 @@ export default function NewMatchScreen() {
           value={note}
           onChangeText={setNote}
           placeholder="Bring your own bats, we have a spare ball"
-          placeholderTextColor={t.muted}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Note"
           multiline
-          style={[input, { minHeight: 80, textAlignVertical: 'top' }]}
+          style={[INPUT, { minHeight: touch * 2, textAlignVertical: 'top' }]}
         />
       </Field>
 
-      <Button label={hour == null ? 'Pick a time' : 'Create match'} disabled={hour == null} onPress={create} />
+      <Button label={hour == null ? 'Pick a time' : 'Create match'} size="lg" disabled={hour == null} onPress={create} />
+      <OsmCredit />
+    </Body>
+  );
+}
+
+/** The root layout gives this modal a native header; match it to the look. */
+function HeaderStyle() {
+  return (
+    <Stack.Screen
+      options={{
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTintColor: colors.primaryDeep,
+        headerTitleStyle: { fontFamily: fonts.heading, color: colors.text },
+      }}
+    />
+  );
+}
+
+function Body({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView
+      style={{ backgroundColor: colors.bg }}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: space.gutter, gap: space.xl }}
+    >
+      {children}
     </ScrollView>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  const t = useTokens();
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space.sm }}>
-      <Text style={[type.label, { color: t.muted }]}>{label}</Text>
+    <View style={{ gap: space.snug }}>
+      <Text style={[type.eyebrow, { color: colors.muted }]}>{label}</Text>
       {children}
     </View>
   );

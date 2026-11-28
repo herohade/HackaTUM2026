@@ -1,50 +1,131 @@
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
+import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
-import { registerCourts, seedDemoData, startCommunity } from '@/features/community/store';
+import { OfflineBanner, OfflineInsets } from '@/components/offline-banner';
+import { useOpenArrivingRequests } from '@/components/use-arriving-requests';
+import { useQuestNotifications } from '@/features/coins/hooks';
+import { useHomeSpotReminder } from '@/features/community/home-reminder';
+import { registerCourts, seedDemoData, setMyName, startCommunity } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
+import { watchConnection } from '@/features/network/welcome-reachability-probe';
 import { onNotificationTap } from '@/features/notifications/notify';
-import { useTokens } from '@/theme/tokens';
+import { isSignedIn } from '@/features/profile/profile';
+import { useProfile } from '@/features/profile/store';
+import { colors, fonts, radius } from '@/theme/tokens';
 
-/** Wires court data into the community store and opens courts from notifications. */
+// Keep the splash screen up until the fonts are ready (Expo SDK 58: call at module scope).
+SplashScreen.preventAutoHideAsync();
+
+/**
+ * App-wide side effects: the backend connection (or the demo seed without it),
+ * court data into the community store, your profile name to your account,
+ * courts opened from notifications, quests, your home spot's open hour
+ * reminder, the connection check (iOS/Android), and buddy requests that arrive
+ * while you're on another screen.
+ */
 function CommunityBootstrap() {
   const { data } = useCourts();
   useEffect(() => {
     if (!data) return;
     registerCourts(data);
-    seedDemoData(data); // no-op when Supabase is configured
+    seedDemoData(data); // no-op with the backend (EXPO_PUBLIC_API_URL set)
   }, [data]);
   useEffect(() => {
     startCommunity();
   }, []);
+  useShareMyName();
   useEffect(() => onNotificationTap((id) => router.push({ pathname: '/court/[id]', params: { id } })), []);
+  useEffect(() => watchConnection(), []);
+  useQuestNotifications();
+  useHomeSpotReminder();
+  useOpenArrivingRequests();
   return null;
+}
+
+/** Your profile name is the name other players see; with the backend it's saved to your account. */
+function useShareMyName() {
+  const profile = useProfile();
+  const name = isSignedIn(profile) ? profile.name : null;
+  useEffect(() => {
+    if (name) setMyName(name);
+  }, [name]);
 }
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
-  const t = useTokens();
+  const [fontsLoaded, fontError] = useFonts({
+    [fonts.heading]: Fredoka_600SemiBold,
+    [fonts.headingBold]: Fredoka_700Bold,
+    [fonts.body]: Nunito_600SemiBold,
+    [fonts.bodyBold]: Nunito_700Bold,
+    [fonts.bodyHeavy]: Nunito_800ExtraBold,
+  });
+
+  useEffect(() => {
+    if (fontError) {
+      // Development: shout. Production: carry on with system fonts rather than a stuck splash.
+      if (__DEV__) console.error('Fonts failed to load, falling back to system fonts:', fontError);
+      else console.warn('Fonts failed to load, falling back to system fonts');
+    }
+    if (fontsLoaded || fontError) SplashScreen.hide();
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
       <CommunityBootstrap />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: t.bg } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="court/[id]"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: [0.6, 1],
-            sheetGrabberVisible: true,
-            sheetCornerRadius: 24,
-            headerShown: false,
-            contentStyle: { backgroundColor: t.bg },
-          }}
-        />
-        <Stack.Screen name="new-match" options={{ presentation: 'modal', title: 'New match' }} />
-        <Stack.Screen name="dev-settings" options={{ presentation: 'modal', title: 'Developer settings' }} />
-      </Stack>
+      {/* The offline bar sits above the screens in the flow, so it never covers their first row. */}
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <OfflineBanner />
+        <OfflineInsets>
+          <AppStack />
+        </OfflineInsets>
+      </View>
     </QueryClientProvider>
+  );
+}
+
+function AppStack() {
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Screen name='(tabs)' />
+      <Stack.Screen name='welcome' options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: colors.night } }} />
+      <Stack.Screen name='setup' />
+      <Stack.Screen name='notifications' />
+      <Stack.Screen name='profile' />
+      <Stack.Screen name='matches' />
+      <Stack.Screen
+        name='court/[id]'
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: [0.6, 1],
+          sheetGrabberVisible: true,
+          sheetCornerRadius: radius.sheet,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      />
+      <Stack.Screen name='new-match' options={{ presentation: 'modal', headerShown: true, title: 'New match' }} />
+      {/* Opened from the profile; it uses the native header for its title and to close. */}
+      <Stack.Screen name='dev-settings' options={{ presentation: 'modal', headerShown: true, title: 'Developer settings' }} />
+      <Stack.Screen name='request/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />
+      <Stack.Screen name='result/[id]' />
+      <Stack.Screen name='dispute/[id]' />
+      <Stack.Screen name='nobody-here/[id]' options={{ contentStyle: { backgroundColor: colors.night } }} />
+      <Stack.Screen
+        name='location-off'
+        options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+      />
+      <Stack.Screen name='offline' />
+    </Stack>
   );
 }

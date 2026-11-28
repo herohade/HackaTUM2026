@@ -1,0 +1,223 @@
+/**
+ * Design "3 Map": every spot on the map (grouped when zoomed out), search,
+ * filter chips, and a card for the selected spot with check-in and directions.
+ * On web the map is a list (court-map.web.tsx). Opened with `?court=<id>` it
+ * shows that spot; with `?sport=<sport>` it starts filtered on that sport
+ * (Home's sport cards); with `?search=1` it focuses the search ("Location is off").
+ */
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Text, View, type TextInputInstance } from 'react-native';
+
+import { Toast } from '@/components/banner';
+import { CourtMap, type FocusTarget, type MapFocus } from '@/components/court-map';
+import { IconButton } from '@/components/icon-button';
+import { useLocationGate, useOfferLocationOnce } from '@/components/map-location-empty/hooks';
+import { MapHeader } from '@/components/map-location-empty/map-header';
+import { NothingMatches, PlayingNowPill, RequestNudge } from '@/components/map-location-empty/map-overlays';
+import { SpotSheet } from '@/components/map-location-empty/spot-sheet';
+import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
+import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/tab-bar';
+import { useHolders } from '@/features/coins/hooks';
+import { useAccessByCourt, useLiveCounts, useMyCommunities } from '@/features/community/store';
+import {
+  busiestSpot,
+  countBySport,
+  isFiltered,
+  NO_FILTERS,
+  nothingMatchesMessage,
+  sportsOnMap,
+  totalPlaying,
+  visibleSpots,
+  type SpotFilters,
+} from '@/features/courts/map-spots';
+import { MAP_CREDIT, type Court } from '@/features/courts/osm';
+import { isSport } from '@/features/courts/sports';
+import { useCourts } from '@/features/courts/use-courts';
+import { useUserLocation } from '@/features/location/use-location';
+import { colors, radius, space, type } from '@/theme/tokens';
+
+/** react-native-maps has no web build; there the "map" is a list and can't fly to you. */
+const HAS_MAP = process.env.EXPO_OS !== 'web';
+
+export default function MapScreen() {
+  const tabBarInset = useTabBarInset();
+  const params = useLocalSearchParams<{ court?: string; search?: string; sport?: string }>();
+  const { data: courts = [] } = useCourts();
+  const liveCounts = useLiveCounts();
+  const access = useAccessByCourt(courts);
+  const joined = useMyCommunities();
+  const holders = useHolders();
+  const position = useUserLocation();
+  const gate = useLocationGate();
+  useOfferLocationOnce(gate);
+
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<SpotFilters>(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | undefined>();
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [bottomHeight, setBottomHeight] = useState(0);
+  const searchRef = useRef<TextInputInstance>(null);
+
+  const visible = useMemo(
+    () => visibleSpots(courts, { filters, query, liveCounts, joined, access }),
+    [courts, filters, query, liveCounts, joined, access],
+  );
+  const sports = useMemo(() => sportsOnMap(courts), [courts]);
+  const sportCounts = useMemo(() => countBySport(courts), [courts]);
+  const busiest = useMemo(() => busiestSpot(visible, liveCounts), [visible, liveCounts]);
+  const selected = selectedId === undefined ? undefined : courts.find((c) => c.id === selectedId);
+
+  // Stable, so the map's memoized markers don't all re-render when this screen does.
+  const select = useCallback((court: Court) => setSelectedId(court.id), []);
+  const deselect = useCallback(() => {
+    Keyboard.dismiss();
+    setSelectedId(undefined);
+  }, []);
+
+  const fly = (target: FocusTarget) => setFocus((current) => ({ ...target, key: (current?.key ?? 0) + 1 }));
+  const show = (court: Court) => {
+    setSelectedId(court.id);
+    fly({ kind: 'point', lat: court.lat, lon: court.lon });
+  };
+
+  // Opened with a spot, e.g. "Go there" on "Nobody here yet": show it once per navigation
+  // (React's "adjust state when a prop changes" pattern, no effect needed).
+  const [openedCourtParam, setOpenedCourtParam] = useState<string | undefined>();
+  if (params.court !== openedCourtParam) {
+    setOpenedCourtParam(params.court);
+    const court = params.court ? courts.find((c) => c.id === params.court) : undefined;
+    if (court) show(court);
+  }
+  // Clear the param so the same spot can be opened again later.
+  useEffect(() => {
+    if (params.court) router.setParams({ court: undefined });
+  }, [params.court]);
+
+  // Opened from a sport card on Home: start on that sport alone, same pattern as `court`.
+  const [appliedSportParam, setAppliedSportParam] = useState<string | undefined>();
+  if (params.sport !== appliedSportParam) {
+    setAppliedSportParam(params.sport);
+    if (isSport(params.sport)) {
+      setFilters({ ...NO_FILTERS, sports: [params.sport] });
+      setQuery('');
+      setSelectedId(undefined);
+    }
+  }
+  useEffect(() => {
+    if (params.sport) router.setParams({ sport: undefined });
+  }, [params.sport]);
+
+  // "Search for a spot by name" on "Location is off".
+  useEffect(() => {
+    if (params.search !== '1') return;
+    searchRef.current?.focus();
+    router.setParams({ search: undefined });
+  }, [params.search]);
+
+  const onLocate = () => {
+    if (position) fly({ kind: 'point', lat: position.lat, lon: position.lon });
+    else if (gate === 'off') router.push('/location-off');
+    else setToast('Still finding where you are…');
+  };
+
+  const clearFilters = () => {
+    setFilters(NO_FILTERS);
+    setQuery('');
+  };
+
+  const bottomCard = () => {
+    if (selected) {
+      return (
+        <SpotSheet
+          key={selected.id}
+          court={selected}
+          live={liveCounts.get(selected.id) ?? 0}
+          heldBy={holders.get(selected.id)?.district}
+          from={position}
+          onNotify={setToast}
+        />
+      );
+    }
+    if (visible.length === 0 && isFiltered(filters, query)) {
+      return <NothingMatches message={nothingMatchesMessage(filters, query)} onClear={clearFilters} />;
+    }
+    if (busiest) return <PlayingNowPill people={totalPlaying(liveCounts)} onPress={() => show(busiest)} />;
+    return null;
+  };
+
+  return (
+    <Screen tone="map" padded={false}>
+      <CourtMap
+        courts={visible}
+        liveCounts={liveCounts}
+        holders={holders}
+        joined={joined}
+        selectedId={selectedId}
+        onSelect={select}
+        onDeselect={deselect}
+        userLocation={position}
+        focus={focus}
+        chrome={{ top: headerHeight, bottom: tabBarInset }}
+        sheetHeight={bottomHeight + space.md}
+      />
+
+      <MapHeader
+        query={query}
+        onQuery={setQuery}
+        filters={filters}
+        onFilters={setFilters}
+        sports={sports}
+        sportCounts={sportCounts}
+        hasJoined={joined.size > 0}
+        matches={visible}
+        from={position}
+        onPick={(court) => {
+          Keyboard.dismiss();
+          show(court);
+        }}
+        onShowAll={() => {
+          Keyboard.dismiss();
+          if (visible.length > 0) fly({ kind: 'fit', points: visible });
+        }}
+        inputRef={searchRef}
+        onHeight={setHeaderHeight}
+      />
+
+      {/* Floats above the tab bar: attribution and "Centre on my location", then the spot's card. */}
+      <View
+        pointerEvents="box-none"
+        onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}
+        onAccessibilityEscape={() => setSelectedId(undefined)}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: tabBarInset + space.md, gap: space.md }}
+      >
+        <View
+          pointerEvents="box-none"
+          style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md, paddingHorizontal: space.gutter }}
+        >
+          <View
+            pointerEvents="none"
+            style={{ flexShrink: 1, backgroundColor: colors.mapBg, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: space.xxs }}
+          >
+            <Text style={[type.caption, { color: colors.muted }]}>{MAP_CREDIT}</Text>
+          </View>
+          {HAS_MAP ? (
+            <IconButton icon="locate" accessibilityLabel="Centre on my location" variant="float" size={50} iconSize={24} onPress={onLocate} />
+          ) : null}
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={{ gap: space.md, paddingHorizontal: space.md, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' }}
+        >
+          <RequestNudge />
+          {bottomCard()}
+        </View>
+      </View>
+
+      {toast ? <Toast message={toast} onHide={hideToast} bottom={TAB_BAR_HEIGHT} /> : null}
+    </Screen>
+  );
+}
