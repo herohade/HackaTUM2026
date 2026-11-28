@@ -11,6 +11,8 @@
       "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "de.meetball.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#1B1340",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -54,7 +56,8 @@
             "extraProguardRules": "# WorkManager (used by expo-notifications) finds its Room database by reflection.\n# R8 full mode removed the generated constructor and release builds crashed at start-up.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.** { *; }"
           }
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,

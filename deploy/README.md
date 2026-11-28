@@ -5,6 +5,9 @@ The backend is published as a Docker image for amd64 and arm64:
 (`.github/workflows/ci.yml`) after the tests pass and a vulnerability
 scan finds no fixable critical or high issues.
 
+The production checklist (Android release, Raspberry Pi with a Cloudflare
+Tunnel, going public) is in [PRODUCTION.md](PRODUCTION.md).
+
 | Tag | What |
 |---|---|
 | `latest` | the newest `master` |
