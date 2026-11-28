@@ -228,11 +228,12 @@ No name is chosen yet and none has been checked against app stores or domains.
 
 ## Development
 
-### Repo layout
+### What's built so far
 
-```
-mobile/   Expo (React Native + TypeScript) app, Expo Router, Expo SDK 58
-```
+- Map of every public court in Munich from OpenStreetMap, filterable by sport; neighbouring tables of one sport form one spot
+- Spot page: who's here now, one-tap check-in, matches at that spot
+- Create and join matches; Matches tab and You tab
+- Check-ins and matches are still in memory per phone (`TODO(backend)`)
 
 ### Getting started
 
@@ -241,16 +242,58 @@ Requirements: Node 22+, and the **Expo Go** app on your phone (iOS / Android).
 ```bash
 cd mobile
 npm install
-npx expo start        # scan the QR code with Expo Go (phone must be on the same Wi-Fi)
+npx expo start        # scan the QR code with Expo Go (phone on the same network as the laptop)
 ```
 
-If you're on a network that blocks device-to-laptop connections (e.g. eduroam), use `npx expo start --tunnel`.
+If the phone can't connect (eduroam blocks device-to-device traffic), use `npx expo start --tunnel`.
+`npm run web` works too, but the map is phone-only; web shows a list instead.
 
-Other targets: `npm run web` (browser), `npm run android` (emulator).
+### How the app is built
 
-### Conventions
+```
+mobile/src/
+  app/                       Screens (Expo Router, file = route)
+    (tabs)/index.tsx         Map with every court + sport filter
+    (tabs)/matches/          All upcoming matches
+    (tabs)/profile/          Your check-in and matches
+    court/[id].tsx           Court community sheet: who's here, check in, matches
+    new-match.tsx            Create-a-match form (modal)
+  features/
+    courts/osm.ts            Overpass query + OSM → Court conversion (groups nearby pitches)
+    courts/use-courts.ts     Live OSM data, falls back to the bundled snapshot
+    community/store.ts       Check-ins + matches, IN MEMORY for now (see TODO(backend))
+    location/                User location
+  components/                Map, match card, buttons/chips
+  theme/tokens.ts            Colours, spacing, type
+  data/courts-snapshot.json  Offline copy of Munich courts (`npm run fetch-courts`)
+```
 
-- Screens/routes live in `mobile/src/app/` (file-based routing). Components, hooks, and utils go elsewhere in `mobile/src/`.
-- Add packages with `npx expo install <pkg>`, not `npm install`, so versions match the SDK.
-- Before pushing: `npx tsc --noEmit && npx expo lint`.
-- See [mobile/AGENTS.md](mobile/AGENTS.md) for more Expo notes.
+**Open work** (search the code for `TODO(`):
+- `TODO(backend)`: check-ins and matches only live on your phone. Swap the actions in `community/store.ts` for a real backend (Supabase/Firebase). Screens use the hooks, so they don't need to change.
+- `TODO(auth)`: everyone is "You" right now.
+
+OSM data is © OpenStreetMap contributors (ODbL). Keep the attribution visible in the app.
+
+### Team workflow
+
+4 people work on this at once, so **never commit to `master`**:
+
+```bash
+git switch master && git pull           # always start from the latest master
+git switch -c feat/<short-name>         # one branch per feature
+# ...commit work...
+git fetch origin && git rebase origin/master   # rebase (no merge commits) before pushing
+git push -u origin feat/<short-name>    # after a rebase: git push --force-with-lease
+gh pr create                            # open a PR, someone else reviews + merges
+```
+
+Before pushing: `cd mobile && npm run typecheck && npm run lint`.
+
+Add packages with `npx expo install <pkg>`, not `npm install`, so versions match the Expo SDK.
+
+### Claude Code setup
+
+The repo enables these plugins for everyone (`.claude/settings.json`); Claude Code asks you to install them when you open the repo:
+`expo`, `frontend-design`, `typescript-lsp`, `superpowers`, `feature-dev`, `pr-review-toolkit`.
+
+`typescript-lsp` needs the language server installed: `npm i -g typescript-language-server typescript`.
