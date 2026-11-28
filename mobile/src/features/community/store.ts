@@ -172,6 +172,8 @@ export function stopCommunity() {
   ME.name = 'You';
   knownCheckIns = null;
   phoneOnly.clear();
+  // Let writes queued for the old session drain (runRemote skips them), or they'd block every later write.
+  markReady();
   ready = new Promise<void>((resolve) => (markReady = resolve));
   store.set({ members: [], checkIns: [], matches: [], votes: [], photos: [], backend: 'signed-out', pushReady: false });
   stopHandlers.forEach((handler) => handler());
@@ -308,7 +310,10 @@ let writeQueue: Promise<void> = Promise.resolve();
 export function runRemote(write: () => Promise<void>, reload: backend.Table[]) {
   // Guests can't write (the screens ask them to log in first), and there's no account to write as.
   if (!backend.backendEnabled || accountId === null || store.get().backend === 'error') return;
-  const task = writeQueue.then(() => ready).then(write);
+  const session = generation;
+  const task = writeQueue
+    .then(() => ready)
+    .then(() => (session === generation ? write() : undefined));
   writeQueue = task.catch(() => {});
   task
     .then(() => reload.forEach(scheduleReload))

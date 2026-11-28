@@ -48,15 +48,15 @@ export default function ProfileScreen() {
     // Saved with the account (the district follows the spot), so it's there on the next log-in too.
     if (court && signedIn) {
       changeHomeSpot({ district: profile.district, court }).then((saved) => {
-        if (!saved.ok) setToast("Couldn't save your home spot. Check your connection and try again.");
+        setToast(saved.ok ? 'Home spot saved' : "Couldn't save your home spot. Check your connection and try again.");
       });
     } else {
       updateProfile({ homeCourtId: courtId });
+      setToast('Home spot saved');
     }
-    setEditing('none');
     // The open hour reminder moves with it (home-reminder.ts, mounted in the root layout);
     // the "Open hour reminders" row says if it can't be set.
-    setToast('Home spot saved');
+    setEditing('none');
   };
 
   return (

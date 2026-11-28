@@ -387,12 +387,14 @@ export function cancelGame(id: string): { ok: true } | { ok: false; reason: 'not
   if (!game) return { ok: false, reason: 'not-found' };
   if (game.result.kind !== 'open') return { ok: false, reason: 'has-result' };
   store.set({ games: store.get().games.filter((g) => g.id !== gameId) });
-  if (backend.backendEnabled) {
+  pendingGames.delete(id);
+  if (backend.backendEnabled && serverAccountId() !== null) {
     cancelledGames.add(gameId);
     // On failure (e.g. the other player entered a result meanwhile) the reload brings the game back.
     runRemote(async () => {
       try {
-        await backend.cancelGame(gameId);
+        // The server may have renamed the game meanwhile (it reused an existing one).
+        await backend.cancelGame(resolveId(gameIdAliases, gameId) ?? gameId);
       } finally {
         cancelledGames.delete(gameId);
       }
