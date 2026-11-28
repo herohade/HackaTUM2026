@@ -48,7 +48,8 @@
     "lint": "expo lint",
     "make-map-dots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-map-dots.mjs",
     "fetch-courts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-courts.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check-clusters": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-clusters.mjs"
   },
   "private": true
 }

@@ -12,12 +12,12 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
+import { GROUP_LABELS } from '../src/features/courts/clusters.ts';
 import { SPORTS } from '../src/features/courts/sports.ts';
 
 const OUT = new URL('../assets/map/', import.meta.url);
 const TS_OUT = new URL('../src/components/map-images.ts', import.meta.url);
 mkdirSync(OUT, { recursive: true });
-for (const f of readdirSync(OUT)) if (f.endsWith('.png')) rmSync(new URL(f, OUT));
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const WHITE = [255, 255, 255, 255];
@@ -134,15 +134,20 @@ function png(w, h, rgba) {
 
 let count = 0;
 const requires = {};
+const written = new Set();
 function write(name, sizePt, layers) {
   for (const scale of [1, 2, 3]) {
-    writeFileSync(new URL(`${name}${scale === 1 ? '' : `@${scale}x`}.png`, OUT), render(sizePt, scale, layers));
+    const file = `${name}${scale === 1 ? '' : `@${scale}x`}.png`;
+    // Overwrite in place (never delete first): a running Expo dev server would
+    // otherwise briefly fail to resolve the images.
+    writeFileSync(new URL(file, OUT), render(sizePt, scale, layers));
+    written.add(file);
     count++;
   }
   requires[name] = `require('@/assets/map/${name}.png')`;
 }
 
-const LABELS = ['2', '3', '4', '5', '6', '7', '8', '9', '10+', '25+', '50+', '100+', '250+'];
+const LABELS = GROUP_LABELS;
 const SIZE = { '10+': 34, '25+': 36, '50+': 38, '100+': 42, '250+': 44 };
 const fileLabel = (l) => l.replace('+', 'plus');
 
@@ -191,13 +196,14 @@ export const PIN: SportImages = ${table('pin-')};
 /** Your communities, zoomed in. */
 export const JOINED_PIN: SportImages = ${table('joined-pin-')};
 
-/** Cluster bubbles per sport, in the order of GROUP_LABELS. */
+/** Cluster bubbles per sport, in the order of GROUP_LABELS (features/courts/clusters.ts). */
 export const GROUP: Record<Sport, ImageRequireSource[]> = {
 ${sports.map((s) => `  ${s}: [\n${LABELS.map((l) => `    ${requires[`group-${s}-${fileLabel(l)}`]},`).join('\n')}\n  ],`).join('\n')}
 };
-
-export const GROUP_LABELS = ${JSON.stringify(LABELS)} as const;
 `,
 );
+
+// Remove images that are no longer generated, last.
+for (const f of readdirSync(OUT)) if (f.endsWith('.png') && !written.has(f)) rmSync(new URL(f, OUT));
 
 console.log(`Wrote ${count} images to assets/map/ and src/components/map-images.ts`);
