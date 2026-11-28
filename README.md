@@ -343,7 +343,7 @@ Coverage on 2026-11-28 inside `MUNICH_BBOX` (a rectangle around the city, so it 
 Most of the rest is in no open source we may use. A few are in OSM but tagged `access=private`, which the app hides on purpose. pingpongmap.net publishes no licence, so using its data needs the operator's permission. Google, Apple, HERE, TomTom, Foursquare and Mapbox have no table-tennis category, and their terms forbid storing results.
 
 **Keeping it fresh:**
-- Live loading: the app asks Overpass on start. `maps.mail.ru` is tried first because it states no request limit; `overpass-api.de` is the fallback. The full query took 17–46 s on 2026-11-28, so the bundled snapshot is shown meanwhile. An answer that timed out (`remark`) or holds no pitches is ignored.
+- Live loading: the app asks Overpass on start. It uses `overpass-api.de`, which asks for under ~100 queries a day across all users. The full query took 17–46 s on 2026-11-28, so the bundled snapshot is shown meanwhile. An answer that timed out (`remark`) or holds no pitches is ignored.
 - Bundled snapshot: run `npm run fetch-courts` before a demo or release. Public Overpass servers are often busy (504/429); run it again after a minute.
 - For real use: overpass-api.de asks regular users for under about 100 queries a day, counting all of an app's users together. One answer is about 0.6 MB, or about 80 KB gzipped. So build the snapshot once a day in CI and serve it as a static file instead of every phone querying Overpass.
 
