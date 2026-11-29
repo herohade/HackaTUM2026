@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 
 import { Toast } from '@/components/banner';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { AppInfo } from '@/components/ranks-profile/app-info';
 import { DetailRow, DetailsCard, GroupTitle } from '@/components/ranks-profile/details-card';
 import { HomeSpotCard } from '@/components/ranks-profile/home-spot-card';
@@ -21,16 +22,18 @@ import { useCommunity } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
 import { districtById } from '@/features/districts/districts';
+import { setLanguageSetting, t, type Key, type LangSetting, useLanguageSetting, useT } from '@/features/i18n';
 import { isSignedIn, type Profile, type SignedInProfile } from '@/features/profile/profile';
 import { signOut, updateProfile, useMe, useProfile } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, radius, space, type } from '@/theme/tokens';
 
-type Editing = 'none' | 'home-spot';
+type Editing = 'none' | 'home-spot' | 'language';
 
 const toEdit = () => router.push('/profile/edit');
 
 export default function ProfileScreen() {
+  const t = useT();
   const profile = useProfile();
   const me = useMe();
   const stats = useProfileStats();
@@ -48,11 +51,11 @@ export default function ProfileScreen() {
     // Saved with the account (the district follows the spot), so it's there on the next log-in too.
     if (court && signedIn) {
       changeHomeSpot({ district: profile.district, court }).then((saved) => {
-        setToast(saved.ok ? 'Home spot saved' : "Couldn't save your home spot. Check your connection and try again.");
+        setToast(saved.ok ? t('profile.homeSaved') : t('profile.homeNotSaved'));
       });
     } else {
       updateProfile({ homeCourtId: courtId });
-      setToast('Home spot saved');
+      setToast(t('profile.homeSaved'));
     }
     // The open hour reminder moves with it (home-reminder.ts, mounted in the root layout);
     // the "Open hour reminders" row says if it can't be set.
@@ -62,18 +65,19 @@ export default function ProfileScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen scroll contentStyle={{ gap: space.cozy }}>
-        <ScreenHeader title="Profile" backLabel="Back to home" />
+        <ScreenHeader title={t('profile.title')} backLabel={t('nav.backHome')} />
         <ProfileHero
           name={me.name}
           subtitle={heroSubtitle(profile, home)}
           stats={stats}
-          actionLabel={signedIn ? 'Edit' : 'Sign in'}
-          actionHint={signedIn ? 'Change your name, avatar and district' : 'Sign in to pick a name and a district team'}
+          actionLabel={signedIn ? t('common.edit') : t('common.signIn')}
+          actionHint={signedIn ? t('profile.editHint') : t('profile.signInHint')}
           onAction={signedIn ? toEdit : () => router.push('/welcome')}
         />
         <CheckedInCard />
 
         {editing === 'home-spot' ? <HomeSpotCard current={homeId} onPick={pickHomeSpot} onCancel={() => setEditing('none')} /> : null}
+        {editing === 'language' ? <LanguageCard onDone={() => setEditing('none')} /> : null}
         {editing === 'none' ? (
           <YourDetails profile={profile} home={home} onEdit={setEditing} />
         ) : null}
@@ -84,7 +88,7 @@ export default function ProfileScreen() {
         <AppInfo />
         <AccountActions signedIn={signedIn} />
         <Text selectable style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-          Court data: {SOURCE_CREDITS.osm}. {SOURCE_CREDITS.city}.
+          {t('credits.courtData')} {SOURCE_CREDITS.osm}. {SOURCE_CREDITS.city}.
         </Text>
       </Screen>
       {/* Keyed by message: a new message restarts the toast's timer instead of inheriting the old one. */}
@@ -94,53 +98,82 @@ export default function ProfileScreen() {
 }
 
 function heroSubtitle(profile: Profile, home: Court | undefined): string {
-  if (home) return `Regular at ${spotName(home)}`;
-  if (isSignedIn(profile)) return `Team ${districtById(profile.district).short}`;
-  return 'Just looking around';
+  if (home) return t('profile.regularAt', { spot: spotName(home) });
+  if (isSignedIn(profile)) return t('profile.team', { district: districtById(profile.district).short });
+  return t('profile.justLooking');
 }
 
 function YourDetails({ profile, home, onEdit }: { profile: Profile; home?: Court; onEdit: (editing: Editing) => void }) {
+  const t = useT();
+  const language = useLanguageSetting();
   const signedIn: SignedInProfile | undefined = isSignedIn(profile) ? profile : undefined;
   // Picking needs a profile to keep it in; while just looking, the rows lead to sign-in.
   const signIn = () => router.push('/welcome');
   return (
     <View style={{ gap: space.sm }}>
-      <GroupTitle>Your details</GroupTitle>
+      <GroupTitle>{t('profile.yourDetails')}</GroupTitle>
       <DetailsCard>
         <DetailRow
-          label="Home spot"
-          value={home ? spotName(home) : 'Not picked yet'}
+          label={t('profile.homeSpot')}
+          value={home ? spotName(home) : t('profile.notPicked')}
           onPress={signedIn ? () => onEdit('home-spot') : signIn}
-          accessibilityHint={signedIn ? 'Pick your home spot' : 'Sign in to pick your home spot'}
+          accessibilityHint={signedIn ? t('profile.pickHomeHint') : t('profile.signInHomeHint')}
         />
         <DetailRow
-          label="District team"
-          value={signedIn ? districtById(signedIn.district).short : 'No team yet'}
+          label={t('profile.districtTeam')}
+          value={signedIn ? districtById(signedIn.district).short : t('profile.noTeam')}
           onPress={signedIn ? toEdit : signIn}
-          accessibilityHint={signedIn ? 'Change your district team' : 'Sign in to join a district team'}
+          accessibilityHint={signedIn ? t('profile.changeTeamHint') : t('profile.signInTeamHint')}
         />
-        {/* English is the only language so far, so this row only shows it. */}
-        <DetailRow label="Language" value="English" last />
+        {/* Works without an account: it's a setting of this phone (features/i18n). */}
+        <DetailRow
+          label={t('language.label')}
+          value={t(LANGUAGE_LABEL[language])}
+          onPress={() => onEdit('language')}
+          accessibilityHint={t('language.hint')}
+          last
+        />
       </DetailsCard>
     </View>
   );
 }
 
-/** Where your activity is kept, for "Delete my account and data". */
-const DATA_KEPT = {
-  phone: 'There is no account on a server yet. Everything you do stays on this phone and is gone when the app is fully closed.',
-  server:
-    "Your name, check-ins, matches, votes and photos are kept on the server under an anonymous account. The app can't delete them yet. Your team and settings stay on this phone.",
-};
+const LANGUAGE_LABEL: Record<LangSetting, Key> = { system: 'language.system', de: 'language.de', en: 'language.en' };
+const LANGUAGE_CHOICES: LangSetting[] = ['system', 'de', 'en'];
+
+/** "Language": follow the phone, or always German / English. Saved on this phone. */
+function LanguageCard({ onDone }: { onDone: () => void }) {
+  const t = useT();
+  const language = useLanguageSetting();
+  return (
+    <View style={{ gap: space.sm }}>
+      <GroupTitle>{t('language.label')}</GroupTitle>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {LANGUAGE_CHOICES.map((choice) => (
+          <Chip
+            key={choice}
+            label={t(LANGUAGE_LABEL[choice])}
+            selected={choice === language}
+            onPress={() => {
+              setLanguageSetting(choice);
+              onDone();
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
 
 function AccountActions({ signedIn }: { signedIn: boolean }) {
+  const t = useT();
   const [explainDelete, setExplainDelete] = useState(false);
   const { backend } = useCommunity();
   return (
     <View style={{ marginTop: 'auto', gap: space.xs, paddingTop: space.sm }}>
       {signedIn ? (
         <Button
-          label="Sign out"
+          label={t('common.signOut')}
           variant="outline"
           style={{ minHeight: 50, borderRadius: radius.lg }}
           onPress={() => {
@@ -150,19 +183,19 @@ function AccountActions({ signedIn }: { signedIn: boolean }) {
           }}
         />
       ) : (
-        <Button label="Sign in" variant="primary" onPress={() => router.push('/welcome')} />
+        <Button label={t('common.signIn')} variant="primary" onPress={() => router.push('/welcome')} />
       )}
       <Button
-        label="Delete my account and data"
+        label={t('profile.delete')}
         variant="danger"
         size="sm"
-        accessibilityHint="Explains where your data is kept"
+        accessibilityHint={t('profile.deleteHint')}
         onPress={() => setExplainDelete((v) => !v)}
       />
       {explainDelete ? (
         // TODO(backend): a real "delete my account and data"; server/ has no route for it yet.
         <Text style={[type.caption, { color: colors.body, textAlign: 'center' }]}>
-          {backend === 'off' ? DATA_KEPT.phone : DATA_KEPT.server}
+          {backend === 'off' ? t('profile.dataPhone') : t('profile.dataServer')}
         </Text>
       ) : null}
     </View>

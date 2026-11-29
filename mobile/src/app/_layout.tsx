@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { OfflineBanner, OfflineInsets } from '@/components/offline-banner';
@@ -19,6 +19,7 @@ import { useHomeSpotReminder } from '@/features/community/home-reminder';
 import { restoreSession } from '@/features/auth/session';
 import { registerCourts, seedDemoData, setMyName } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
+import { useLang } from '@/features/i18n';
 import { watchConnection } from '@/features/network/welcome-reachability-probe';
 import { onNotificationTap } from '@/features/notifications/notify';
 import { isSignedIn } from '@/features/profile/profile';
@@ -103,8 +104,14 @@ export default function RootLayout() {
 }
 
 function AppStack() {
+  const lang = useLang();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+      // Keyed by language: switching it (Profile → Language) remounts each screen's content, so text that
+      // React Compiler memoised in the old language is built again. The routes stay, so you stay where you were.
+      screenLayout={({ children }) => <Fragment key={lang}>{children}</Fragment>}
+    >
       <Stack.Screen name='(tabs)' />
       <Stack.Screen name='intro' options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: colors.night } }} />
       <Stack.Screen name='welcome' options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: colors.night } }} />

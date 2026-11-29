@@ -8,6 +8,7 @@ import { tap } from '@/components/tap';
 import { useCourtsById, useHomeSpotChoices } from '@/components/ranks-profile/use-ranks';
 import { spotName } from '@/features/courts/format';
 import { MAP_CREDIT } from '@/features/courts/osm';
+import { useT } from '@/features/i18n';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 
 /** Pick your home spot from the courts you joined or checked in at. */
 export function HomeSpotCard({ current, onPick, onCancel }: Props) {
+  const t = useT();
   const choices = useHomeSpotChoices();
   const courts = useCourtsById();
   const known = choices.flatMap((id) => {
@@ -28,14 +30,14 @@ export function HomeSpotCard({ current, onPick, onCancel }: Props) {
   return (
     <Card elevation="high" style={{ borderRadius: radius.xl, gap: space.md }}>
       <Text accessibilityRole="header" style={[type.section, { color: colors.text }]}>
-        Your home spot
+        {t('profile.yourHomeSpot')}
       </Text>
       {known.length === 0 ? (
         <>
           <Text style={[type.body, { color: colors.body }]}>
-            Join a spot or check in at one first. Then you can make it your home spot.
+            {t('profile.homeSpotEmpty')}
           </Text>
-          <Button label="Open the map" variant="primary" size="sm" onPress={() => router.navigate('/map')} />
+          <Button label={t('nav.openMap')} variant="primary" size="sm" onPress={() => router.navigate('/map')} />
         </>
       ) : (
         <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
@@ -44,8 +46,8 @@ export function HomeSpotCard({ current, onPick, onCancel }: Props) {
           ))}
         </View>
       )}
-      <Button label="Cancel" variant="ghost" size="sm" onPress={onCancel} />
-      <Text style={[type.caption, { color: colors.muted }]}>Spot names {MAP_CREDIT}</Text>
+      <Button label={t('common.cancel')} variant="ghost" size="sm" onPress={onCancel} />
+      <Text style={[type.caption, { color: colors.muted }]}>{t('credits.spotNames')} {MAP_CREDIT}</Text>
     </Card>
   );
 }

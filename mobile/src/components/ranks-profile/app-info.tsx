@@ -8,33 +8,35 @@ import { Text, View } from 'react-native';
 
 import { DetailRow, DetailsCard, GroupTitle } from '@/components/ranks-profile/details-card';
 import { useCommunity, type BackendStatus } from '@/features/community/store';
+import { type Key, useT } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
-const CONNECTION: Record<BackendStatus, { label: string; explained: string }> = {
-  off: { label: 'Demo mode', explained: 'Activity is made up and stays on this phone.' },
-  'signed-out': { label: 'Not logged in', explained: 'Log in to share check-ins, matches, votes and photos.' },
-  connecting: { label: 'Connecting…', explained: 'Connecting to the server.' },
-  online: { label: 'Online', explained: 'Check-ins, matches, votes and photos are shared with everyone.' },
-  error: { label: 'Offline', explained: "Can't reach the server. Changes stay on this phone for now." },
+const CONNECTION: Record<BackendStatus, { label: Key; explained: Key }> = {
+  off: { label: 'server.off', explained: 'server.offExplained' },
+  'signed-out': { label: 'server.signedOut', explained: 'server.signedOutExplained' },
+  connecting: { label: 'server.connecting', explained: 'server.connectingExplained' },
+  online: { label: 'server.online', explained: 'server.onlineExplained' },
+  error: { label: 'server.error', explained: 'server.errorExplained' },
 };
 
 export function AppInfo() {
+  const t = useT();
   const { backend } = useCommunity();
   const connection = CONNECTION[backend];
   return (
     <View style={{ gap: space.sm }}>
-      <GroupTitle>App</GroupTitle>
+      <GroupTitle>{t('server.app')}</GroupTitle>
       <DetailsCard>
-        <DetailRow label="Server" value={connection.label} />
+        <DetailRow label={t('server.label')} value={t(connection.label)} />
         <DetailRow
-          label="Developer settings"
+          label={t('server.devSettings')}
           onPress={() => router.push('/dev-settings')}
-          accessibilityHint="Feature flags and connection info"
+          accessibilityHint={t('server.devSettingsHint')}
           last
         />
       </DetailsCard>
       <Text selectable style={[type.caption, { color: backend === 'error' ? colors.danger : colors.muted }]}>
-        {connection.explained}
+        {t(connection.explained)}
       </Text>
     </View>
   );

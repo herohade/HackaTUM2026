@@ -5,23 +5,24 @@ import { SettingRow, SettingsCard } from '@/components/ranks-profile/settings-ca
 import { useHomeReminderResult } from '@/features/community/home-reminder';
 import { REMINDER_LEAD_MINUTES, reminderMessage, type OpenHour } from '@/features/community/open-hours';
 import { cancelOpenHourReminders, setMyCheckInHidden, useOpenHour } from '@/features/community/store';
+import { t, type Key, useT } from '@/features/i18n';
 import type { Settings } from '@/features/profile/profile';
 import { setSetting, useSettings } from '@/features/profile/store';
 import { space } from '@/theme/tokens';
 
 /** Copy from the design. */
-const ROWS: { key: keyof Settings; label: string; hint: string }[] = [
-  { key: 'requests', label: 'Match requests', hint: 'Tell me when someone wants a game' },
-  { key: 'reminders', label: 'Open hour reminders', hint: `${REMINDER_LEAD_MINUTES} minutes before your home spot` },
-  { key: 'visible', label: 'Show me at a spot', hint: 'Only while I am checked in' },
-  { key: 'friendlyOnly', label: 'Friendly games only', hint: 'No ranked results for me' },
+const ROWS: { key: keyof Settings; label: Key; hint: Key }[] = [
+  { key: 'requests', label: 'settings.requests', hint: 'settings.requestsHint' },
+  { key: 'reminders', label: 'settings.reminders', hint: 'settings.remindersHint' },
+  { key: 'visible', label: 'settings.visible', hint: 'settings.visibleHint' },
+  { key: 'friendlyOnly', label: 'settings.friendlyOnly', hint: 'settings.friendlyOnlyHint' },
 ];
 
 /** The toast after switching reminders on; the reminder itself is scheduled by home-reminder.ts. */
 function remindersOnMessage(homeId: string | undefined, openHour: OpenHour | undefined): string {
-  if (!homeId) return 'Pick a home spot to get open hour reminders.';
-  if (!openHour) return 'Your home spot has no open hour yet, so there is nothing to remind you of.';
-  return 'Open hour reminders on';
+  if (!homeId) return t('settings.pickHomeFirst');
+  if (!openHour) return t('settings.homeNoOpenHour');
+  return t('settings.remindersOn');
 }
 
 type Props = {
@@ -39,6 +40,7 @@ type Props = {
  * "Friendly games only" stops ranked result entry.
  */
 export function ProfileSettings({ homeId, onMessage }: Props) {
+  const t = useT();
   const settings = useSettings();
   const openHour = useOpenHour(homeId);
   const reminderResult = useHomeReminderResult();
@@ -51,10 +53,10 @@ export function ProfileSettings({ homeId, onMessage }: Props) {
       return;
     }
     cancelOpenHourReminders()
-      .then(() => onMessage('Open hour reminders off'))
+      .then(() => onMessage(t('settings.remindersOff')))
       .catch((e: unknown) => {
         console.warn('Cancelling open hour reminders failed:', e);
-        onMessage("Couldn't cancel a reminder that was already set.");
+        onMessage(t('settings.cancelFailed'));
       });
   };
 
@@ -69,13 +71,13 @@ export function ProfileSettings({ homeId, onMessage }: Props) {
 
   return (
     <View style={{ gap: space.sm }}>
-      <GroupTitle>Settings</GroupTitle>
+      <GroupTitle>{t('settings.title')}</GroupTitle>
       <SettingsCard>
         {ROWS.map((row) => (
           <SettingRow
             key={row.key}
-            label={row.label}
-            hint={row.key === 'reminders' && settings.reminders && reminderProblem ? reminderProblem : row.hint}
+            label={t(row.label)}
+            hint={row.key === 'reminders' && settings.reminders && reminderProblem ? reminderProblem : t(row.hint, { minutes: REMINDER_LEAD_MINUTES })}
             value={settings[row.key]}
             onChange={(value) => changed(row.key, value)}
           />
