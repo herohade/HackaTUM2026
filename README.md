@@ -101,6 +101,29 @@ The backend is published as a Docker image, `ghcr.io/herohade/hackatum2026-serve
 
 **CI** (`.github/workflows/ci.yml`) runs on every pull request, only for the parts it touches: server typecheck and tests; app typecheck, lint and rule checks. Pushes to `master` and `v*` tags also scan the server image for vulnerabilities and push it to GHCR.
 
+## Android app releases
+
+GitHub Actions builds a signed APK (`.github/workflows/android-release.yml`) and attaches it to a GitHub Release; that release page is the link to share. Package name: `de.herohade.meetball`. iOS isn't set up (it needs a paid Apple Developer account).
+
+**Releasing a new version**
+
+1. In `mobile/app.json`, bump `version` (e.g. `1.0.1`) and `android.versionCode` (+1; Android refuses to install a lower one). Merge.
+2. Tag the merged commit; the tag must match `version`:
+   ```sh
+   git fetch origin && git tag app-v1.0.1 origin/master && git push origin app-v1.0.1
+   ```
+3. The APK appears under *Releases*. People install it over the old one and keep their data. Android asks once to allow installs from the browser or Files app; Play Protect may warn about an unknown developer (*More details → Install anyway*).
+
+**The signing key**
+
+Android only installs an update over an existing app when both are signed with the same key. Every release is signed with our upload key (`meetball-upload.jks`, alias `upload`, one password for the keystore and the key):
+
+- **It lives in the team's password manager** (the `.jks` file as an attachment, the password in the entry) and, for CI, in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. GitHub can't show a secret again, so the password manager is the only copy you can read. Never commit it (`*.jks` is gitignored).
+- **If it's lost**, no update can replace the installed app: everyone has to uninstall and reinstall. If the app ever goes to Google Play, Play also knows us by this key.
+- **Day to day you don't need it**: the workflow uses the secrets. You need the file and password only to build a signed APK on your own machine, or to set up the secrets again (e.g. after moving the repo). Both are described in [deploy/PRODUCTION.md](deploy/PRODUCTION.md).
+
+The workflow runs only while the repository variable `ANDROID_RELEASE_ENABLED` is `true`; `API_URL` (the backend baked into the app) is also a repository variable.
+
 ## Data sources and credits
 
 | Source | What it gives | Licence |
