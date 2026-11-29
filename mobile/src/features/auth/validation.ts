@@ -2,6 +2,7 @@
  * Sign-up, log-in and reset form rules. Pure.
  * The password rules are the ones Sign up shows (design: SignUp.dc.html).
  */
+import { t } from '@/features/i18n';
 import { checkName, type NameCheck } from '@/features/profile/profile';
 
 /** RFC 5321 caps an address at 254 characters. */
@@ -34,9 +35,24 @@ export function checkEmail(raw: string): EmailCheck {
 export type PasswordRule = 'length' | 'number' | 'mixedCase';
 
 export const PASSWORD_RULES: readonly { rule: PasswordRule; label: string }[] = [
-  { rule: 'length', label: `At least ${MIN_PASSWORD_LENGTH} characters` },
-  { rule: 'number', label: 'A number' },
-  { rule: 'mixedCase', label: 'Upper and lower case letters' },
+  {
+    rule: 'length',
+    get label() {
+      return t('password.length', { count: MIN_PASSWORD_LENGTH });
+    },
+  },
+  {
+    rule: 'number',
+    get label() {
+      return t('password.number');
+    },
+  },
+  {
+    rule: 'mixedCase',
+    get label() {
+      return t('password.mixedCase');
+    },
+  },
 ];
 
 /**

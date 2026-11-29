@@ -7,6 +7,7 @@
  * write them from the same numbers. TODO(backend): weekly job + AI text.
  */
 import type { CheckIn } from '@/features/community/types';
+import { t, type Key } from '@/features/i18n';
 import { berlinWeek, berlinWeekStart, counted, type GamePoints } from '@/features/points/rules';
 import { cityDistricts } from '@/features/points/standings';
 
@@ -43,7 +44,7 @@ export type Recap = {
   myWelcomes: number;
 };
 
-const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth'];
+const ORDINAL: Key[] = ['recap.place1', 'recap.place2', 'recap.place3', 'recap.place4', 'recap.place5'];
 
 export function weeklyRecap<D>(input: RecapInput<D>): Recap {
   const { week, district, districtOf, checkIns, records, meId } = input;
@@ -100,7 +101,7 @@ export function weeklyRecap<D>(input: RecapInput<D>): Recap {
     body: body(input.districtName, visitKeys.size, newBuddies),
     goodNews:
       firstGames > 0
-        ? `${firstGames} ${firstGames === 1 ? 'person' : 'people'} played their very first game in ${input.districtName} this week.`
+        ? t('recap.goodNews', { count: firstGames, district: input.districtName })
         : undefined,
     myPoints,
     myWelcomes,
@@ -108,14 +109,13 @@ export function weeklyRecap<D>(input: RecapInput<D>): Recap {
 }
 
 function headline(name: string, rank: number | undefined, leader: string | undefined): string {
-  if (rank === undefined) return `A quiet week in ${name}. Next week is yours!`;
-  if (rank === 1) return `${name} tops Munich this week!`;
-  const place = ORDINAL[rank - 1] ? `${ORDINAL[rank - 1]} place` : `place ${rank}`;
-  return leader ? `${name} grabs ${place}. ${leader}, schau her!` : `${name} grabs ${place}.`;
+  if (rank === undefined) return t('recap.quiet', { name });
+  if (rank === 1) return t('recap.tops', { name });
+  const place = ORDINAL[rank - 1] ? t(ORDINAL[rank - 1]) : t('recap.placeN', { rank });
+  return leader ? t('recap.grabsLeader', { name, place, leader }) : t('recap.grabs', { name, place });
 }
 
 function body(name: string, visits: number, newBuddies: number): string {
-  if (visits === 0) return `Servus ${name}! Nobody checked in this week. One game at your home spot gets things going.`;
-  const buddies = newBuddies === 1 ? '1 new buddy' : `${newBuddies} new buddies`;
-  return `Servus ${name}! Your regulars turned up ${visits} ${visits === 1 ? 'time' : 'times'} this week and met ${buddies}.`;
+  if (visits === 0) return t('recap.noVisits', { name });
+  return t('recap.visits', { name, count: visits, buddies: t('recap.newBuddies', { count: newBuddies }) });
 }

@@ -7,8 +7,9 @@ import type { Access } from '@/features/community/facts';
 import { amountLabel, formatDistance, spotName } from '@/features/courts/format';
 import { searchCourts } from '@/features/courts/nearby';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
-import { SPORT_ORDER, SPORTS } from '@/features/courts/sports';
+import { SPORT_ORDER } from '@/features/courts/sports';
 import { districtOfCourt } from '@/features/districts/districts';
+import { sportInSentence, t } from '@/features/i18n';
 
 type Point = { lat: number; lon: number };
 
@@ -65,11 +66,11 @@ export function countBySport(courts: Court[]): Map<Sport, number> {
 /** What the map says when the search or filters leave no spots. */
 export function nothingMatchesMessage(filters: SpotFilters, query: string): string {
   const q = query.trim();
-  if (q) return `No spots match “${q}”.`;
-  if (filters.liveOnly && filters.sports.length === 1) return `Nobody is playing ${SPORTS[filters.sports[0]].label.toLowerCase()} right now.`;
-  if (filters.liveOnly && filters.sports.length > 1) return 'Nobody is playing these sports right now.';
-  if (filters.liveOnly) return 'Nobody is playing right now. Check in somewhere and be the first!';
-  return 'No spots match these filters.';
+  if (q) return t('map.noMatchQuery', { query: q });
+  if (filters.liveOnly && filters.sports.length === 1) return t('map.nobodyPlayingSport', { sport: sportInSentence(filters.sports[0]) });
+  if (filters.liveOnly && filters.sports.length > 1) return t('map.nobodyPlayingSports');
+  if (filters.liveOnly) return t('map.nobodyPlaying');
+  return t('map.noMatchFilters');
 }
 
 /** Sport chips, in the usual order, only for sports that have spots. */
@@ -95,35 +96,36 @@ export function spotDetails(court: Court, from: Point | null): string {
   if (!court.name) parts.push(districtOfCourt(court).short);
   if (from) {
     const meters = distanceMeters(from.lat, from.lon, court.lat, court.lon);
-    if (meters <= CHECK_IN_RADIUS_M) parts.push("You're here");
-    else parts.push(formatDistance(meters), `${walkMinutes(meters)} min walk`);
+    if (meters <= CHECK_IN_RADIUS_M) parts.push(t('map.youreHere'));
+    else parts.push(formatDistance(meters), t('map.walk', { count: walkMinutes(meters) }));
   }
   parts.push(amountLabel(court));
-  if (court.lit) parts.push('floodlit');
+  if (court.lit) parts.push(t('court.floodlit'));
   return parts.join(' · ');
 }
 
 /** "4 here now" */
 export function hereNowLabel(people: number): string {
-  return `${people} here now`;
+  return t('map.hereNow', { count: people });
 }
 
 /** "13 people playing now" */
 export function playingNowLabel(people: number): string {
-  return `${people} ${people === 1 ? 'person' : 'people'} playing now`;
+  return t('map.playingNow', { count: people });
 }
 
 /** Spoken name of a map pin, as in the design: "Westpark tables, 4 playing, held by Sendling". */
 export function spotPinLabel(court: Court, live: number, heldBy: string | undefined): string {
-  const playing = live > 0 ? `${live} playing` : 'nobody playing';
-  const held = heldBy ? `, held by ${heldBy}` : '';
+  const playing = t('map.pinPlaying', { count: live });
+  const held = heldBy ? t('map.pinHeldBy', { district: heldBy }) : '';
   return `${spotName(court)}, ${playing}${held}`;
 }
 
 /** "2 people at Flaucher hoop"; unnamed spots by district: "2 people in Isarvorstadt". */
 export function peopleAtSpotLabel(court: Court, people: number): string {
-  const who = `${people} ${people === 1 ? 'person' : 'people'}`;
-  return court.name ? `${who} at ${court.name}` : `${who} in ${districtOfCourt(court).short}`;
+  return court.name
+    ? t('map.peopleAt', { count: people, place: court.name })
+    : t('map.peopleIn', { count: people, place: districtOfCourt(court).short });
 }
 
 export type LiveSpot = { court: Court; live: number; meters: number };

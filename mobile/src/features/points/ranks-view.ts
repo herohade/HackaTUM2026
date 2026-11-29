@@ -8,6 +8,7 @@
  * stand.
  */
 import { BOARD_SIZE, formatPoints } from '@/features/coins/ranks-board';
+import { numberFormat, t } from '@/features/i18n';
 import type { DistrictRow, PlayerRow, SpotRow } from '@/features/points/standings';
 
 export type RankScope = 'spot' | 'district' | 'city';
@@ -30,11 +31,10 @@ export type ScopeView = {
   foot: string;
 };
 
-const oneDecimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const oneDecimal = { format: (n: number) => numberFormat({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n) };
 
 const roundOne = (n: number) => Math.round(n * 10) / 10;
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function bounded(rows: ScopeRow[]): Pick<ScopeView, 'rows' | 'mineBelow'> {
   const mineIndex = rows.findIndex((r) => r.mine);
@@ -47,15 +47,15 @@ export function spotScope(standings: readonly PlayerRow[], spotName: string, nam
     id: s.userId,
     rank: s.rank,
     name: nameOf(s.userId),
-    meta: `${count(s.buddies, 'buddy', 'buddies')} · ${count(s.spots, 'spot', 'spots')}`,
+    meta: `${t('ranks.buddies', { count: s.buddies })} · ${t('ranks.spots', { count: s.spots })}`,
     points: formatPoints(s.points),
     mine: s.userId === meId,
   }));
   const place = standings.find((s) => s.userId === meId)?.rank;
   return {
-    head: { label: 'Regulars at', title: spotName, note: 'Who met the most different people', place },
+    head: { label: t('ranks.regularsAt'), title: spotName, note: t('ranks.spotNote'), place },
     ...bounded(rows),
-    foot: 'Counts different buddies and spots this season, not wins.',
+    foot: t('ranks.spotFoot'),
   };
 }
 
@@ -70,24 +70,24 @@ export function districtScope(
     id: s.courtId,
     rank: s.rank,
     name: courtName(s.courtId),
-    meta: `${count(s.regulars, 'regular', 'regulars')} · ${count(s.total, 'point', 'points')}`,
+    meta: `${t('ranks.regulars', { count: s.regulars })} · ${t('wallet.points', { count: s.total })}`,
     points: oneDecimal.format(s.points),
     mine: s.courtId === homeId,
   }));
   const home = standings.find((s) => s.courtId === homeId);
   return {
-    head: { label: 'Spots in', title: districtName, note: districtNote(standings, home), place: home?.rank },
+    head: { label: t('ranks.spotsIn'), title: districtName, note: districtNote(standings, home), place: home?.rank },
     ...bounded(rows),
-    foot: 'Points per active regular, so a small spot can win too.',
+    foot: t('ranks.districtFoot'),
   };
 }
 
 function districtNote(standings: readonly SpotRow[], home: SpotRow | undefined): string {
-  if (!home) return 'Play at your home spot to put it on the board';
-  if (home.rank === 1) return 'Your home spot leads the district';
+  if (!home) return t('ranks.playAtHome');
+  if (home.rank === 1) return t('ranks.homeLeads');
   // From the rounded numbers on the rows, so the note matches what the list shows.
   const behind = roundOne(standings[0].points) - roundOne(home.points);
-  return `Your home spot is ${oneDecimal.format(behind)} points per regular behind first place`;
+  return t('ranks.homeBehind', { points: oneDecimal.format(behind) });
 }
 
 /** "Districts of Munich": by the points earned at their spots. */
@@ -101,16 +101,16 @@ export function cityScope<D>(
     id: String(s.district),
     rank: s.rank,
     name: districtName(s.district),
-    meta: `${count(s.spots, 'spot', 'spots')} · ${count(s.regulars, 'regular', 'regulars')}`,
+    meta: `${t('ranks.spots', { count: s.spots })} · ${t('ranks.regulars', { count: s.regulars })}`,
     points: formatPoints(s.points),
     mine: myDistrict !== undefined && s.district === myDistrict,
   }));
   const mine = myDistrict === undefined ? undefined : standings.find((s) => s.district === myDistrict);
-  const ends = season.daysLeft === 1 ? 'ends tomorrow' : `ends in ${season.daysLeft} days`;
+  const ends = t('ranks.seasonEnds', { count: season.daysLeft });
   return {
-    head: { label: 'Districts of', title: 'Munich', note: cityNote(standings, mine, myDistrict, districtName), place: mine?.rank },
+    head: { label: t('ranks.districtsOf'), title: t('ranks.munich'), note: cityNote(standings, mine, myDistrict, districtName), place: mine?.rank },
     ...bounded(rows),
-    foot: `Districts with points this season. Season ${season.number} ${ends}.`,
+    foot: t('ranks.cityFoot', { season: season.number, ends }),
   };
 }
 
@@ -120,9 +120,9 @@ function cityNote<D>(
   myDistrict: D | undefined,
   districtName: (district: D) => string,
 ): string {
-  if (myDistrict === undefined) return 'Sign in and pick a district to score for a team';
+  if (myDistrict === undefined) return t('ranks.signInDistrict');
   const name = districtName(myDistrict);
-  if (!mine) return `${name} has no points yet this season`;
-  if (mine.rank === 1) return `${name} leads Munich`;
-  return `${name} is ${formatPoints(standings[0].points - mine.points)} points behind first place`;
+  if (!mine) return t('ranks.noPointsYet', { name });
+  if (mine.rank === 1) return t('ranks.leadsMunich', { name });
+  return t('ranks.behind', { name, points: formatPoints(standings[0].points - mine.points) });
 }

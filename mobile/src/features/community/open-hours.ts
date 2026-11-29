@@ -2,6 +2,7 @@
  * Weekly open hour: one fixed evening per spot when everyone shows up (see the
  * project brief). Pure functions; the open hours themselves live in store.ts.
  */
+import { dateFormat, t } from '@/features/i18n';
 import { addDays, HOUR, MINUTE, startOfDay } from '@/features/time/week';
 
 /** `weekday` uses JavaScript's numbering: 0 = Sunday … 6 = Saturday. */
@@ -12,13 +13,15 @@ export const OPEN_HOUR_MINUTES = 60;
 /** Reminders go out this long before an open hour starts. */
 export const REMINDER_LEAD_MINUTES = 30;
 
-const weekdayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
+/** "Thursday" / "Donnerstag" */
+export function weekdayLabel(weekday: Weekday): string {
+  // 2023-01-01 was a Sunday, so day 1 + weekday gives that weekday's name.
+  return dateFormat({ weekday: 'long' }).format(new Date(2023, 0, 1 + weekday));
+}
 
 /** "Thursday 18:00" */
 export function openHourLabel(oh: OpenHour): string {
-  // 2023-01-01 was a Sunday, so day 1 + weekday gives that weekday's name.
-  const name = weekdayName.format(new Date(2023, 0, 1 + oh.weekday));
-  return `${name} ${oh.hour}:00`;
+  return `${weekdayLabel(oh.weekday)} ${oh.hour}:00`;
 }
 
 /** Start of the next open hour that hasn't ended yet (may be the one running now). */
@@ -45,12 +48,12 @@ export type ReminderResult = 'scheduled' | 'no-open-hour' | 'not-allowed';
 
 /** What to tell you about an open hour reminder, wherever you asked for one. */
 export function reminderMessage(result: ReminderResult, openHour: OpenHour | undefined): string {
-  if (result === 'no-open-hour') return 'This spot has no open hour yet, so there is nothing to remind you of.';
+  if (result === 'no-open-hour') return t('openHour.noneHere');
   // notify.ts only schedules on iOS and Android, so on the web this always comes back 'not-allowed'.
-  if (result === 'not-allowed' && process.env.EXPO_OS === 'web') return 'Reminders work in the phone app.';
-  if (result === 'not-allowed') return 'Notifications are blocked. Allow them in your phone settings.';
-  const when = openHour ? ` ${openHourLabel(openHour)}` : '';
-  return `We'll remind you ${REMINDER_LEAD_MINUTES} minutes before the open hour${when}.`;
+  if (result === 'not-allowed' && process.env.EXPO_OS === 'web') return t('openHour.phoneOnly');
+  if (result === 'not-allowed') return t('openHour.blocked');
+  if (openHour) return t('openHour.willRemindAt', { minutes: REMINDER_LEAD_MINUTES, when: openHourLabel(openHour) });
+  return t('openHour.willRemind', { minutes: REMINDER_LEAD_MINUTES });
 }
 
 /**

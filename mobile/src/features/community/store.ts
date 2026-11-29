@@ -27,6 +27,7 @@ import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vot
 import { spotName } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
+import { t } from '@/features/i18n';
 import type { LatLon } from '@/features/location/use-location';
 import {
   cancelReminders,
@@ -49,7 +50,7 @@ export { CHECK_IN_RADIUS_M } from '@/features/community/check-in';
  * account's name with the backend, set by setMyName. Screens show your profile
  * instead: useMe() in profile/store.
  */
-export const ME: User = { id: ME_ID, name: 'You' };
+export const ME: User = { id: ME_ID, name: t('common.you') };
 
 /** off: demo mode (no API URL). signed-out: the backend is set up, but nobody is logged in on this phone. */
 export type BackendStatus = 'off' | 'signed-out' | 'connecting' | 'online' | 'error';
@@ -168,7 +169,7 @@ export function stopCommunity() {
   reloadTimers.clear();
   accountId = null;
   nameChosen = false;
-  ME.name = 'You';
+  ME.name = t('common.you');
   knownCheckIns = null;
   phoneOnly.clear();
   // Let writes queued for the old session drain (runRemote skips them), or they'd block every later write.
@@ -521,8 +522,8 @@ export async function remindOpenHour(courtId: string): Promise<ReminderResult> {
   const court = courtsById.get(courtId);
   await scheduleReminder({
     courtId,
-    title: `Open hour in ${REMINDER_LEAD_MINUTES} minutes`,
-    body: court ? `${spotName(court)}: come play.` : 'Come play.',
+    title: t('notify.openHourTitle', { minutes: REMINDER_LEAD_MINUTES }),
+    body: court ? t('notify.openHourBodyAt', { spot: spotName(court) }) : t('notify.openHourBody'),
     at: nextReminderAt(oh, Date.now()),
   });
   const { reminders } = store.get();
@@ -720,7 +721,7 @@ export function seedDemoData(courts: Court[]) {
         id: uid(),
         courtId: court.id,
         sport: court.sport,
-        title: court.sport === 'basketball' ? '3 on 3, all welcome' : court.sport === 'table_tennis' ? 'Round the table' : 'Mixed doubles',
+        title: t(court.sport === 'basketball' ? 'demo.match3on3' : court.sport === 'table_tennis' ? 'newMatch.title.table_tennis' : 'demo.mixedDoubles'),
         startsAt: nextHour + i * hour,
         spots: court.sport === 'basketball' ? 6 : 4,
         level: i === 4 ? 'competitive' : 'casual',
@@ -737,7 +738,7 @@ export function seedDemoData(courts: Court[]) {
         id: uid(),
         courtId: court.id,
         sport: court.sport,
-        title: ['After-work round', 'Sunday doubles', 'Quick game'][k],
+        title: t((['demo.afterWork', 'demo.sundayDoubles', 'demo.quickGame'] as const)[k]),
         startsAt: start,
         spots: 4,
         level: 'casual',

@@ -3,6 +3,7 @@
  * the result rules in games/results.ts, the coin rules in coins/ledger.ts.
  */
 import type { CoinEntry, CoinReason } from '@/features/coins/ledger';
+import { t, type Key } from '@/features/i18n';
 import type { GamePoints, NotCountedReason, PlayerPoints } from '@/features/points/rules';
 import { playedAt, scoreFor, type Game, type GameEntry, type GameStatus } from '@/features/games/results';
 import { dayKey } from '@/features/time/week';
@@ -118,18 +119,18 @@ export type SpotPoints =
    */
   | { kind: 'counting' };
 
-const NOT_COUNTED: Record<NotCountedReason, string> = {
-  'not-checked-in': 'Needs a verified check-in',
-  'not-confirmed': 'Not confirmed',
+const NOT_COUNTED: Record<NotCountedReason, Key> = {
+  'not-checked-in': 'points.needsCheckIn',
+  'not-confirmed': 'points.notConfirmed',
 };
 
 export function spotPoints(outcome: DoneOutcome, record: GamePoints | undefined, mine: PlayerPoints | undefined): SpotPoints {
-  if (outcome === 'friendly') return { kind: 'none', reason: "Friendly games don't score" };
-  if (outcome === 'no-result') return { kind: 'none', reason: 'Played, no result' };
-  if (record?.kind === 'not-counted') return { kind: 'none', reason: NOT_COUNTED[record.reason] };
+  if (outcome === 'friendly') return { kind: 'none', reason: t('points.friendly') };
+  if (outcome === 'no-result') return { kind: 'none', reason: t('points.noResult') };
+  if (record?.kind === 'not-counted') return { kind: 'none', reason: t(NOT_COUNTED[record.reason]) };
   if (!mine) return { kind: 'counting' };
   if (mine.total > 0) return { kind: 'earned', total: mine.total };
-  return { kind: 'none', reason: mine.capped > 0 ? 'Daily limit reached' : 'No points this time' };
+  return { kind: 'none', reason: mine.capped > 0 ? t('points.dailyLimit') : t('points.noneThisTime') };
 }
 
 // ---------- coins ----------

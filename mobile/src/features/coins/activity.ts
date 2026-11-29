@@ -7,8 +7,9 @@
  * per purchase.
  */
 import type { CoinEntry } from '@/features/coins/ledger';
-import { QUESTS } from '@/features/coins/quests';
-import { shopItem, type Purchase } from '@/features/coins/shop-items';
+import { itemInSentence, shopItem, type Purchase } from '@/features/coins/shop-items';
+import { questName, shortDate } from '@/features/home/home-feed';
+import { dateFormat, t } from '@/features/i18n';
 import type { MyGamePoints } from '@/features/points/standings';
 import { DAY, startOfDay } from '@/features/time/week';
 
@@ -48,16 +49,17 @@ function gameRows({ coins, points, opponentName, courtName }: ActivityInput): Ac
   return [...byGame].map(([gameId, entries]) => {
     const gamePoints = points.find((p) => p.gameId === gameId);
     const newBuddy = entries.some((e) => e.reason === 'new-buddy') || gamePoints?.lines.some((l) => l.reason === 'new-buddy');
-    const name = opponentName(gameId) ?? 'a buddy';
+    const name = opponentName(gameId) ?? t('activity.aBuddy');
     const coinTotal = sum(entries);
     const pointTotal = gamePoints?.total ?? 0;
     const courtId = entries[0].courtId;
+    const coinsText = t('activity.plusCoins', { count: coinTotal });
     return {
       key: `game:${gameId}`,
       at: entries[0].at,
-      title: newBuddy ? `New buddy: ${name}` : `Game with ${name}`,
-      where: courtId ? courtName(courtId) : 'a spot',
-      amount: pointTotal > 0 ? `+${pointTotal} points · +${coinTotal} coins` : `+${coinTotal} coins`,
+      title: newBuddy ? t('activity.newBuddy', { name }) : t('activity.gameWith', { name }),
+      where: courtId ? courtName(courtId) : t('feed.aSpot'),
+      amount: pointTotal > 0 ? `${t('activity.plusPoints', { count: pointTotal })} · ${coinsText}` : coinsText,
       spent: false,
     };
   });
@@ -76,9 +78,9 @@ function visitRows({ coins, courtName }: ActivityInput): ActivityRow[] {
     return {
       key: `visit:${key}`,
       at: entries[0].at,
-      title: entries.some((e) => e.reason === 'new-spot') ? 'Checked in at a new spot' : 'Checked in',
+      title: entries.some((e) => e.reason === 'new-spot') ? t('activity.newSpot') : t('activity.checkedIn'),
       where: courtName(courtId),
-      amount: `+${sum(entries)} coins`,
+      amount: t('activity.plusCoins', { count: sum(entries) }),
       spent: false,
     };
   });
@@ -90,21 +92,21 @@ function questRows(coins: readonly CoinEntry[]): ActivityRow[] {
     .map((e) => ({
       key: e.key,
       at: e.at,
-      title: `Quest done: ${QUESTS.find((q) => q.id === e.questId)?.title ?? 'weekly quest'}`,
-      where: 'weekly quest',
-      amount: `+${e.amount} coins`,
+      title: t('feed.questDone', { name: e.questId ? questName(e.questId) : t('activity.weeklyQuest') }),
+      where: t('activity.weeklyQuest'),
+      amount: t('activity.plusCoins', { count: e.amount }),
       spent: false,
     }));
 }
 
 function purchaseRow(p: Purchase): ActivityRow {
-  const name = shopItem(p.itemId)?.name ?? 'an item';
+  const item = shopItem(p.itemId);
   return {
     key: `bought:${p.itemId}`,
     at: p.at,
-    title: `Bought the ${lowerFirst(name)}`,
-    where: 'shop',
-    amount: `${p.price} coins spent`,
+    title: t('activity.bought', { item: item ? itemInSentence(item.id) : t('activity.anItem') }),
+    where: t('activity.shop'),
+    amount: t('activity.coinsSpent', { count: p.price }),
     spent: true,
   };
 }
@@ -113,18 +115,11 @@ function sum(entries: readonly CoinEntry[]): number {
   return entries.reduce((s, e) => s + e.amount, 0);
 }
 
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
-const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
-
 /** "Today", "Yesterday", "Monday" within the last week, else "2 Nov". */
 export function dayLabel(at: number, now: number): string {
   const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return weekday.format(at);
-  return date.format(at);
+  if (days <= 0) return t('day.today');
+  if (days === 1) return t('day.yesterday');
+  if (days < 7) return dateFormat({ weekday: 'long' }).format(at);
+  return shortDate(at);
 }

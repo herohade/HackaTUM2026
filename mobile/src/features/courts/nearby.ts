@@ -1,8 +1,8 @@
 /** Finding courts: nearby counts, search, and list order. Pure. */
 import { courtTitle } from '@/features/courts/format';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 import { districtOfCourt } from '@/features/districts/districts';
+import { sportNames } from '@/features/i18n';
 
 /** Marienplatz: where distances are measured from when we don't know the user's location. */
 export const MUNICH_CENTER = { lat: 48.1374, lon: 11.5755 } as const;
@@ -62,8 +62,8 @@ export function searchCourts(courts: Court[], query: string): Court[] {
   return courts.filter((c) => haystackOf(c).includes(q));
 }
 
-/** Other names people type for a sport, beyond its label ("basketball" finds the streetball courts). */
-const SEARCH_ALIASES: Partial<Record<Sport, string[]>> = { basketball: ['Basketball'] };
+/** Other names people type for a sport, beyond its labels ("streetball" and "basketball" both find the hoops). */
+const SEARCH_ALIASES: Partial<Record<Sport, string[]>> = { basketball: ['Basketball', 'Streetball'], soccer: ['Soccer', 'Fussball'] };
 
 /**
  * Each court's normalized search text, built once: the map searches ~1,800
@@ -76,7 +76,7 @@ function haystackOf(court: Court): string {
   const cached = haystacks.get(court);
   if (cached !== undefined) return cached;
   const district = districtOfCourt(court);
-  const words = [courtTitle(court), SPORTS[court.sport].label, ...(SEARCH_ALIASES[court.sport] ?? []), district.name, district.short];
+  const words = [courtTitle(court), ...sportNames(court.sport), ...(SEARCH_ALIASES[court.sport] ?? []), district.name, district.short];
   const haystack = normalize(words.join(' '));
   haystacks.set(court, haystack);
   return haystack;

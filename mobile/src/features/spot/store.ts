@@ -11,6 +11,7 @@
 import { useMemo } from 'react';
 
 import type { User } from '@/features/community/types';
+import { t } from '@/features/i18n';
 import { createStore, uid, useStore } from '@/features/store/create-store';
 import { DAY, HOUR } from '@/features/time/week';
 
@@ -152,14 +153,14 @@ export function seedDemoWall(courtId: string, host: User | undefined, reporter: 
       id: uid(),
       courtId,
       author: host,
-      text: 'Bringing spare paddles to the open hour. Come even if you have none!',
+      text: t('demo.hostNote'),
       at: now - 3 * HOUR,
       kind: 'note',
       pinned: true,
     });
   }
   if (reporter) {
-    posts.push({ id: uid(), courtId, author: reporter, text: 'The net on table 1 is torn.', at: now - DAY, kind: 'repair', status: 'open' });
+    posts.push({ id: uid(), courtId, author: reporter, text: t('demo.repair'), at: now - DAY, kind: 'repair', status: 'open' });
   }
   store.set({ posts: [...store.get().posts, ...posts], demoSeeded: [...store.get().demoSeeded, courtId] });
 }

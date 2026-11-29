@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 
 import type { User } from '@/features/community/types';
 import type { DistrictId } from '@/features/districts/districts';
+import { t } from '@/features/i18n';
 import {
   DEFAULT_SETTINGS,
   type AvatarColorId,
@@ -86,7 +87,7 @@ export function currentUser(): User {
 }
 
 function userOf(profile: Profile): User {
-  return isSignedIn(profile) ? { id: ME_ID, name: profile.name, district: profile.district } : { id: ME_ID, name: 'You' };
+  return isSignedIn(profile) ? { id: ME_ID, name: profile.name, district: profile.district } : { id: ME_ID, name: t('common.you') };
 }
 
 // ---------- hooks ----------

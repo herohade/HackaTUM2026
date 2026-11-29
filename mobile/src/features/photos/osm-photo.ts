@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import type { Court } from '@/features/courts/osm';
+import { t } from '@/features/i18n';
 
 /** Wikimedia asks apps to identify themselves on API and image requests. */
 export const WIKIMEDIA_HEADERS = {
@@ -46,7 +47,7 @@ async function fetchCommons(file: string): Promise<OsmPhoto | null> {
   return {
     uri: info.thumburl ?? info.url,
     source: info.descriptionurl,
-    credit: ['Photo: ' + (author ?? 'unknown'), license, 'Wikimedia Commons'].filter(Boolean).join(', '),
+    credit: [t('photos.by', { author: author ?? t('photos.unknownAuthor') }), license, 'Wikimedia Commons'].filter(Boolean).join(', '),
   };
 }
 
@@ -57,7 +58,7 @@ export function useOsmPhoto(court: Court) {
     staleTime: Infinity,
     queryFn: async (): Promise<OsmPhoto | null> => {
       if (court.commons) return fetchCommons(court.commons);
-      if (court.image) return { uri: court.image, source: court.image, credit: 'Photo linked in OpenStreetMap' };
+      if (court.image) return { uri: court.image, source: court.image, credit: t('photos.linkedInOsm') };
       return null;
     },
   });

@@ -8,14 +8,14 @@ import { isDuringOpenHour, openHourLabel, type OpenHour } from '@/features/commu
 import { formatTime } from '@/features/courts/format';
 import { countNearby, countPitches, NEARBY_RADIUS_M, type PitchCount } from '@/features/courts/nearby';
 import type { Court, Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
+import { sportUnits, t } from '@/features/i18n';
 import { isSignedIn, type Profile } from '@/features/profile/profile';
 
 /** The two sport cards under "What would you like to play today?", as in the design. */
 export const HOME_SPORTS = ['table_tennis', 'basketball'] as const satisfies readonly Sport[];
 
 export function greeting(profile: Profile): string {
-  return isSignedIn(profile) ? `Servus, ${profile.name}!` : 'Servus!';
+  return isSignedIn(profile) ? t('home.greetingName', { name: profile.name }) : t('home.greeting');
 }
 
 type Point = { lat: number; lon: number };
@@ -33,11 +33,11 @@ export function sportCount(courts: Court[], sport: Sport, location: Point | null
 
 /** "12 tables nearby", "No courts within 2 km", "310+ tables in Munich" (+: some spots don't say how many). */
 export function sportCountLabel(sport: Sport, n: SportCount): string {
-  const [one, many] = SPORTS[sport].unit;
-  const amount = n.atLeast ? `${n.count}+ ${many}` : `${n.count} ${n.count === 1 ? one : many}`;
-  if (n.scope === 'city') return `${amount} in Munich`;
-  if (n.count === 0) return `No ${many} within ${NEARBY_RADIUS_M / 1000} km`;
-  return `${amount} nearby`;
+  const many = t(`unit.${sport}`, { count: 2 });
+  const amount = n.atLeast ? t('home.countAtLeast', { count: n.count, unit: many }) : sportUnits(sport, n.count);
+  if (n.scope === 'city') return t('home.countCity', { amount });
+  if (n.count === 0) return t('home.countNone', { unit: many, km: NEARBY_RADIUS_M / 1000 });
+  return t('home.countNearby', { amount });
 }
 
 /** The line under the home spot's name: your check-in if you're there, else its weekly open hour. */
@@ -48,23 +48,23 @@ export function homeSpotLine(input: {
   now: number;
 }): string {
   const { openHour, hereUntil, now } = input;
-  if (hereUntil !== undefined) return `You're here until ${formatTime(hereUntil)}`;
-  if (!openHour) return 'No open hour yet';
-  if (isDuringOpenHour(openHour, now)) return 'Open hour is on right now';
-  return `Open hour ${openHourLabel(openHour)}`;
+  if (hereUntil !== undefined) return t('home.hereUntil', { time: formatTime(hereUntil) });
+  if (!openHour) return t('home.noOpenHour');
+  if (isDuringOpenHour(openHour, now)) return t('openHour.onNow');
+  return t('openHour.at', { when: openHourLabel(openHour) });
 }
 
 /** "2 of 3 · 40 coins", or "Done · 40 coins earned". */
 export function questCaption(q: QuestProgress): string {
-  if (q.done) return `Done · ${q.reward} coins earned`;
-  return `${q.count} of ${q.target} · ${q.reward} coins`;
+  if (q.done) return t('home.questDone', { reward: q.reward });
+  return t('home.questProgress', { count: q.count, target: q.target, reward: q.reward });
 }
 
 /** Subtitle of the "Planned matches" row: your matches first, then the ones you could join. */
 export function plannedMatchesLine(playing: number, open: number): string {
-  const openPart = `${open} open to join`;
-  if (playing > 0 && open > 0) return `You're playing in ${playing} · ${openPart}`;
-  if (playing > 0) return `You're playing in ${playing}`;
+  const openPart = t('home.openToJoin', { count: open });
+  if (playing > 0 && open > 0) return `${t('home.playingIn', { count: playing })} · ${openPart}`;
+  if (playing > 0) return t('home.playingIn', { count: playing });
   if (open > 0) return openPart;
-  return 'Start one at any spot';
+  return t('home.startOne');
 }

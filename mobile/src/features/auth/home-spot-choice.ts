@@ -3,16 +3,33 @@
  * filtered by what you play. Pure.
  */
 import { amountLabel } from '@/features/courts/format';
+import { hereNowLabel } from '@/features/courts/map-spots';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
+import { numberFormat, sportLabel, t } from '@/features/i18n';
 import type { LatLon, LocationState } from '@/features/location/use-location';
 
 /** The design's three toggles. "Anything" lifts the filter. */
 export type SportChoice = 'table_tennis' | 'basketball' | 'anything';
 
 export const SPORT_CHOICES: readonly { choice: SportChoice; label: string }[] = [
-  { choice: 'table_tennis', label: 'Table tennis' },
-  { choice: 'basketball', label: 'Streetball' },
-  { choice: 'anything', label: 'Anything' },
+  {
+    choice: 'table_tennis',
+    get label() {
+      return sportLabel('table_tennis');
+    },
+  },
+  {
+    choice: 'basketball',
+    get label() {
+      return sportLabel('basketball');
+    },
+  },
+  {
+    choice: 'anything',
+    get label() {
+      return t('homePick.anything');
+    },
+  },
 ];
 
 /** The design starts with table tennis on. */
@@ -96,12 +113,12 @@ export function selectedSpot(near: NearFrom, nearest: SpotOption[], tapped: Spot
 
 /** "350 m", "1.2 km": short, since the row says nothing else about distance. */
 export function shortDistance(meters: number): string {
-  return meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
+  return meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${numberFormat({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(meters / 1000)} km`;
 }
 
 /** The row's second line: "350 m · 2 tables · 4 here now". Distance only when we know where you are. */
 export function spotMeta(option: SpotOption, located: boolean): string {
-  const parts = [amountLabel(option.court), option.hereNow > 0 ? `${option.hereNow} here now` : 'quiet right now'];
+  const parts = [amountLabel(option.court), option.hereNow > 0 ? hereNowLabel(option.hereNow) : t('homePick.quiet')];
   if (located) parts.unshift(shortDistance(option.meters));
   return parts.join(' · ');
 }

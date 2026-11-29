@@ -6,32 +6,48 @@
  * (components/shop/dressed-avatar.tsx). How each item looks lives in
  * components/shop/item-looks.ts.
  */
+import { t } from '@/features/i18n';
 
 export type ShopCategory = 'outfits' | 'gear' | 'badges';
 
-export const SHOP_CATEGORIES: readonly { id: ShopCategory; label: string }[] = [
-  { id: 'outfits', label: 'Outfits' },
-  { id: 'gear', label: 'Paddles and balls' },
-  { id: 'badges', label: 'Badges' },
+export const SHOP_CATEGORIES: readonly { id: ShopCategory }[] = [
+  { id: 'outfits' },
+  { id: 'gear' },
+  { id: 'badges' },
 ];
 
 export const SHOP_ITEMS = [
-  { id: 'teal-sweatband', category: 'outfits', name: 'Teal sweatband', price: 80 },
-  { id: 'star-cap', category: 'outfits', name: 'Star cap', price: 120 },
-  { id: 'golden-shoes', category: 'outfits', name: 'Golden shoes', price: 200 },
-  { id: 'wiesn-hat', category: 'outfits', name: 'Wiesn hat', price: 900 },
-  { id: 'glow-ball', category: 'gear', name: 'Glow ball', price: 60 },
-  { id: 'mint-grip', category: 'gear', name: 'Mint grip tape', price: 90 },
-  { id: 'coral-paddle', category: 'gear', name: 'Coral paddle', price: 150 },
-  { id: 'night-ball', category: 'gear', name: 'Night streetball', price: 180 },
-  { id: 'early-bird', category: 'badges', name: 'Early bird badge', price: 100 },
-  { id: 'night-owl', category: 'badges', name: 'Night owl badge', price: 100 },
-  { id: 'rainy-day', category: 'badges', name: 'Rainy day badge', price: 140 },
-  { id: 'isar-badge', category: 'badges', name: 'Isar badge', price: 250 },
-] as const satisfies readonly { id: string; category: ShopCategory; name: string; price: number }[];
+  { id: 'teal-sweatband', category: 'outfits', price: 80 },
+  { id: 'star-cap', category: 'outfits', price: 120 },
+  { id: 'golden-shoes', category: 'outfits', price: 200 },
+  { id: 'wiesn-hat', category: 'outfits', price: 900 },
+  { id: 'glow-ball', category: 'gear', price: 60 },
+  { id: 'mint-grip', category: 'gear', price: 90 },
+  { id: 'coral-paddle', category: 'gear', price: 150 },
+  { id: 'night-ball', category: 'gear', price: 180 },
+  { id: 'early-bird', category: 'badges', price: 100 },
+  { id: 'night-owl', category: 'badges', price: 100 },
+  { id: 'rainy-day', category: 'badges', price: 140 },
+  { id: 'isar-badge', category: 'badges', price: 250 },
+] as const satisfies readonly { id: string; category: ShopCategory; price: number }[];
 
 export type ShopItem = (typeof SHOP_ITEMS)[number];
 export type ShopItemId = ShopItem['id'];
+
+/** "Teal sweatband", in the current language. */
+export function itemName(id: ShopItemId): string {
+  return t(`shopItem.${id}`);
+}
+
+/** The item inside a sentence: "the teal sweatband" in English, "das Schweißband in Türkis" in German. */
+export function itemInSentence(id: ShopItemId): string {
+  return t(`shopItemThe.${id}`);
+}
+
+/** "Outfits", "Paddles and balls", "Badges". */
+export function categoryLabel(id: ShopCategory): string {
+  return t(`shopCategory.${id}`);
+}
 
 export function shopItem(id: string): ShopItem | undefined {
   return SHOP_ITEMS.find((item) => item.id === id);

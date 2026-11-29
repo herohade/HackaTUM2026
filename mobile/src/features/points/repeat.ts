@@ -6,6 +6,7 @@
  * never a penalty. Coins are unchanged; only community points follow the
  * weekly rule (rules.ts, POINTS.repeatShare).
  */
+import { t } from '@/features/i18n';
 import type { PlayerPoints, PointsLine } from '@/features/points/rules';
 import type { MyGamePoints } from '@/features/points/standings';
 
@@ -37,8 +38,8 @@ export function weekSteps(week: readonly MyGamePoints[], currentGameId: string):
     const amount = gameLine(g.lines);
     return {
       key: g.gameId,
-      label: now ? `Game ${g.gameOfWeek}, now` : `Game ${g.gameOfWeek}`,
-      value: amount > 0 ? `+${amount}` : 'coins only',
+      label: now ? t('repeat.gameNow', { n: g.gameOfWeek }) : t('repeat.game', { n: g.gameOfWeek }),
+      value: amount > 0 ? `+${amount}` : t('repeat.coinsOnly'),
       now,
     };
   });
@@ -47,7 +48,7 @@ export function weekSteps(week: readonly MyGamePoints[], currentGameId: string):
 /** The line under "You and Lena this week". */
 export function repeatIntro(mine: PlayerPoints): string {
   if (gameLine(mine.lines) > 0) {
-    return "Your first game together this week counted in full and this one adds a little more. After that it's just for fun.";
+    return t('repeat.introMore');
   }
-  return "Your first games together counted for the community. Now it's just for fun, and that's fine.";
+  return t('repeat.introFun');
 }
