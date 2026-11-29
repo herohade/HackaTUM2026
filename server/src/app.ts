@@ -429,7 +429,8 @@ export function createApp(db: Db, opts: Options) {
   route('POST', '/me/name', ({ user, body }) => {
     const name = str(body.name, 'name', 30);
     q.rename.run(name, user.id);
-    broadcast('checkIns', 'matches', 'buddyRequests', 'games');
+    // Every table whose rows carry a name.
+    broadcast('checkIns', 'matches', 'photos', 'buddyRequests', 'games');
     return { id: user.id, name };
   });
 

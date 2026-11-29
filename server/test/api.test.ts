@@ -287,6 +287,18 @@ describe('realtime and push', () => {
     ws.close();
     assert.ok(messages.some((m) => m.type === 'changed' && m.tables.includes('checkIns')));
   });
+  test('a rename reloads every table that shows names, photos included', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=${b.token}`);
+    const messages: any[] = [];
+    ws.onmessage = (e) => messages.push(JSON.parse(String(e.data)));
+    await new Promise((r) => (ws.onopen = r));
+    await call('POST', '/me/name', a.token, { name: 'Renamed' });
+    await wait(100);
+    ws.close();
+    const changed = messages.find((m) => m.type === 'changed');
+    assert.deepEqual([...changed.tables].sort(), ['buddyRequests', 'checkIns', 'games', 'matches', 'photos']);
+  });
   test('realtime needs a valid token', async () => {
     const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=wrong`);
     const result = await new Promise((r) => {
