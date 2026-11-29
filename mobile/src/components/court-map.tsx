@@ -4,8 +4,10 @@ import MapView, { Marker, type MapStyleElement, type Region } from 'react-native
 import Supercluster from 'supercluster';
 
 import { DOT, GLOW, GROUP, JOINED_DOT, JOINED_PIN, PIN } from '@/components/map-images';
+import { CourtList } from '@/components/court-list';
 import { pinAnchor, pinCenterOffset, SpotPin } from '@/components/map-location-empty/map-pins';
 import { fitZoom, GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@/features/courts/clusters';
+import { HAS_MAP } from '@/features/courts/map-support';
 import { spotPinLabel } from '@/features/courts/map-spots';
 import type { Court, Sport } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
@@ -120,7 +122,12 @@ const zoomOf = (region: Region, width: number) =>
 const deltaFor = (zoom: number, width: number) => (360 * (width / 256)) / 2 ** zoom;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-export function CourtMap({
+/** The map, or the list of spots in a build that can't draw one (an APK without a Google Maps key). */
+export function CourtMap(props: CourtMapProps) {
+  return HAS_MAP ? <NativeCourtMap {...props} /> : <CourtList {...props} />;
+}
+
+function NativeCourtMap({
   courts,
   liveCounts,
   holders,
