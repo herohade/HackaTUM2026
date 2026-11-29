@@ -18,9 +18,9 @@ import { DUMMY_HASH, hashPassword, normaliseEmail, passwordProblem, verifyPasswo
 import { tx, type Db } from './db.ts';
 import { sendPush } from './push.ts';
 
-export const CHECK_IN_RADIUS_M = 150;
-export const REQUEST_SECONDS = 20;
-export const ANSWER_WINDOW_MS = 86400000;
+const CHECK_IN_RADIUS_M = 150;
+const REQUEST_SECONDS = 20;
+const ANSWER_WINDOW_MS = 86400000;
 const HISTORY_MS = 30 * 86400000;
 const SPORTS = new Set(['table_tennis', 'basketball', 'soccer', 'beachvolleyball', 'volleyball', 'tennis', 'skateboard', 'boules']);
 const LEVELS = new Set(['casual', 'intermediate', 'competitive']);
@@ -62,7 +62,7 @@ const bad = (message: string) => new HttpError(400, message);
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
-export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number) {
+function distanceM(lat1: number, lon1: number, lat2: number, lon2: number) {
   const r = Math.PI / 180;
   const h =
     Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
@@ -402,8 +402,9 @@ export function createApp(db: Db, opts: Options) {
   }
 
   function needCourt(id: unknown) {
-    if (typeof id !== 'string' || !q.court.get(id)) throw new HttpError(404, 'Unknown court; send it to POST /courts first');
-    return q.court.get(id) as { id: string; sport: string; name: string | null; lat: number; lon: number };
+    const court = typeof id === 'string' ? q.court.get(id) : undefined;
+    if (!court) throw new HttpError(404, 'Unknown court; send it to POST /courts first');
+    return court as { id: string; sport: string; name: string | null; lat: number; lon: number };
   }
 
   // ----- routes -----
