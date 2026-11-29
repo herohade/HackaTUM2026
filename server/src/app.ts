@@ -18,9 +18,9 @@ import { DUMMY_HASH, hashPassword, normaliseEmail, passwordProblem, verifyPasswo
 import { tx, type Db } from './db.ts';
 import { sendPush } from './push.ts';
 
-export const CHECK_IN_RADIUS_M = 150;
-export const REQUEST_SECONDS = 20;
-export const ANSWER_WINDOW_MS = 86400000;
+const CHECK_IN_RADIUS_M = 150;
+const REQUEST_SECONDS = 20;
+const ANSWER_WINDOW_MS = 86400000;
 const HISTORY_MS = 30 * 86400000;
 const SPORTS = new Set(['table_tennis', 'basketball', 'soccer', 'beachvolleyball', 'volleyball', 'tennis', 'skateboard', 'boules']);
 const LEVELS = new Set(['casual', 'intermediate', 'competitive']);
@@ -62,7 +62,7 @@ const bad = (message: string) => new HttpError(400, message);
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
-export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number) {
+function distanceM(lat1: number, lon1: number, lat2: number, lon2: number) {
   const r = Math.PI / 180;
   const h =
     Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
@@ -402,8 +402,9 @@ export function createApp(db: Db, opts: Options) {
   }
 
   function needCourt(id: unknown) {
-    if (typeof id !== 'string' || !q.court.get(id)) throw new HttpError(404, 'Unknown court; send it to POST /courts first');
-    return q.court.get(id) as { id: string; sport: string; name: string | null; lat: number; lon: number };
+    const court = typeof id === 'string' ? q.court.get(id) : undefined;
+    if (!court) throw new HttpError(404, 'Unknown court; send it to POST /courts first');
+    return court as { id: string; sport: string; name: string | null; lat: number; lon: number };
   }
 
   // ----- routes -----
@@ -428,7 +429,8 @@ export function createApp(db: Db, opts: Options) {
   route('POST', '/me/name', ({ user, body }) => {
     const name = str(body.name, 'name', 30);
     q.rename.run(name, user.id);
-    broadcast('checkIns', 'matches', 'buddyRequests', 'games');
+    // Every table whose rows carry a name.
+    broadcast('checkIns', 'matches', 'photos', 'buddyRequests', 'games');
     return { id: user.id, name };
   });
 
@@ -844,7 +846,13 @@ export function createApp(db: Db, opts: Options) {
       if (!user) throw new HttpError(401, 'Log in first');
       const r = routes.find((x) => x.method === req.method && x.pattern.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
-      const params = (url.pathname.match(r.pattern) ?? []).slice(1).map(decodeURIComponent);
+      const params = (url.pathname.match(r.pattern) ?? []).slice(1).map((p) => {
+        try {
+          return decodeURIComponent(p);
+        } catch {
+          throw bad('Malformed URL');
+        }
+      });
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req, r.maxBody);
       return send(200, await r.handler({ user, token, body, params, url }));
     } catch (e) {

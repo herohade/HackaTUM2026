@@ -194,6 +194,12 @@ describe('courts, communities, check-ins', () => {
     assert.equal(members.filter((m: any) => m.userId === a.user.id).length, 1);
     assert.equal((await call('POST', '/courts/unknown/members', a.token)).status, 404);
   });
+  test('a malformed id in the path is a 400, not a server error', async () => {
+    const a = await signUp();
+    const res = await call('POST', '/courts/%E0%A4%A/members', a.token);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, 'Malformed URL');
+  });
   test('check-in is verified only within 150 m, ends the previous one, is capped at 4 h', async () => {
     const a = await signUp();
     await call('POST', '/courts', a.token, COURT);
@@ -280,6 +286,18 @@ describe('realtime and push', () => {
     await wait(100);
     ws.close();
     assert.ok(messages.some((m) => m.type === 'changed' && m.tables.includes('checkIns')));
+  });
+  test('a rename reloads every table that shows names, photos included', async () => {
+    const [a, b] = [await signUp(), await signUp()];
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=${b.token}`);
+    const messages: any[] = [];
+    ws.onmessage = (e) => messages.push(JSON.parse(String(e.data)));
+    await new Promise((r) => (ws.onopen = r));
+    await call('POST', '/me/name', a.token, { name: 'Renamed' });
+    await wait(100);
+    ws.close();
+    const changed = messages.find((m) => m.type === 'changed');
+    assert.deepEqual([...changed.tables].sort(), ['buddyRequests', 'checkIns', 'games', 'matches', 'photos']);
   });
   test('realtime needs a valid token', async () => {
     const ws = new WebSocket(`${base.replace('http', 'ws')}/realtime?token=wrong`);

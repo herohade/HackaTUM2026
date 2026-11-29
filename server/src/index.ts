@@ -6,7 +6,7 @@
  * Env: PORT (8787), HOST (0.0.0.0 = reachable from phones on the same network),
  * DB_PATH (server/data/munich-sports.db), PHOTOS_DIR (server/data/photos),
  * TRUST_PROXY (1 behind nginx/cloudflared: rate limits use the forwarded client IP),
- * EXPO_PUSH_URL (only for tests).
+ * EXPO_PUSH_URL (a stand-in for Expo's push service, e.g. a local mock; the tests pass pushUrl directly).
  */
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
