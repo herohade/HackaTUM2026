@@ -1,4 +1,4 @@
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
 
 /**
  * Whether this build can draw the real map (react-native-maps).
@@ -14,6 +14,4 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
  */
 export const HAS_MAP =
   process.env.EXPO_OS === 'ios' ||
-  (process.env.EXPO_OS === 'android' &&
-    (Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
-      process.env.EXPO_PUBLIC_GOOGLE_MAPS === '1'));
+  (process.env.EXPO_OS === 'android' && (isRunningInExpoGo() || process.env.EXPO_PUBLIC_GOOGLE_MAPS === '1'));
