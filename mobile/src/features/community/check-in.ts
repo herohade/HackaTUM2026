@@ -1,6 +1,6 @@
 /**
  * Whether a check-in may count. Pure; screens decide what to show for each case.
- * Only verified check-ins (phone at the court) score, see leaderboard.ts.
+ * Only verified check-ins (phone at the court) score, see features/points/rules.ts and features/coins/ledger.ts.
  */
 import type { Court } from '@/features/courts/osm';
 import { distanceMeters } from '@/features/courts/osm';
