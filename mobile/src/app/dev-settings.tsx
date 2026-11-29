@@ -6,7 +6,7 @@ import { ME, serverAccountId, useCommunity } from '@/features/community/store';
 import { FLAGS, resetFlags, setFlag, useFlags, type Flag } from '@/features/flags/flags';
 import { space, type, useTokens } from '@/theme/tokens';
 
-/** Developer settings: feature flags and connection info. Opened from the You tab. */
+/** Developer settings: feature flags and connection info. Opened from Profile (App → Developer settings). */
 export default function DevSettingsScreen() {
   const t = useTokens();
   const flags = useFlags();

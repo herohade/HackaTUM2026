@@ -1,6 +1,6 @@
 /**
  * Feature flags: switch features on and off per device in Developer settings
- * (You tab → Developer settings). Saved on the device, so they survive restarts.
+ * (Profile → App → Developer settings). Saved on the device, so they survive restarts.
  *
  * Add a flag: add an entry to FLAGS, then read it with useFlag('name').
  */

@@ -3,8 +3,9 @@
  * your password?". The form, then "Check your inbox", which on purpose never
  * says whether the account exists.
  *
- * TODO(auth): no email is sent; the server has no email accounts yet. The
- * sent state says so in small print.
+ * TODO(auth): no email is sent. The server has email accounts
+ * (features/auth/session.ts) but no reset route or mail sending yet. The sent
+ * state says so in small print.
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
