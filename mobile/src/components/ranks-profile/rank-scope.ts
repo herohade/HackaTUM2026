@@ -9,6 +9,7 @@ import { useSpotNamer } from '@/components/wallet/use-wallet';
 import { useSeason, useUsersById } from '@/features/coins/hooks';
 import { useCourt } from '@/features/courts/use-courts';
 import { districtById, districtOfCourt, type DistrictId } from '@/features/districts/districts';
+import { useT } from '@/features/i18n';
 import { cityScope, districtScope, spotScope, type RankScope, type ScopeView } from '@/features/points/ranks-view';
 import { useCityDistricts, useDistrictSpots, useSpotRegulars } from '@/features/points/store';
 import { isSignedIn } from '@/features/profile/profile';
@@ -30,6 +31,7 @@ export function useMyDistrict(): DistrictId | undefined {
 }
 
 export function useRankScope(scope: RankScope): ScopeResult {
+  const t = useT();
   const homeId = useHomeSpotId();
   const district = useMyDistrict();
   const regulars = useSpotRegulars(homeId);
@@ -41,26 +43,26 @@ export function useRankScope(scope: RankScope): ScopeResult {
 
   return useMemo((): ScopeResult => {
     if (scope === 'spot') {
-      if (homeId === undefined) return { kind: 'needs', text: 'Check in at a spot or join one to make it your home spot. Its regulars show up here.' };
-      const nameOf = (id: string) => users.get(id)?.name ?? 'Player';
+      if (homeId === undefined) return { kind: 'needs', text: t('ranks.needsHome') };
+      const nameOf = (id: string) => users.get(id)?.name ?? t('ranks.player');
       return {
         kind: 'ready',
         view: spotScope(regulars, spotNameOf(homeId), nameOf, ME_ID),
-        whenEmpty: 'Nobody has a counted game here yet this season. Check in, find a buddy and confirm your result to start.',
+        whenEmpty: t('ranks.spotEmpty'),
       };
     }
     if (scope === 'district') {
-      if (district === undefined) return { kind: 'needs', text: 'Sign in and pick your district to see how its spots are doing.' };
+      if (district === undefined) return { kind: 'needs', text: t('ranks.needsDistrict') };
       return {
         kind: 'ready',
         view: districtScope(spots, districtById(district).short, spotNameOf, homeId),
-        whenEmpty: 'No spot in your district has points yet this season. A counted game at your home spot puts it on the board.',
+        whenEmpty: t('ranks.districtEmpty'),
       };
     }
     return {
       kind: 'ready',
       view: cityScope(districts, (id: DistrictId) => districtById(id).short, district, season),
-      whenEmpty: 'No district has points yet this season. Every counted game scores for the district of its spot.',
+      whenEmpty: t('ranks.cityEmpty'),
     };
-  }, [scope, homeId, district, regulars, spots, districts, users, spotNameOf, season]);
+  }, [scope, homeId, district, regulars, spots, districts, users, spotNameOf, season, t]);
 }

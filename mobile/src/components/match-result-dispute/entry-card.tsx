@@ -4,6 +4,7 @@ import { Avatar } from '@/components/avatar';
 import { Wobble } from '@/components/motion';
 import type { User } from '@/features/community/types';
 import type { Sides } from '@/features/games/match-result';
+import { t } from '@/features/i18n';
 import { chunky, colors, fonts, radius, space, type } from '@/theme/tokens';
 
 type Props = {
@@ -23,7 +24,7 @@ const TILT_MS = 2400;
 
 /** One player's entry on "Scores do not match": "You entered 2 : 1, You won". */
 export function EntryCard({ user, who, sides, verdict, tilt }: Props) {
-  const spoken = `${who} entered ${sides.mine} to ${sides.theirs}. ${verdict}`;
+  const spoken = t('dispute.entered', { who, mine: sides.mine, theirs: sides.theirs, verdict });
   return (
     <Wobble degrees={tilt === 'left' ? TILT_DEGREES : -TILT_DEGREES} duration={TILT_MS} style={{ flex: 1 }}>
       <View

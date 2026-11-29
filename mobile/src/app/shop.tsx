@@ -20,12 +20,14 @@ import { ShopItemCard } from '@/components/shop/shop-item-card';
 import { SpotBadgeCard } from '@/components/shop/spot-badge-card';
 import { useWornSpotBadge } from '@/components/shop/use-spot-badges';
 import { useCoins } from '@/features/coins/hooks';
-import { itemsIn, itemState, SHOP_CATEGORIES, type ShopCategory, type ShopItem } from '@/features/coins/shop-items';
+import { categoryLabel, itemInSentence, itemsIn, itemState, SHOP_CATEGORIES, type ShopCategory, type ShopItem } from '@/features/coins/shop-items';
 import { buyItem, wearItem, useWardrobe, useWornItems } from '@/features/coins/wardrobe';
+import { useT } from '@/features/i18n';
 import { useMe } from '@/features/profile/store';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 export default function ShopScreen() {
+  const t = useT();
   const balance = useCoins();
   const wardrobe = useWardrobe();
   const [category, setCategory] = useState<ShopCategory>('outfits');
@@ -36,26 +38,26 @@ export default function ShopScreen() {
   const buy = (item: ShopItem) => {
     if (!requireAccount()) return;
     const result = buyItem(item.id);
-    if (result.ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
-    else if (result.reason === 'not-enough-coins') setToast(`You need ${item.price - balance} more coins`);
+    if (result.ok) setToast(t('shop.nowWearing', { item: itemInSentence(item.id) }));
+    else if (result.reason === 'not-enough-coins') setToast(t('shop.needMore', { count: item.price - balance }));
     // 'already-owned' and 'unknown-item': the card re-renders with the right button; nothing to tell.
   };
   const wear = (item: ShopItem) => {
     if (!requireAccount()) return;
-    if (wearItem(item.id).ok) setToast(`You're wearing the ${item.name.toLowerCase()}`);
+    if (wearItem(item.id).ok) setToast(t('shop.nowWearing', { item: itemInSentence(item.id) }));
   };
 
   return (
     <View style={{ flex: 1 }}>
       <Screen scroll contentStyle={{ gap: space.md }}>
-        <Stack.Screen options={{ title: 'Shop' }} />
-        <ScreenHeader title="Shop" backLabel="Back to your score" right={<CoinBadge amount={balance} />} />
-        <Banner text="Everything here is just for looks. Nothing makes you score more." />
+        <Stack.Screen options={{ title: t('shop.title') }} />
+        <ScreenHeader title={t('shop.title')} backLabel={t('shop.back')} right={<CoinBadge amount={balance} />} />
+        <Banner text={t('shop.justLooks')} />
         <YouLook />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {SHOP_CATEGORIES.map((c) => (
-            <Chip key={c.id} label={c.label} selected={c.id === category} onPress={() => setCategory(c.id)} />
+            <Chip key={c.id} label={categoryLabel(c.id)} selected={c.id === category} onPress={() => setCategory(c.id)} />
           ))}
         </View>
 
@@ -88,6 +90,7 @@ export default function ShopScreen() {
 
 /** You, wearing what you picked: the same avatar as on your rank row. */
 function YouLook() {
+  const t = useT();
   const me = useMe();
   const worn = wornPhrase(useWornItems(), useWornSpotBadge()?.badge);
   return (
@@ -106,7 +109,7 @@ function YouLook() {
     >
       <DressedAvatar name={me.name} size={44} />
       <Text style={[type.chip, { flex: 1, color: worn ? colors.text : colors.muted }]}>
-        {worn ? `You're wearing ${worn}.` : 'Pick something to wear. It shows on your avatar.'}
+        {worn ? t('shop.youreWearing', { worn }) : t('shop.pickSomething')}
       </Text>
     </View>
   );

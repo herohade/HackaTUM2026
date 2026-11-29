@@ -4,6 +4,7 @@ import { Card } from '@/components/card';
 import { Blink } from '@/components/motion';
 import { tap } from '@/components/tap';
 import type { ConfirmState } from '@/features/games/match-result';
+import { t } from '@/features/i18n';
 import { chunky, colors, space, touch, type } from '@/theme/tokens';
 
 const STATE_COLOR: Record<ConfirmState, string> = {
@@ -18,15 +19,15 @@ const STATE_COLOR: Record<ConfirmState, string> = {
 function stateText(state: ConfirmState, theirName: string): string {
   switch (state) {
     case 'not-yet':
-      return 'Not yet';
+      return t('confirm.notYet');
     case 'confirmed':
-      return 'Confirmed';
+      return t('confirm.confirmed');
     case 'confirming':
-      return `Confirming on ${theirName}'s phone`;
+      return t('confirm.onTheirPhone', { name: theirName });
     case 'different':
-      return "Doesn't match";
+      return t('confirm.noMatch');
     case 'no-answer':
-      return 'No answer';
+      return t('confirm.noAnswer');
   }
 }
 
@@ -45,11 +46,11 @@ export function ConfirmCard({ theirName, states, onScoresDiffer }: Props) {
     <Card style={{ boxShadow: chunky(4, colors.line), paddingVertical: space.cozy, gap: space.snug }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.muted, flexShrink: 1 }]}>
-          Both players confirm
+          {t('confirm.title')}
         </Text>
         {onScoresDiffer ? <ScoresDiffer onPress={onScoresDiffer} /> : null}
       </View>
-      <Row name="You" text={stateText(states.mine, theirName)} state={states.mine} />
+      <Row name={t('common.you')} text={stateText(states.mine, theirName)} state={states.mine} />
       <Row name={theirName} text={stateText(states.theirs, theirName)} state={states.theirs} />
     </Card>
   );
@@ -59,7 +60,7 @@ function ScoresDiffer({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityHint="Shows both entries and the ways to settle it"
+      accessibilityHint={t('confirm.differHint')}
       hitSlop={space.sm}
       onPress={() => {
         tap();
@@ -67,7 +68,7 @@ function ScoresDiffer({ onPress }: { onPress: () => void }) {
       }}
       style={{ minHeight: touch, justifyContent: 'center' }}
     >
-      {({ pressed }) => <Text style={[type.chip, { color: pressed ? colors.text : colors.primaryDeep }]}>Scores differ?</Text>}
+      {({ pressed }) => <Text style={[type.chip, { color: pressed ? colors.text : colors.primaryDeep }]}>{t('confirm.differ')}</Text>}
     </Pressable>
   );
 }
@@ -101,9 +102,9 @@ export function FriendlyNote() {
   return (
     <Card style={{ boxShadow: chunky(4, colors.line), paddingVertical: space.cozy, gap: space.xs }}>
       <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.muted }]}>
-        Friendly game
+        {t('confirm.friendly')}
       </Text>
-      <Text style={[type.chip, { color: colors.text }]}>No result to confirm, and nobody&apos;s rank moves.</Text>
+      <Text style={[type.chip, { color: colors.text }]}>{t('confirm.friendlyNote')}</Text>
     </Card>
   );
 }

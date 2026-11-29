@@ -20,6 +20,7 @@ import { useCommunity, useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { useCourts } from '@/features/courts/use-courts';
 import { districtById, districtOfCourt, type DistrictId } from '@/features/districts/districts';
+import { useT } from '@/features/i18n';
 import { berlinWeek, berlinWeekStart } from '@/features/points/rules';
 import { ME_ID, useMe } from '@/features/profile/store';
 import { useHomeSpot } from '@/features/profile/use-home-spot';
@@ -35,6 +36,7 @@ const ENTER = {
 };
 
 export default function RecapScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ week?: string }>();
   const now = useNow(60000);
   const me = useMe();
@@ -76,7 +78,7 @@ export default function RecapScreen() {
 
   const share = () => {
     if (!home || !recap) return;
-    postNote(home.id, me, `This week's recap: ${recap.headline}`);
+    postNote(home.id, me, t('recap.note', { headline: recap.headline }));
     setShared(true);
     setToast(true);
   };
@@ -95,22 +97,22 @@ export default function RecapScreen() {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <CloseButton />
-        <Pill label={`Week ${weekOfSeason} · Season ${season.number}`} tone="night" round style={{ minHeight: 36 }} />
+        <Pill label={t('recap.weekSeason', { week: weekOfSeason, season: season.number })} tone="night" round style={{ minHeight: 36 }} />
       </View>
 
       {!recap ? (
         <View style={{ gap: space.md }}>
           <Text accessibilityRole="header" style={[type.hero, { color: colors.inverse }]}>
-            No recap yet
+            {t('recap.none')}
           </Text>
           <Text style={[type.body, { color: colors.onNightMuted }]}>
-            Pick your district or a home spot and your weekly recap shows up here every Monday.
+            {t('recap.noneLine')}
           </Text>
         </View>
       ) : (
         <>
           <Animate loop={false} duration={500} easing="ease-out" keyframes={ENTER} style={{ gap: space.sm }}>
-            <Text style={[type.eyebrow, { color: colors.orangeLight, fontSize: 13 }]}>The Monday recap</Text>
+            <Text style={[type.eyebrow, { color: colors.orangeLight, fontSize: 13 }]}>{t('recap.eyebrow')}</Text>
             <Text accessibilityRole="header" style={[type.hero, { color: colors.inverse, lineHeight: 37 }]}>
               {recap.headline}
             </Text>
@@ -118,16 +120,16 @@ export default function RecapScreen() {
           </Animate>
 
           <Animate loop={false} duration={500} delay={120} easing="ease-out" keyframes={ENTER} style={{ flexDirection: 'row', gap: space.snug }}>
-            <Stat value={recap.visits} label="Visits" />
-            <Stat value={recap.newBuddies} label="New buddies" />
-            <Stat value={recap.spotsHeld} label="Spots held" />
+            <Stat value={recap.visits} label={t('recap.statVisits')} />
+            <Stat value={recap.newBuddies} label={t('recap.statBuddies')} />
+            <Stat value={recap.spotsHeld} label={t('recap.statHeld')} />
           </Animate>
 
           <Animate loop={false} duration={500} delay={240} easing="ease-out" keyframes={ENTER} style={{ gap: space.snug }}>
             {spot ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Spot of the week: ${spotName(spot)}`}
+                accessibilityLabel={`${t('recap.spotOfWeek')}: ${spotName(spot)}`}
                 onPress={() => {
                   tap();
                   router.push({ pathname: '/court/[id]', params: { id: spot.id } });
@@ -149,7 +151,7 @@ export default function RecapScreen() {
                   <Text style={[type.subhead, { color: colors.text }]}>{spotName(spot).slice(0, 1).toUpperCase()}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.eyebrow, { color: colors.text }]}>Spot of the week</Text>
+                  <Text style={[type.eyebrow, { color: colors.text }]}>{t('recap.spotOfWeek')}</Text>
                   <Text style={[type.section, { color: colors.text }]} numberOfLines={1}>
                     {spotName(spot)}
                   </Text>
@@ -158,16 +160,18 @@ export default function RecapScreen() {
             ) : null}
             {recap.goodNews ? (
               <View style={{ borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: colors.card, paddingVertical: space.md, paddingHorizontal: space.cozy, gap: space.xxs }}>
-                <Text style={[type.eyebrow, { color: colors.muted }]}>Good news of the week</Text>
+                <Text style={[type.eyebrow, { color: colors.muted }]}>{t('recap.goodNewsTitle')}</Text>
                 <Text style={[type.label, { color: colors.text, fontFamily: type.caption.fontFamily, fontSize: 15 }]}>{recap.goodNews}</Text>
               </View>
             ) : null}
             <View style={{ borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: colors.mint, paddingVertical: space.md, paddingHorizontal: space.cozy, gap: space.xxs }}>
-              <Text style={[type.eyebrow, { color: colors.onTeal }]}>Your part</Text>
+              <Text style={[type.eyebrow, { color: colors.onTeal }]}>{t('recap.yourPart')}</Text>
               <Text style={[type.label, { color: colors.onTeal, fontFamily: type.caption.fontFamily, fontSize: 15 }]}>
-                {recap.myPoints > 0
-                  ? `You added ${recap.myPoints} community points${recap.myWelcomes > 0 ? ` and welcomed ${recap.myWelcomes} ${recap.myWelcomes === 1 ? 'newcomer' : 'newcomers'}` : ''}.`
-                  : 'You sat this one out. A game with someone new next week counts the most.'}
+                {recap.myPoints === 0
+                  ? t('recap.satOut')
+                  : recap.myWelcomes > 0
+                    ? t('recap.addedWelcomed', { points: recap.myPoints, count: recap.myWelcomes })
+                    : t('recap.added', { count: recap.myPoints })}
               </Text>
             </View>
           </Animate>
@@ -175,19 +179,19 @@ export default function RecapScreen() {
           <View style={{ marginTop: 'auto', gap: space.sm }}>
             {home ? (
               <Button
-                label={shared ? 'Shared on your spot wall' : 'Share with your spot'}
+                label={shared ? t('recap.shared') : t('recap.share')}
                 variant="white"
                 disabled={shared}
-                accessibilityHint={`Posts the headline on the ${spotName(home)} wall`}
+                accessibilityHint={t('recap.shareHint', { spot: spotName(home) })}
                 onPress={share}
               />
             ) : null}
-            <Text style={[type.tab, { color: colors.onNightMuted, textAlign: 'center' }]}>Written from this week&apos;s check-ins and games.</Text>
+            <Text style={[type.tab, { color: colors.onNightMuted, textAlign: 'center' }]}>{t('recap.writtenFrom')}</Text>
             <OsmCredit tone="night" />
           </View>
         </>
       )}
-      {toast ? <Toast message="Posted on your spot wall" onHide={() => setToast(false)} /> : null}
+      {toast ? <Toast message={t('recap.posted')} onHide={() => setToast(false)} /> : null}
     </Screen>
   );
 }
@@ -203,10 +207,11 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 /** The design's close button: an X on a raised square (the icon set has no X). */
 function CloseButton() {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Close"
+      accessibilityLabel={t('common.close')}
       onPress={() => {
         tap();
         goBack();

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
+import { useT } from '@/features/i18n';
 import { colors, type } from '@/theme/tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -19,6 +20,7 @@ type Props = {
 
 /** Quest progress ring that draws itself in (cpRing). Read out as "67 percent done". */
 export function ProgressRing({ value, color = colors.teal, size = 46, strokeWidth = 5, label }: Props) {
+  const t = useT();
   const clamped = Math.min(1, Math.max(0, value));
   const percent = Math.round(clamped * 100);
   const r = (size - strokeWidth) / 2 - 0.5;
@@ -36,7 +38,7 @@ export function ProgressRing({ value, color = colors.teal, size = 46, strokeWidt
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${percent} percent done`}
+      accessibilityLabel={t('progress.percent', { percent })}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
     >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>

@@ -9,6 +9,7 @@ import { PopIn } from '@/components/motion';
 import { ProgressBar } from '@/components/progress-bar';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { acceptedLine, countdownLabel, isHurry } from '@/features/games/match-request';
+import { t } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 /** The design's big buttons on this screen are 62 tall (Match.dc.html). */
@@ -40,7 +41,7 @@ export function RequestCountdown({ secondsLeft, fraction, totalSeconds, onAccept
             height={BAR_HEIGHT}
             fill={color}
             track={colors.nightSunken}
-            accessibilityLabel="Time left to accept"
+            accessibilityLabel={t('request.timeLeft')}
             accessibilityValue={{ min: 0, max: totalSeconds, now: Math.ceil(secondsLeft) }}
           />
         </View>
@@ -49,8 +50,8 @@ export function RequestCountdown({ secondsLeft, fraction, totalSeconds, onAccept
           {countdownLabel(secondsLeft)}
         </Text>
       </View>
-      <Button label="Accept and play" variant="orange" size="lg" onPress={onAccept} style={BIG_BUTTON} labelStyle={PANEL_TEXT} />
-      <Button label="Not now" variant="outlineNight" size="md" onPress={onDecline} style={{ minHeight: 50 }} />
+      <Button label={t('request.acceptPlay')} variant="orange" size="lg" onPress={onAccept} style={BIG_BUTTON} labelStyle={PANEL_TEXT} />
+      <Button label={t('request.notNow')} variant="outlineNight" size="md" onPress={onDecline} style={{ minHeight: 50 }} />
     </View>
   );
 }
@@ -67,7 +68,7 @@ export function RequestAccepted({ buddyName, spotName, onStart }: AcceptedProps)
   return (
     <PopIn style={{ gap: space.md }}>
       <PanelLine tone="mint" text={acceptedLine(buddyName, spotName)} />
-      <Button label="Start the game" variant="white" size="lg" onPress={onStart} style={BIG_BUTTON} />
+      <Button label={t('request.start')} variant="white" size="lg" onPress={onStart} style={BIG_BUTTON} />
     </PopIn>
   );
 }
@@ -76,9 +77,9 @@ export function RequestAccepted({ buddyName, spotName, onStart }: AcceptedProps)
 export function RequestClosed({ onFindAnother, onHome }: { onFindAnother: () => void; onHome: () => void }) {
   return (
     <PopIn style={{ gap: space.md }}>
-      <PanelLine tone="night" text="No worries, maybe next time." />
-      <Button label="Find another buddy" variant="orange" size="lg" onPress={onFindAnother} style={BIG_BUTTON} />
-      <TextLink tone="night" label="Back to home" onPress={onHome} />
+      <PanelLine tone="night" text={t('request.noWorries')} />
+      <Button label={t('request.findAnother')} variant="orange" size="lg" onPress={onFindAnother} style={BIG_BUTTON} />
+      <TextLink tone="night" label={t('nav.backHome')} onPress={onHome} />
     </PopIn>
   );
 }

@@ -2,19 +2,21 @@ import { Text, View } from 'react-native';
 
 import { dayLabel, type ActivityRow } from '@/features/coins/activity';
 import { useNow } from '@/features/community/store';
+import { useT } from '@/features/i18n';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 /** "Lately": your newest coins, points and purchases. */
 export function ActivityList({ rows }: { rows: ActivityRow[] }) {
+  const t = useT();
   const now = useNow(60000);
   return (
     <View style={{ gap: space.sm }}>
       <Text accessibilityRole="header" style={[type.section, { fontSize: 18, color: colors.text }]}>
-        Lately
+        {t('wallet.lately')}
       </Text>
       {rows.length === 0 ? (
         <Text style={[type.caption, { color: colors.muted }]}>
-          Nothing yet. Check in at a spot and play a game to earn your first coins and points.
+          {t('wallet.latelyEmpty')}
         </Text>
       ) : (
         rows.map((row) => <Row key={row.key} row={row} where={`${dayLabel(row.at, now)} · ${row.where}`} />)

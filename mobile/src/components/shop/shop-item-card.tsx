@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Wobble } from '@/components/motion';
 import { ITEM_LOOKS } from '@/components/shop/item-looks';
 import { tap } from '@/components/tap';
-import type { ItemState, ShopItem } from '@/features/coins/shop-items';
+import { itemInSentence, itemName, type ItemState, type ShopItem } from '@/features/coins/shop-items';
+import { type T, useT } from '@/features/i18n';
 import { chunky, colors, insetShade, radius, space, type } from '@/theme/tokens';
 
 const BUTTON: Record<ItemState, { bg: string; fg: string }> = {
@@ -13,23 +14,23 @@ const BUTTON: Record<ItemState, { bg: string; fg: string }> = {
   'too-expensive': { bg: colors.divider, fg: colors.body },
 };
 
-function buttonLabel(item: ShopItem, state: ItemState): string {
+function buttonLabel(t: T, item: ShopItem, state: ItemState): string {
   switch (state) {
     case 'wearing':
-      return 'Wearing';
+      return t('shop.wearing');
     case 'owned':
-      return 'Wear it';
+      return t('shop.wearIt');
     case 'buyable':
-      return `${item.price} coins`;
+      return t('shop.price', { count: item.price });
     case 'too-expensive':
-      return `${item.price} coins · keep playing`;
+      return t('shop.priceKeepPlaying', { count: item.price });
   }
 }
 
-function spokenHint(item: ShopItem, state: ItemState, balance: number): string | undefined {
-  if (state === 'buyable') return `Buys the ${item.name.toLowerCase()} for ${item.price} coins and puts it on`;
-  if (state === 'too-expensive') return `You need ${item.price - balance} more coins`;
-  if (state === 'owned') return 'Puts it on';
+function spokenHint(t: T, item: ShopItem, state: ItemState, balance: number): string | undefined {
+  if (state === 'buyable') return t('shop.buyHint', { item: itemInSentence(item.id), count: item.price });
+  if (state === 'too-expensive') return t('shop.needMore', { count: item.price - balance });
+  if (state === 'owned') return t('shop.putsItOn');
   return undefined;
 }
 
@@ -44,6 +45,8 @@ type Props = { item: ShopItem; state: ItemState; balance: number; onBuy: () => v
 
 /** One item: its wiggling shape on a tinted tile, its name, and the buy / wear button. */
 export function ShopItemCard({ item, state, balance, onBuy, onWear }: Props) {
+  const t = useT();
+  const name = itemName(item.id);
   const look = ITEM_LOOKS[item.id];
   const button = BUTTON[state];
   const action = actionFor(state, onBuy, onWear);
@@ -77,11 +80,11 @@ export function ShopItemCard({ item, state, balance, onBuy, onWear }: Props) {
         </Wobble>
       </View>
       <View style={{ paddingTop: space.snug, paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm, flexGrow: 1 }}>
-        <Text style={[type.label, { color: colors.text }]}>{item.name}</Text>
+        <Text style={[type.label, { color: colors.text }]}>{name}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}: ${buttonLabel(item, state)}`}
-          accessibilityHint={spokenHint(item, state, balance)}
+          accessibilityLabel={`${name}: ${buttonLabel(t, item, state)}`}
+          accessibilityHint={spokenHint(t, item, state, balance)}
           aria-disabled={state === 'too-expensive'}
           disabled={action === undefined}
           onPress={() => {
@@ -101,7 +104,7 @@ export function ShopItemCard({ item, state, balance, onBuy, onWear }: Props) {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Text style={[type.chip, { color: button.fg, textAlign: 'center' }]}>{buttonLabel(item, state)}</Text>
+          <Text style={[type.chip, { color: button.fg, textAlign: 'center' }]}>{buttonLabel(t, item, state)}</Text>
         </Pressable>
       </View>
     </View>

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { ordinal } from '@/features/coins/ranks-board';
+import { useT } from '@/features/i18n';
 import type { ScopeView } from '@/features/points/ranks-view';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
@@ -8,7 +9,8 @@ const PLACE_SIZE = 64;
 
 /** The purple card on top of a scope: "Regulars at / Westpark tables / Who met the most different people", and your place. */
 export function RankHead({ head }: { head: ScopeView['head'] }) {
-  const spoken = [`${head.label} ${head.title}`, head.note, head.place ? `Your place: ${ordinal(head.place)}` : 'Not on the board yet'];
+  const t = useT();
+  const spoken = [`${head.label} ${head.title}`, head.note, head.place ? t('ranks.yourPlace', { place: ordinal(head.place) }) : t('ranks.notOnBoard')];
   return (
     <View
       accessible
@@ -44,7 +46,7 @@ export function RankHead({ head }: { head: ScopeView['head'] }) {
           justifyContent: 'center',
         }}
       >
-        <Text style={[type.tab, { color: colors.text }]}>Place</Text>
+        <Text style={[type.tab, { color: colors.text }]}>{t('ranks.place')}</Text>
         <Text style={[type.headingLarge, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{head.place ?? '–'}</Text>
       </View>
     </View>

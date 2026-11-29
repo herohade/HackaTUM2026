@@ -25,12 +25,12 @@ import { BackButton } from '@/components/screen-header';
 import { useNoteShownRequest } from '@/components/use-arriving-requests';
 import { useCommunity, useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { hasBuzzed, markBuzzed, shouldBuzz, shouldNoticeAccept } from '@/features/games/buddy-alert';
 import { requestPhase, type RequestPhase } from '@/features/games/match-request';
 import { timeLeft, type BuddyRequest, type RequestStatus } from '@/features/games/requests';
 import { acceptRequest, declineRequest, findAnotherBuddy, useRequest } from '@/features/games/store';
+import { sportLabel, t, useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 /** The screen itself only needs whole seconds; the countdown ticks on its own. */
@@ -42,6 +42,7 @@ const backToMap = () => router.dismissTo('/map');
 const backToHome = () => router.dismissTo('/');
 
 export default function BuddyFoundScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { request, status, now } = useRequest(id, SCREEN_TICK_MS);
   const { backend } = useCommunity();
@@ -52,9 +53,9 @@ export default function BuddyFoundScreen() {
   return (
     <NotFound
       tone="night"
-      title="This request is gone"
-      text="It may have closed already. Check in at a court to find a buddy."
-      backLabel="Back to map"
+      title={t('request.goneTitle')}
+      text={t('request.goneText')}
+      backLabel={t('nav.backMap')}
       onBack={backToMap}
     />
   );
@@ -81,7 +82,7 @@ function BuddyFound({ openedAs, request, status, now }: BuddyFoundProps) {
   return (
     <Screen tone="night" scroll contentStyle={{ paddingHorizontal: space.xl, gap: space.cozy }}>
       <Backdrop />
-      <Header place={spot ?? SPORTS[request.sport].label} />
+      <Header place={spot ?? sportLabel(request.sport)} />
       <BuddyFoundHero />
       <BuddyCard request={request} />
 
@@ -239,14 +240,15 @@ function Header({ place }: { place: string }) {
 
 /** A cold start opened this screen before the requests loaded (a notification, a restored session). */
 function RequestLoading() {
+  const t = useT();
   return (
     <Screen tone="night">
       <View style={{ flexDirection: 'row' }}>
         <BackButton night />
       </View>
-      <View accessible accessibilityLabel="Loading the request" accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <View accessible accessibilityLabel={t('request.loading')} accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Blink duration={1200}>
-          <Text style={[type.headingLarge, { color: colors.onNightMuted }]}>Loading…</Text>
+          <Text style={[type.headingLarge, { color: colors.onNightMuted }]}>{t('common.loading')}</Text>
         </Blink>
       </View>
     </Screen>
@@ -256,7 +258,7 @@ function RequestLoading() {
 /** iOS doesn't announce a panel that appears; say it when time runs out (not when you tapped "Not now"). */
 function AnnounceExpiry({ expired }: { expired: boolean }) {
   useEffect(() => {
-    if (expired) AccessibilityInfo.announceForAccessibility('The request has closed.');
+    if (expired) AccessibilityInfo.announceForAccessibility(t('request.closedA11y'));
   }, [expired]);
   return null;
 }

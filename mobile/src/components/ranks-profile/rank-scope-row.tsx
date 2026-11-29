@@ -5,6 +5,7 @@ import { YouTag } from '@/components/ranks-profile/rank-row';
 import { DressedAvatar } from '@/components/shop/dressed-avatar';
 import { tap } from '@/components/tap';
 import { ordinal } from '@/features/coins/ranks-board';
+import { useT } from '@/features/i18n';
 import type { ScopeRow } from '@/features/points/ranks-view';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
@@ -22,7 +23,8 @@ type Props = {
 
 /** One place: rank, initial, name with "14 buddies · 5 spots", your tag, points. */
 export function RankScopeRow({ row, mineNoun, people, onPress }: Props) {
-  const label = [ordinal(row.rank), row.name, row.meta, `${row.points} points`, row.mine ? mineNoun : undefined].filter(Boolean).join(', ');
+  const t = useT();
+  const label = [ordinal(row.rank), row.name, row.meta, t('ranks.pointsA11y', { points: row.points }), row.mine ? mineNoun : undefined].filter(Boolean).join(', ');
   const content = (
     <>
       <Text style={[type.subhead, { width: 26, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{row.rank}</Text>
@@ -63,7 +65,7 @@ export function RankScopeRow({ row, mineNoun, people, onPress }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Opens the spot"
+      accessibilityHint={t('profile.opensSpot')}
       onPress={() => {
         tap();
         onPress();

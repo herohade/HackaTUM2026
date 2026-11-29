@@ -5,9 +5,9 @@ import { Banner } from '@/components/banner';
 import { Button } from '@/components/button';
 import { ResultRewards } from '@/components/match-result-dispute/result-rewards';
 import { PopIn } from '@/components/motion';
+import { t } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
-const FIX_TEXT = "Your scores don't match. Fix yours if you made a mistake, or keep it and sort it out together.";
 /** Design "14 Result": the friendly button is a slimmer outline than the md button. A minHeight: a plain height loses to the one Button sets per size. */
 const FRIENDLY_HEIGHT = 48;
 
@@ -29,17 +29,17 @@ export function EnterActions({ view, confirmHint, canConfirm, onConfirm, onFrien
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
       {view === 'fix' ? (
-        <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>{FIX_TEXT}</Text>
+        <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>{t('resultActions.fix')}</Text>
       ) : null}
       <Button
-        label="Confirm result"
+        label={t('resultActions.confirm')}
         size="lg"
         disabled={!canConfirm}
         accessibilityHint={canConfirm ? undefined : confirmHint}
         onPress={onConfirm}
       />
-      <Button label="Just a friendly game" variant="outline" size="md" style={{ minHeight: FRIENDLY_HEIGHT }} onPress={onFriendly} />
-      {view === 'fix' ? <Button label="Other ways to sort it out" variant="ghost" size="sm" onPress={onOtherOptions} /> : null}
+      <Button label={t('resultActions.friendly')} variant="outline" size="md" style={{ minHeight: FRIENDLY_HEIGHT }} onPress={onFriendly} />
+      {view === 'fix' ? <Button label={t('resultActions.otherWays')} variant="ghost" size="sm" onPress={onOtherOptions} /> : null}
       {onDevDispute ? (
         <Button label="Dev: confirm, then the other player disagrees" variant="ghost" size="sm" disabled={!canConfirm} onPress={onDevDispute} />
       ) : null}
@@ -52,9 +52,9 @@ export function FriendlyOnlyActions({ onDone }: { onDone: () => void }) {
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
       <Text style={[type.chip, { fontFamily: type.caption.fontFamily, color: colors.muted, textAlign: 'center' }]}>
-        You play friendly games only, so there is no score to confirm. You can change this in your profile.
+        {t('resultActions.friendlyOnly')}
       </Text>
-      <Button label="We're done playing" size="lg" onPress={onDone} />
+      <Button label={t('resultActions.donePlaying')} size="lg" onPress={onDone} />
     </View>
   );
 }
@@ -72,8 +72,8 @@ export function ResultDone(props: ComponentProps<typeof ResultRewards>) {
 export function ReplacedNote({ onOpenDecider }: { onOpenDecider: () => void }) {
   return (
     <View style={{ marginTop: 'auto', gap: space.md }}>
-      <Banner tone="primary" title="Settled by a decider" text="Your scores didn't match, so you played one more set." />
-      <Button label="See the decider" size="lg" onPress={onOpenDecider} />
+      <Banner tone="primary" title={t('resultActions.settled')} text={t('resultActions.settledText')} />
+      <Button label={t('resultActions.seeDecider')} size="lg" onPress={onOpenDecider} />
     </View>
   );
 }

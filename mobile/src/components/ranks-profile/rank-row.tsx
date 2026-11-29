@@ -1,9 +1,11 @@
 import { Text, View } from 'react-native';
 
+import { useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 /** The purple "You" tag on your own row. */
 export function YouTag() {
+  const t = useT();
   return (
     <View
       aria-hidden
@@ -16,7 +18,7 @@ export function YouTag() {
         justifyContent: 'center',
       }}
     >
-      <Text style={[type.tab, { color: colors.inverse }]}>You</Text>
+      <Text style={[type.tab, { color: colors.inverse }]}>{t('common.you')}</Text>
     </View>
   );
 }
