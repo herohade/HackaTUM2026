@@ -9,10 +9,8 @@ import { usersById } from '@/features/coins/history';
 import { coinLedgers, totalCoins, type CoinEntry } from '@/features/coins/ledger';
 import { weeklyQuests, type QuestProgress } from '@/features/coins/quests';
 import { seasonAt, type Season } from '@/features/coins/season';
-import { districtStandings, playerStandings, spotStandings, type Ranked } from '@/features/coins/standings';
 import { useSpentCoins } from '@/features/coins/wardrobe';
 import { useCommunity, useNow } from '@/features/community/store';
-import type { DistrictId } from '@/features/districts/districts';
 import { holdersBetween, holdersForWeek, type Hold } from '@/features/districts/held-by';
 import { useGames } from '@/features/games/store';
 import { hasFeedItem, pushFeed } from '@/features/notifications/store';
@@ -61,33 +59,6 @@ export function useSeason(): Season {
   return seasonAt(now);
 }
 
-function useSeasonWindow() {
-  const season = useSeason();
-  return useMemo(() => ({ from: season.startsAt, to: season.endsAt }), [season.startsAt, season.endsAt]);
-}
-
-/** Ranks tab, "Buddies": players by coins this season. Keys are user ids; see `useUsersById`. */
-export function usePlayerStandings(): Ranked<string>[] {
-  const ledgers = useLedgers();
-  const window = useSeasonWindow();
-  return useMemo(() => playerStandings(ledgers, window), [ledgers, window]);
-}
-
-/** Ranks tab, "Spots": courts by coins earned there this season. Keys are court ids. */
-export function useSpotStandings(): Ranked<string>[] {
-  const ledgers = useLedgers();
-  const window = useSeasonWindow();
-  return useMemo(() => spotStandings(ledgers, window), [ledgers, window]);
-}
-
-/** Ranks tab, "Districts": coins earned by each district's players this season. */
-export function useDistrictStandings(): Ranked<DistrictId>[] {
-  const ledgers = useLedgers();
-  const users = useUsersById();
-  const window = useSeasonWindow();
-  return useMemo(() => districtStandings(ledgers, (id) => users.get(id)?.district, window), [ledgers, users, window]);
-}
-
 /** Everyone seen in check-ins and games, by id (names and teams for rank rows). Includes you. */
 export function useUsersById() {
   const history = useHistory();
@@ -109,11 +80,6 @@ export function useLastWeekHolders(): Map<string, Hold> {
   const now = useNow(60000);
   const weekStart = startOfWeek(now);
   return useMemo(() => holdersBetween(checkIns, weekStart - WEEK, weekStart), [checkIns, weekStart]);
-}
-
-export function useHeldBy(courtId: string | undefined): Hold | undefined {
-  const holders = useHolders();
-  return courtId ? holders.get(courtId) : undefined;
 }
 
 /** Puts "Quest done" into the feed when one of your quests completes. Mount once (root layout). */

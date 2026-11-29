@@ -22,7 +22,6 @@ import { useEffect, useMemo, useState } from 'react';
 import * as backend from '@/features/community/backend';
 import { DEMO_OPEN_HOURS, NAMES, person, seededRandom } from '@/features/community/demo-people';
 import { ACCESS_OPTIONS, HOURS_PRESETS, hoursFromOsm, tally, type Access } from '@/features/community/facts';
-import { leaderboard, type Standing } from '@/features/community/leaderboard';
 import { nextReminderAt, REMINDER_LEAD_MINUTES, type OpenHour, type ReminderResult } from '@/features/community/open-hours';
 import type { CheckIn, CourtPhoto, Match, Membership, NewMatch, Topic, User, Vote } from '@/features/community/types';
 import { spotName } from '@/features/courts/format';
@@ -609,12 +608,6 @@ export function useCourtCommunity(courtId: string) {
 export function useCourtPhotos(courtId: string): CourtPhoto[] {
   const { photos } = useCommunity();
   return useMemo(() => photos.filter((p) => p.courtId === courtId), [photos, courtId]);
-}
-
-export function useLeaderboard(courtId: string): Standing[] {
-  const { checkIns, matches } = useCommunity();
-  const now = useNow();
-  return useMemo(() => leaderboard(courtId, checkIns, matches, now), [courtId, checkIns, matches, now]);
 }
 
 /** Ids of the courts you've joined. */

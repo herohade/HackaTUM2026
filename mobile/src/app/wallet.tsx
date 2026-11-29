@@ -2,7 +2,7 @@
  * Design "16 Coins and community points" (Wallet.dc.html): your coins (yours,
  * for the shop) next to your community points (shared, for the ranks), how
  * each is earned, and what happened lately. Opened from the coin badge on Home
- * and from the Me tab.
+ * and from "How points work" on Ranks.
  */
 import { router, Stack } from 'expo-router';
 import { Text, View } from 'react-native';

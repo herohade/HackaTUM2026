@@ -48,7 +48,7 @@ export function Animate({ keyframes, duration, delay = 0, easing = 'ease-in-out'
 
 /** Ball-throw easing used by the bounce loops. */
 export const BOUNCE_EASING = cubicBezier(0.3, 0, 0.5, 1);
-/** Slight overshoot used by the podium rise. */
+/** Slight overshoot (the goal badge pop, the home-spot radio fill). */
 export const RISE_EASING = cubicBezier(0.2, 0.9, 0.3, 1.2);
 
 // ---------- loops ----------
@@ -239,16 +239,3 @@ export function CoinDrop({ duration = 700, ...rest }: Base) {
   );
 }
 
-/** Grows up from its bottom edge (cpRise, the podium). */
-export function RiseIn({ duration = 700, style, ...rest }: Base) {
-  return (
-    <Animate
-      {...rest}
-      style={[{ transformOrigin: 'bottom' }, style]}
-      loop={false}
-      duration={duration}
-      easing={RISE_EASING}
-      keyframes={{ from: { transform: [{ scaleY: 0.1 }] }, to: { transform: [{ scaleY: 1 }] } }}
-    />
-  );
-}

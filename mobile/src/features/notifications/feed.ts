@@ -24,8 +24,6 @@ export type FeedPayload =
   /** The AI weekly recap is ready. TODO(backend): weekly job. */
   | { kind: 'weekly-recap'; weekStart: number };
 
-export type FeedKind = FeedPayload['kind'];
-
 export type FeedItem = FeedPayload & { id: string; at: number; read: boolean };
 
 export function unreadCount(items: FeedItem[]): number {

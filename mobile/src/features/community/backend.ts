@@ -158,16 +158,6 @@ export const loadGames = async () => (await load('games')) as Game[];
 export const loadPhotos = async () =>
   ((await load('photos')) as Omit<CourtPhoto, 'uri'>[]).map((p) => ({ ...p, uri: photoUrl(p.id) }));
 
-export const loaders = {
-  members: loadMembers,
-  checkIns: loadCheckIns,
-  matches: loadMatches,
-  votes: loadVotes,
-  photos: loadPhotos,
-  buddyRequests: loadBuddyRequests,
-  games: loadGames,
-};
-
 /**
  * Calls onChange(table) whenever someone changes a table. Reconnects with
  * backoff (phones sleep, Wi-Fi drops); after a reconnect every table is

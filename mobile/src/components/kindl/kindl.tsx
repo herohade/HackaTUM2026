@@ -20,8 +20,6 @@ import { colors } from '@/theme/tokens';
 import {
   BODY_BOX,
   GroundShadow,
-  HEAD_BOX,
-  KindlHeadShapes,
   LeftArmJoy,
   LeftArmPaddleUp,
   LeftArmRaised,
@@ -404,36 +402,3 @@ function FigureLayer({ width, height, children }: { width: number; height: numbe
   );
 }
 
-const HEAD_LABELS: Record<KindlExpression, string> = {
-  smile: 'Kindl',
-  grin: 'Kindl',
-  wink: 'Kindl winking',
-  cheer: 'Kindl cheering',
-  sleepy: 'Kindl waiting with sleepy eyes',
-  oops: 'Kindl looking surprised',
-};
-
-type KindlHeadProps = {
-  /**
-   * `cheer`: coins earned, quest done, a new buddy. `sleepy`: empty spot, looking
-   * for a buddy. `oops`: offline, scores don't match, no location.
-   */
-  expression?: KindlExpression;
-  size: number;
-  /** Hide from screen readers when the name "Kindl" is already in text next to it (the chat avatar). */
-  decorative?: boolean;
-};
-
-/** Kindl's head alone, still: avatars (48) and expression tiles (120). */
-export function KindlHead({ expression = 'smile', size, decorative = false }: KindlHeadProps) {
-  const a11y = decorative
-    ? { 'aria-hidden': true as const }
-    : { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: HEAD_LABELS[expression] };
-  return (
-    <View {...a11y} style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${HEAD_BOX} ${HEAD_BOX}`}>
-        <KindlHeadShapes expression={expression} headwear="none" />
-      </Svg>
-    </View>
-  );
-}

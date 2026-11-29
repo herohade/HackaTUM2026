@@ -121,7 +121,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
           >
             <Text
               numberOfLines={1}
-              style={[type.small, { color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.sm, overflow: 'hidden' }]}
+              style={[type.small, { color: t.inverse, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.sm, overflow: 'hidden' }]}
             >
               {current.credit}
               {current.source ? ' ↗' : ''}
@@ -130,7 +130,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
         )}
         {slides.length > 1 && (
           <Text
-            style={[type.small, { position: 'absolute', top: space.sm, right: space.sm, color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.sm, overflow: 'hidden', fontVariant: ['tabular-nums'] }]}
+            style={[type.small, { position: 'absolute', top: space.sm, right: space.sm, color: t.inverse, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.sm, overflow: 'hidden', fontVariant: ['tabular-nums'] }]}
           >
             {page + 1} / {slides.length}
           </Text>

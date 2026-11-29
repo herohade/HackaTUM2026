@@ -19,13 +19,11 @@ import { chunky, colors, fonts, radius, space, type } from '@/theme/tokens';
 /** The design draws Kindl 226 wide on this screen. */
 const KINDL_SIZE = 226;
 const BUBBLE_TAIL = 18;
-/** The design's pink (#FF9CAA, also Aylin's avatar). Not in tokens.ts yet: shared file, to be added by its owner. */
-const STEP_PINK = '#FF9CAA';
 
 const STEPS = [
   { text: 'Check in at a free table or hoop near you', bg: colors.orange, fg: colors.text },
   { text: 'Meet a buddy, play, and both tap confirm', bg: colors.mint, fg: colors.onTeal },
-  { text: 'Earn coins for you and points for your spot', bg: STEP_PINK, fg: colors.text },
+  { text: 'Earn coins for you and points for your spot', bg: colors.pink, fg: colors.text },
 ] as const;
 
 const toHomeSpot = () => router.push('/onboarding/home-spot');
