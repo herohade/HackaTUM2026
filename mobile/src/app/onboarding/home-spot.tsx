@@ -52,6 +52,7 @@ import { MUNICH_CENTER } from '@/features/courts/nearby';
 import { MAP_CREDIT, type Court } from '@/features/courts/osm';
 import { useCourts } from '@/features/courts/use-courts';
 import { districtAt, districtOfCourt, type District } from '@/features/districts/districts';
+import { t, useT } from '@/features/i18n';
 import { requestLocation, useLocation, type LocationState } from '@/features/location/use-location';
 import { checkName, isSignedIn, MAX_NAME_LENGTH } from '@/features/profile/profile';
 import { useProfile } from '@/features/profile/store';
@@ -59,12 +60,11 @@ import { colors, fonts, motion, radius, space, type } from '@/theme/tokens';
 
 type Mode = { kind: 'onboarding'; draft: OnboardingDraft } | { kind: 'change' };
 
+/** Read when shown, so the text follows the app language. */
 const NAME_PROBLEM = {
-  empty: 'Add a name so buddies know who you are.',
-  'too-long': `Keep it to ${MAX_NAME_LENGTH} characters or fewer.`,
+  empty: () => t('signup.nameEmpty'),
+  'too-long': () => t('signup.tooLong', { count: MAX_NAME_LENGTH }),
 } as const;
-
-const SAVE_PROBLEM = 'Couldn’t save your home spot. Check your connection and try again.';
 const SAVED: HomeSaveResult = { ok: true };
 
 /** A GPS fix indoors can take long or never come (the status then stays 'locating'); past this the list shows Marienplatz. */
@@ -122,6 +122,7 @@ function useSpotChoice(choices: ReadonlySet<SportChoice>, limit: number): SpotCh
 }
 
 function HomeSpotPicker({ mode }: { mode: Mode }) {
+  const t = useT();
   const navigation = useNavigation();
   const [choices, setChoices] = useState<ReadonlySet<SportChoice>>(DEFAULT_SPORT_CHOICES);
   const [limit, setLimit] = useState(SPOTS_PAGE);
@@ -133,13 +134,13 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
 
   const asksName = mode.kind === 'onboarding' && knownName(mode.draft) === null;
   const nameCheck = checkName(mode.kind === 'onboarding' ? (knownName(mode.draft) ?? name) : '');
-  const nameProblem = asksName && triedToSubmit && !nameCheck.ok ? NAME_PROBLEM[nameCheck.reason] : undefined;
+  const nameProblem = asksName && triedToSubmit && !nameCheck.ok ? NAME_PROBLEM[nameCheck.reason]() : undefined;
 
   /** Onboarding needs a name before the profile can exist; announces the problem when it's missing. */
   function nameOrComplain(): string | null {
     if (nameCheck.ok) return nameCheck.name;
     setTriedToSubmit(true);
-    AccessibilityInfo.announceForAccessibility(NAME_PROBLEM[nameCheck.reason]);
+    AccessibilityInfo.announceForAccessibility(NAME_PROBLEM[nameCheck.reason]());
     return null;
   }
 
@@ -161,8 +162,8 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
     const saved = await save();
     setBusy(false);
     if (!saved.ok) {
-      setSaveProblem(SAVE_PROBLEM);
-      AccessibilityInfo.announceForAccessibility(SAVE_PROBLEM);
+      setSaveProblem(t('profile.homeNotSaved'));
+      AccessibilityInfo.announceForAccessibility(t('profile.homeNotSaved'));
       return;
     }
     if (mode.kind === 'onboarding') enterApp();
@@ -170,7 +171,7 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
     else if (navigation.isFocused()) goBack();
   }
 
-  const continueLabel = mode.kind === 'onboarding' ? 'Continue' : 'Make it my home spot';
+  const continueLabel = mode.kind === 'onboarding' ? t('homePick.continue') : t('homePick.makeHome');
   const footer = (
     <>
       {saveProblem ? (
@@ -179,13 +180,13 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
         </Text>
       ) : null}
       <Button
-        label={busy ? 'Saving…' : continueLabel}
+        label={busy ? t('homePick.saving') : continueLabel}
         size="lg"
         disabled={!selected || busy}
         onPress={() => void finish(selected?.court)}
       />
       <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-        Under 16? Ask a parent first. We never show your exact location.
+        {t('homePick.under16')}
       </Text>
     </>
   );
@@ -197,23 +198,23 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
         {mode.kind === 'onboarding' ? (
           <>
             <StepProgress step={ONBOARDING_STEPS} />
-            <TextLink tone="light" label="Skip" accessibilityHint="Starts without a home spot" onPress={() => void finish(undefined)} />
+            <TextLink tone="light" label={t('intro.skip')} accessibilityHint={t('homePick.skipHint')} onPress={() => void finish(undefined)} />
           </>
         ) : null}
       </View>
 
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
-          Pick your home spot
+          {t('homePick.title')}
         </Text>
-        <Text style={[type.body, { color: colors.body }]}>Your visits score for it. Change it any time.</Text>
+        <Text style={[type.body, { color: colors.body }]}>{t('homePick.text')}</Text>
         <LocationNote near={near} />
       </View>
 
       {asksName ? (
         <AuthField
-          label="What should buddies call you?"
-          placeholder="First name or nickname"
+          label={t('auth.nameLabel')}
+          placeholder={t('auth.namePlaceholder')}
           value={name}
           onChangeText={setName}
           maxLength={MAX_NAME_LENGTH}
@@ -227,14 +228,14 @@ function HomeSpotPicker({ mode }: { mode: Mode }) {
 
       <SpotList near={near} options={options} selectedId={selected?.court.id} onPick={pick} />
       {near.kind !== 'waiting' && nearest.length === limit && limit < MAX_SPOTS ? (
-        <TextLink tone="light" label="Show more spots" onPress={() => setLimit((l) => Math.min(MAX_SPOTS, l + SPOTS_PAGE))} />
+        <TextLink tone="light" label={t('homePick.more')} onPress={() => setLimit((l) => Math.min(MAX_SPOTS, l + SPOTS_PAGE))} />
       ) : null}
 
       <DistrictStrip district={near.kind === 'waiting' ? undefined : district} />
       <SportToggles choices={choices} onToggle={(choice) => setChoices((c) => toggleChoice(c, choice))} />
 
       {/* The credit sits with the spot list it belongs to, keeping the pinned footer short. */}
-      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>Court data {MAP_CREDIT}</Text>
+      <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>{t('credits.courtData')} {MAP_CREDIT}</Text>
     </ScreenWithFooter>
   );
 }
@@ -243,12 +244,13 @@ const DISTRICT_HEIGHT = 24;
 
 /** "Your district team": follows the picked spot. Undefined while the spots are still loading. */
 function DistrictStrip({ district }: { district: District | undefined }) {
+  const t = useT();
   return (
     <View
       accessible
       // On the row, not the name: the name remounts on every change, and a fresh node isn't announced.
       accessibilityLiveRegion="polite"
-      accessibilityLabel={district ? `Your district team: ${district.name}` : 'Your district team: finding it'}
+      accessibilityLabel={district ? t('homePick.teamA11y', { district: district.name }) : t('homePick.teamFinding')}
       style={{
         borderRadius: radius.lg,
         backgroundColor: colors.primarySoft,
@@ -260,7 +262,7 @@ function DistrictStrip({ district }: { district: District | undefined }) {
         gap: space.md,
       }}
     >
-      <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.body }]}>Your district team</Text>
+      <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.body }]}>{t('homePick.team')}</Text>
       {district ? (
         <DistrictName key={district.id} district={district} />
       ) : (
@@ -305,9 +307,10 @@ function DistrictName({ district }: { district: District }) {
 
 /** "What do you play?": filters the spots. TODO(backend): not saved to the profile yet (it has no sports field). */
 function SportToggles({ choices, onToggle }: { choices: ReadonlySet<SportChoice>; onToggle: (choice: SportChoice) => void }) {
+  const t = useT();
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={[type.eyebrow, { color: colors.muted }]}>What do you play?</Text>
+      <Text style={[type.eyebrow, { color: colors.muted }]}>{t('homePick.whatDoYouPlay')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {SPORT_CHOICES.map(({ choice, label }) => (
           <SportToggle key={choice} label={label} on={choices.has(choice)} onPress={() => onToggle(choice)} />
@@ -320,12 +323,13 @@ function SportToggles({ choices, onToggle }: { choices: ReadonlySet<SportChoice>
 type SpotListProps = { near: NearFrom; options: SpotChoice[]; selectedId: string | undefined; onPick: (court: Court) => void };
 
 function SpotList({ near, options, selectedId, onPick }: SpotListProps) {
+  const t = useT();
   if (near.kind === 'waiting') return <SpotSkeletons />;
   if (options.length === 0) {
-    return <Text style={[type.body, { color: colors.body }]}>No spots for that sport in Munich yet. Try another one.</Text>;
+    return <Text style={[type.body, { color: colors.body }]}>{t('homePick.noSpots')}</Text>;
   }
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Home spot" style={{ gap: space.snug }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('profile.homeSpot')} style={{ gap: space.snug }}>
       {options.map((option, index) => (
         // Keyed by court: rows that stay don't pop again when the list re-sorts, new ones do.
         <PopIn key={option.court.id} from={0.94} overshoot={1.02} delay={index * ROW_STAGGER_MS}>
@@ -354,17 +358,18 @@ function SpotSkeletons() {
 
 /** Says whose "near" the list means, and offers to turn location on. */
 function LocationNote({ near }: { near: NearFrom }) {
+  const t = useT();
   if (near.kind === 'you') return null;
   if (near.kind === 'waiting') {
-    return <Text style={[type.caption, { color: colors.muted }]}>Finding spots near you…</Text>;
+    return <Text style={[type.caption, { color: colors.muted }]}>{t('homePick.finding')}</Text>;
   }
   if (!near.final) {
-    return <Text style={[type.caption, { color: colors.muted }]}>Still finding you, so these are near Marienplatz for now.</Text>;
+    return <Text style={[type.caption, { color: colors.muted }]}>{t('homePick.stillFinding')}</Text>;
   }
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
-      <Text style={[type.caption, { color: colors.muted }]}>Showing spots near Marienplatz.</Text>
-      <TextLink tone="light" label="Use my location" onPress={() => void requestLocation()} />
+      <Text style={[type.caption, { color: colors.muted }]}>{t('homePick.nearCentre')}</Text>
+      <TextLink tone="light" label={t('homePick.useLocation')} onPress={() => void requestLocation()} />
     </View>
   );
 }

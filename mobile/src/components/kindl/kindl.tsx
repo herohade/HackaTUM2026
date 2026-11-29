@@ -15,6 +15,7 @@ import type { CSSAnimationKeyframes } from 'react-native-reanimated';
 import Svg from 'react-native-svg';
 
 import { Animate } from '@/components/motion';
+import { t, type Key } from '@/features/i18n';
 import { colors } from '@/theme/tokens';
 
 import {
@@ -82,7 +83,7 @@ type Prop = {
 };
 
 type PoseSpec = {
-  label: string;
+  label: Key;
   expression: KindlExpression;
   headwear: KindlHeadwear;
   trim: RobeTrim;
@@ -106,7 +107,7 @@ const BALL_BOUNCE = { kind: 'bounce', lift: 26, duration: 700 } as const;
 
 const POSES: Record<KindlPose, PoseSpec> = {
   hello: {
-    label: 'Kindl, a child in a black and gold hood, waving hello',
+    label: 'kindl.pose.hello',
     expression: 'grin',
     headwear: 'none',
     trim: 'stripe',
@@ -120,7 +121,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'hop', lift: 9.6, duration: 2600, peak: '50%' },
   },
   point: {
-    label: 'Kindl winking and pointing at a map pin',
+    label: 'kindl.pose.point',
     expression: 'wink',
     headwear: 'none',
     trim: 'stripe',
@@ -132,7 +133,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'sway', degrees: 4, duration: 2400 },
   },
   jump: {
-    label: 'Kindl jumping with a paddle in one hand and tossing a basketball with the other',
+    label: 'kindl.pose.jump',
     expression: 'cheer',
     headwear: 'none',
     trim: 'stripe',
@@ -144,7 +145,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'jump', lift: 34, duration: 1500 },
   },
   wave: {
-    label: 'Kindl, a child in a black and gold hood, waving and holding a table tennis paddle',
+    label: 'kindl.pose.wave',
     expression: 'grin',
     headwear: 'none',
     trim: 'stripe',
@@ -157,7 +158,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'hop', lift: 10.6, duration: 2600, peak: '50%' },
   },
   cheer: {
-    label: 'Kindl in a sweatband and sports bib, cheering with a table tennis paddle',
+    label: 'kindl.pose.cheer',
     expression: 'cheer',
     headwear: 'sweatband',
     trim: 'bib',
@@ -170,7 +171,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'hop', lift: 24, duration: 1100, peak: '40%' },
   },
   joy: {
-    label: 'Kindl jumping for joy with both hands up',
+    label: 'kindl.pose.joy',
     expression: 'cheer',
     headwear: 'none',
     trim: 'stripe',
@@ -182,7 +183,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: { kind: 'still' },
   },
   think: {
-    label: 'Kindl waiting with sleepy eyes, holding a table tennis paddle',
+    label: 'kindl.pose.think',
     expression: 'sleepy',
     headwear: 'none',
     trim: 'stripe',
@@ -194,7 +195,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: SHEET_HOP,
   },
   paddle: {
-    label: 'Kindl holding a table tennis paddle',
+    label: 'kindl.pose.paddle',
     expression: 'smile',
     headwear: 'none',
     trim: 'stripe',
@@ -206,7 +207,7 @@ const POSES: Record<KindlPose, PoseSpec> = {
     motion: SHEET_HOP,
   },
   basketball: {
-    label: 'Kindl holding a basketball',
+    label: 'kindl.pose.basketball',
     expression: 'smile',
     headwear: 'none',
     trim: 'stripe',
@@ -238,7 +239,7 @@ export function Kindl({ pose, size, groundColor = colors.nightSunken }: KindlPro
   const scale = size / BODY_BOX.width;
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={spec.label} style={{ width, height }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={t(spec.label)} style={{ width, height }}>
       {/* The shadow stays on the ground while the figure moves. */}
       {spec.shadow ? (
         <FigureLayer width={width} height={height}>

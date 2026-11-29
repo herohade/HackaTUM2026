@@ -14,6 +14,7 @@ import { Button } from '@/components/button';
 import { MAX_CONTENT_WIDTH, Screen } from '@/components/screen';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { WelcomeArt } from '@/components/welcome-offline/welcome-art';
+import { useT } from '@/features/i18n';
 import { startBrowsing } from '@/features/profile/store';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -37,6 +38,7 @@ function browse() {
 }
 
 export default function WelcomeScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const column = { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: PADDING } as const;
   return (
@@ -44,22 +46,22 @@ export default function WelcomeScreen() {
       <WelcomeArt style={{ marginTop: insets.top + LOCKUP_ROOM }} />
       <View style={[column, { paddingTop: space.xs, paddingBottom: PADDING + insets.bottom, gap: space.cozy }]}>
         <Text accessibilityRole="header" style={[type.display, { color: colors.inverse, textAlign: 'center' }]}>
-          Every table has a buddy waiting.
+          {t('welcome.title')}
         </Text>
         <Text style={[type.lead, { color: colors.onNightMuted, textAlign: 'center' }]}>
-          Find a free court near you, meet your neighbours and score for your district.
+          {t('welcome.text')}
         </Text>
 
         <View style={{ marginTop: 'auto', gap: space.md }}>
           <Button
-            label="Log in"
+            label={t('common.logIn')}
             variant="white"
-            accessibilityHint="For players with an account"
+            accessibilityHint={t('welcome.logInHint')}
             onPress={toLogIn}
             style={{ minHeight: FIRST_BUTTON_HEIGHT }}
           />
-          <Button label="Register" variant="outlineNight" accessibilityHint="Create a free account" onPress={toRegister} />
-          <TextLink tone="night" label="Just look at the map first" accessibilityHint="No account needed" onPress={browse} />
+          <Button label={t('welcome.register')} variant="outlineNight" accessibilityHint={t('welcome.registerHint')} onPress={toRegister} />
+          <TextLink tone="night" label={t('welcome.browse')} accessibilityHint={t('welcome.browseHint')} onPress={browse} />
         </View>
       </View>
       {/*

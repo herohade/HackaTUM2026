@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { tap } from '@/components/tap';
+import { useT } from '@/features/i18n';
 import { colors, fonts, radius, space, touch, type } from '@/theme/tokens';
 
 const BOX = 24;
@@ -19,6 +20,7 @@ function boxBorder(checked: boolean, hasProblem: boolean): string {
 }
 
 export function ConsentCheck({ checked, onChange, problem }: Props) {
+  const t = useT();
   return (
     <View style={{ gap: space.xs }}>
       <Pressable
@@ -46,8 +48,11 @@ export function ConsentCheck({ checked, onChange, problem }: Props) {
           {checked ? <Icon name="check" size={16} color={colors.inverse} strokeWidth={3.5} /> : null}
         </View>
         <Text style={[type.chip, { flex: 1, fontFamily: fonts.bodyBold, color: colors.body }]}>
-          I&apos;m 16 or older, or a parent said yes. I accept the <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>terms</Text> and
-          the <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>privacy notice</Text>.
+          {t('consent.before')}
+          <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{t('consent.terms')}</Text>
+          {t('consent.middle')}
+          <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{t('consent.privacy')}</Text>
+          {t('consent.after')}
         </Text>
       </Pressable>
       {problem ? (

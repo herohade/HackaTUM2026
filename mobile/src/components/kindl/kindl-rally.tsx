@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Rect } from 'react-native-svg';
 
 import { Animate } from '@/components/motion';
+import { useT } from '@/features/i18n';
 import { colors } from '@/theme/tokens';
 
 import { HIT_PIVOT, kindlColors, LeftArmDown, PlacedHead, RightArmHitting, Robe } from './kindl-parts';
@@ -38,13 +39,14 @@ const BALL_PATH = [
 ] as const;
 
 export function KindlRally({ width }: { width: number }) {
+  const t = useT();
   const scale = width / BOX.width;
   const height = BOX.height * scale;
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Two Kindls playing table tennis, the ball flying back and forth over the net"
+      accessibilityLabel={t('kindl.rallyA11y')}
       style={{ width, height }}
     >
       <Layer width={width} height={height}>

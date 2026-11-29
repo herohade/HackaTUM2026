@@ -20,6 +20,7 @@ import { OutboxRow } from '@/components/welcome-offline/outbox-row';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useCommunity } from '@/features/community/store';
 import { useGames } from '@/features/games/store';
+import { useT } from '@/features/i18n';
 import { useOfflineSince, useOnline } from '@/features/network/use-online';
 import { offlineOutbox } from '@/features/network/welcome-outbox';
 import { checkConnectionNow } from '@/features/network/welcome-reachability-probe';
@@ -34,6 +35,7 @@ function useOutbox() {
 }
 
 export default function OfflineScreen() {
+  const t = useT();
   const online = useOnline();
   const outbox = useOutbox();
   const insets = useSafeAreaInsets();
@@ -76,12 +78,12 @@ export default function OfflineScreen() {
 
         <View style={{ gap: space.tight }}>
           <Text accessibilityRole="header" style={[type.title, { color: colors.text, textAlign: 'center' }]}>
-            {"You're offline, keep playing"}
+            {t('offline.title')}
           </Text>
           <Text style={[type.body, { color: colors.body, textAlign: 'center' }]}>
             {outbox.length > 0
-              ? "Everything below is saved on this phone and will be sent as soon as you're back online."
-              : "Anything you do now is saved on this phone and will be sent as soon as you're back online."}
+              ? t('offline.savedBelow')
+              : t('offline.savedNow')}
           </Text>
         </View>
 
@@ -106,16 +108,16 @@ export default function OfflineScreen() {
           }}
         >
           <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.onOrangeSoft }]}>
-            The live map and match requests need a connection. Coins show up after sending.
+            {t('offline.needsConnection')}
           </Text>
         </View>
 
         <View style={{ marginTop: 'auto', gap: space.snug }}>
-          <Button label={checking ? 'Checking…' : 'Try again now'} size="lg" disabled={checking} onPress={tryAgain} />
-          <TextLink tone="light" label="Back to home" onPress={() => router.dismissTo('/')} />
+          <Button label={checking ? t('offline.checking') : t('offline.tryAgain')} size="lg" disabled={checking} onPress={tryAgain} />
+          <TextLink tone="light" label={t('nav.backHome')} onPress={() => router.dismissTo('/')} />
         </View>
       </ScrollView>
-      {stillOffline ? <Toast message="Still no connection. We'll keep trying." onHide={() => setStillOffline(false)} /> : null}
+      {stillOffline ? <Toast message={t('offline.stillOffline')} onHide={() => setStillOffline(false)} /> : null}
     </Screen>
   );
 }

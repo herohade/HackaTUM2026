@@ -6,6 +6,7 @@
 import { Image } from 'expo-image';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useT } from '@/features/i18n';
 import { colors, fonts } from '@/theme/tokens';
 
 const MARK = require('../../assets/images/logo-mark.png');
@@ -18,8 +19,9 @@ type Tone = 'onDark' | 'onLight';
 
 /** The headband ball. `width` in points; the height follows the artwork. */
 export function BrandMark({ width, style }: { width: number; style?: StyleProp<ViewStyle> }) {
+  const t = useT();
   return (
-    <View style={style} accessible accessibilityRole="image" accessibilityLabel="Meetball logo">
+    <View style={style} accessible accessibilityRole="image" accessibilityLabel={t('brand.logo')}>
       <Image source={MARK} style={{ width, height: width * MARK_RATIO }} contentFit="contain" />
     </View>
   );
