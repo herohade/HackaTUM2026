@@ -24,8 +24,7 @@ export const COINS = { checkIn: 10, newSpot: 10, gamePlayed: 10, newBuddy: 10 } 
 
 /**
  * 'win-bonus' is no longer awarded. It stays in the union only because
- * components/match-result-dispute/coins-earned.tsx and games/match-result.ts
- * (other owners) still list it; remove it there, then here.
+ * games/match-result.ts still lists it; remove it there, then here.
  */
 export type CoinReason = 'check-in' | 'new-spot' | 'game-played' | 'new-buddy' | 'win-bonus' | 'quest';
 
