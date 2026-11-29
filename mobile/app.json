@@ -11,7 +11,7 @@
       "icon": "./assets/images/icon.png"
     },
     "android": {
-      "package": "de.meetball.app",
+      "package": "de.herohade.meetball",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#1B1340",

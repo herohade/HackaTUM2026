@@ -12,11 +12,11 @@ skipped, so it is safe to have on `master`.
 
 ### Package name
 
-- [ ] **TODO: choose the Android package name.** `mobile/app.json` has the
-  placeholder `android.package: "de.meetball.app"`. It is permanent once people
-  install the app (or once it is on Google Play): a different package is a
-  different app, and phones won't update from one to the other. Use a domain you
-  control, reversed.
+- [x] The Android package name is `de.herohade.meetball` (`mobile/app.json`,
+  `android.package`). It is permanent once people install the app (or once it is
+  on Google Play): a different package is a different app, and phones won't
+  update from one to the other. APKs built earlier with the placeholder
+  `de.meetball.app` are a separate app; uninstall them.
 - iOS is not set up: it needs a paid Apple Developer account (99 USD/year) and
   an `ios.bundleIdentifier`, and can't be sideloaded like an APK.
 
@@ -155,8 +155,8 @@ need to be opened on the router.
   protected. Ask the city for approval before publishing, or replace it.
   Idea for later: add a second, neutral mascot that users can switch to, and
   make it the default.
-- [ ] Make the repository public.
-- [ ] Make the image public: *Packages → hackatum2026-server → Package settings
+- [x] Make the repository public.
+- [x] Make the image public: *Packages → hackatum2026-server → Package settings
   → Change visibility → Public*. Then servers no longer need a `docker login`.
   Build provenance attestations start working on their own (the step in
   `.github/workflows/ci.yml` is skipped while the repo is private).
