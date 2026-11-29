@@ -844,7 +844,13 @@ export function createApp(db: Db, opts: Options) {
       if (!user) throw new HttpError(401, 'Log in first');
       const r = routes.find((x) => x.method === req.method && x.pattern.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
-      const params = (url.pathname.match(r.pattern) ?? []).slice(1).map(decodeURIComponent);
+      const params = (url.pathname.match(r.pattern) ?? []).slice(1).map((p) => {
+        try {
+          return decodeURIComponent(p);
+        } catch {
+          throw bad('Malformed URL');
+        }
+      });
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req, r.maxBody);
       return send(200, await r.handler({ user, token, body, params, url }));
     } catch (e) {

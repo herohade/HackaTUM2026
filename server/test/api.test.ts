@@ -194,6 +194,12 @@ describe('courts, communities, check-ins', () => {
     assert.equal(members.filter((m: any) => m.userId === a.user.id).length, 1);
     assert.equal((await call('POST', '/courts/unknown/members', a.token)).status, 404);
   });
+  test('a malformed id in the path is a 400, not a server error', async () => {
+    const a = await signUp();
+    const res = await call('POST', '/courts/%E0%A4%A/members', a.token);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, 'Malformed URL');
+  });
   test('check-in is verified only within 150 m, ends the previous one, is capped at 4 h', async () => {
     const a = await signUp();
     await call('POST', '/courts', a.token, COURT);
