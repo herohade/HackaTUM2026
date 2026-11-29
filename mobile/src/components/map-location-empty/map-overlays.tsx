@@ -15,10 +15,10 @@ import { tap } from '@/components/tap';
 import { useNow } from '@/features/community/store';
 import { formatDistance, spotName } from '@/features/courts/format';
 import { hereNowLabel, playingNowLabel, type LiveSpot } from '@/features/courts/map-spots';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { timeLeft } from '@/features/games/requests';
 import { usePendingRequests } from '@/features/games/store';
+import { sportInSentence, useT } from '@/features/i18n';
 import { useSettings } from '@/features/profile/store';
 import { colors, radius, shadow, space, touch, type } from '@/theme/tokens';
 
@@ -29,11 +29,12 @@ type PillProps = { people: number; open: boolean; onPress: () => void };
 
 /** "13 people playing now": opens and closes the list of where people are playing (it sits above). */
 export function PlayingNowPill({ people, open, onPress }: PillProps) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
-      accessibilityHint="Shows where people are playing right now"
+      accessibilityHint={t('map.playingNowHint')}
       onPress={() => {
         tap();
         onPress();
@@ -65,6 +66,7 @@ type ListProps = { spots: LiveSpot[]; onPick: (spot: LiveSpot) => void };
 
 /** "Where people are playing now": busiest first, then nearest. A row shows that spot on the map. */
 export function PlayingNowList({ spots, onPick }: ListProps) {
+  const t = useT();
   return (
     <View
       style={{
@@ -78,7 +80,7 @@ export function PlayingNowList({ spots, onPick }: ListProps) {
       }}
     >
       <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.muted, paddingHorizontal: space.lg, paddingBottom: space.xs }]}>
-        Where people are playing now
+        {t('map.wherePlaying')}
       </Text>
       <ScrollView style={{ maxHeight: LIVE_LIST_MAX_HEIGHT }} keyboardShouldPersistTaps="handled">
         {spots.map((spot) => (
@@ -90,14 +92,15 @@ export function PlayingNowList({ spots, onPick }: ListProps) {
 }
 
 function LiveSpotRow({ spot, onPick }: { spot: LiveSpot; onPick: (spot: LiveSpot) => void }) {
+  const t = useT();
   const { court, live, meters } = spot;
   const name = spotName(court);
-  const details = `${formatDistance(meters)} · ${SPORTS[court.sport].label.toLowerCase()}`;
+  const details = `${formatDistance(meters)} · ${sportInSentence(court.sport)}`;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${hereNowLabel(live)}. ${details}`}
-      accessibilityHint="Shows this spot on the map"
+      accessibilityHint={t('map.showSpotHint')}
       onPress={() => {
         tap();
         onPick(spot);
@@ -130,6 +133,7 @@ function LiveSpotRow({ spot, onPick }: { spot: LiveSpot; onPick: (spot: LiveSpot
  * map instead of only in Notifications. Hidden with "Match requests" off.
  */
 export function RequestNudge() {
+  const t = useT();
   const pending = usePendingRequests();
   const { requests: requestsWanted } = useSettings();
   const now = useNow(1000);
@@ -140,7 +144,7 @@ export function RequestNudge() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${request.from.name} wants to play${court ? ` at ${spotName(court)}` : ''}. ${seconds} seconds left to answer.`}
+      accessibilityLabel={court ? t('map.nudgeA11yAt', { name: request.from.name, spot: spotName(court), count: seconds }) : t('map.nudgeA11y', { name: request.from.name, count: seconds })}
       onPress={() => {
         tap();
         router.push({ pathname: '/request/[id]', params: { id: request.id } });
@@ -162,20 +166,21 @@ export function RequestNudge() {
       <Avatar name={request.from.name} id={request.from.id} size={36} />
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: colors.text }]} numberOfLines={1}>
-          {request.from.name} wants to play
+          {t('map.wantsToPlay', { name: request.from.name })}
         </Text>
         <Text style={[type.caption, { color: colors.muted, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
           {court ? `${spotName(court)} · ` : ''}
-          {seconds}s to answer
+          {t('map.secondsToAnswer', { count: seconds })}
         </Text>
       </View>
-      <Text style={[type.chip, { color: colors.primaryText }]}>Answer</Text>
+      <Text style={[type.chip, { color: colors.primaryText }]}>{t('map.answer')}</Text>
     </Pressable>
   );
 }
 
 /** Filters or search left nothing on the map. */
 export function NothingMatches({ message, onClear }: { message: string; onClear: () => void }) {
+  const t = useT();
   return (
     <View
       style={{
@@ -188,7 +193,7 @@ export function NothingMatches({ message, onClear }: { message: string; onClear:
       }}
     >
       <Text style={[type.label, { color: colors.text, textAlign: 'center' }]}>{message}</Text>
-      <Button label="Show all spots" variant="ghost" size="sm" onPress={onClear} />
+      <Button label={t('map.showAllSpots')} variant="ghost" size="sm" onPress={onClear} />
     </View>
   );
 }

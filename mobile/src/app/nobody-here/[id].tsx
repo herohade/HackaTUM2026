@@ -31,23 +31,24 @@ import {
 import { spotName, formatDistance } from '@/features/courts/format';
 import { nearestLiveSpot, peopleAtSpotLabel, type LiveSpot } from '@/features/courts/map-spots';
 import type { Court } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourt, useCourts } from '@/features/courts/use-courts';
 import { usePendingRequests } from '@/features/games/store';
+import { sportInSentence, t, useT } from '@/features/i18n';
 import { useUserLocation } from '@/features/location/use-location';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 const backToMap = () => router.dismissTo('/map');
 
 export default function NobodyHereScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
   if (!court) {
     return (
       <Screen tone="night">
-        <BackButton label="Back to map" night onPress={backToMap} />
+        <BackButton label={t('nav.backMap')} night onPress={backToMap} />
         <Text accessibilityRole="header" style={[type.title, { color: colors.inverse }]}>
-          This spot isn&apos;t in the map data any more.
+          {t('nobody.gone')}
         </Text>
       </Screen>
     );
@@ -56,6 +57,7 @@ export default function NobodyHereScreen() {
 }
 
 function WaitingAtSpot({ court }: { court: Court }) {
+  const t = useT();
   const myCheckIn = useMyCheckIn();
   const imHere = myCheckIn?.courtId === court.id;
   const coins = useCoinsFromCheckIn(imHere ? myCheckIn : undefined);
@@ -72,19 +74,19 @@ function WaitingAtSpot({ court }: { court: Court }) {
   return (
     <Screen tone="night" scroll contentStyle={{ paddingHorizontal: space.xl }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-        <BackButton label="Back to map" night onPress={backToMap} />
-        {imHere ? <Pill label={`Checked in · ${spotName(court)}`} tone="night" round style={{ minHeight: 36, flexShrink: 1 }} /> : null}
+        <BackButton label={t('nav.backMap')} night onPress={backToMap} />
+        {imHere ? <Pill label={t('nobody.checkedIn', { spot: spotName(court) })} tone="night" round style={{ minHeight: 36, flexShrink: 1 }} /> : null}
       </View>
 
       <EmptyTable />
 
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.title, { color: colors.inverse, textAlign: 'center' }]}>
-          You&apos;re the first one here!
+          {t('nobody.first')}
         </Text>
         {imHere ? (
           <Text style={[type.body, { color: colors.onNightMuted, textAlign: 'center' }]}>
-            {coins > 0 ? `You still get ${coins} coins for showing up.` : "You already got today's coins for this spot."}
+            {coins > 0 ? t('nobody.stillCoins', { count: coins }) : t('nobody.alreadyCoins')}
           </Text>
         ) : null}
       </View>
@@ -95,10 +97,10 @@ function WaitingAtSpot({ court }: { court: Court }) {
 
       <View style={{ marginTop: 'auto', gap: space.snug }}>
         {/* Stay checked in and carry on; a buddy's request still opens wherever you are. */}
-        <Button label="Keep waiting" variant="orange" size="lg" onPress={goBack} />
+        <Button label={t('nobody.keepWaiting')} variant="orange" size="lg" onPress={goBack} />
         {imHere ? (
           <Button
-            label="Leave this spot"
+            label={t('nobody.leave')}
             variant="ghostNight"
             size="sm"
             onPress={() => {
@@ -116,12 +118,13 @@ function WaitingAtSpot({ court }: { court: Court }) {
 }
 
 function LookingCard({ courtId }: { courtId: string }) {
+  const t = useT();
   const { memberCount, isMember } = useCourtCommunity(courtId);
   const regulars = memberCount - (isMember ? 1 : 0);
   return (
     <Card tone="night" elevation="flat" style={{ borderRadius: radius.xl, paddingVertical: space.cozy, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flex: 1 }}>
-        <Text style={[type.label, { color: colors.inverse }]}>Looking for a buddy</Text>
+        <Text style={[type.label, { color: colors.inverse }]}>{t('nobody.looking')}</Text>
         <Text style={[type.caption, { color: colors.onNightMuted }]}>{toldLine(regulars)}</Text>
       </View>
       <LookingDots />
@@ -131,13 +134,13 @@ function LookingCard({ courtId }: { courtId: string }) {
 
 // TODO(backend): regulars are told by push; in the demo one of them arrives later (games/store.ts).
 function toldLine(regulars: number): string {
-  if (regulars === 0) return 'Anyone who checks in here will see you';
-  if (regulars === 1) return '1 regular nearby has been told';
-  return `${regulars} regulars nearby have been told`;
+  if (regulars === 0) return t('nobody.anyone');
+  return t('nobody.told', { count: regulars });
 }
 
 /** The nearest spot with people, and this spot's open hour; hidden when there's neither. */
 function WhileYouWait({ court, onNotify }: { court: Court; onNotify: (message: string) => void }) {
+  const t = useT();
   const { data: courts = [] } = useCourts();
   const liveCounts = useLiveCounts();
   const position = useUserLocation();
@@ -148,7 +151,7 @@ function WhileYouWait({ court, onNotify }: { court: Court; onNotify: (message: s
   return (
     <View style={{ gap: space.snug }}>
       <Text accessibilityRole="header" style={[type.eyebrow, { color: colors.onNightMuted }]}>
-        While you wait
+        {t('nobody.whileWaiting')}
       </Text>
       {nearest ? <NearestLiveRow nearest={nearest} /> : null}
       {openHour ? <OpenHourRow courtId={court.id} openHour={openHour} onNotify={onNotify} /> : null}
@@ -157,11 +160,12 @@ function WhileYouWait({ court, onNotify }: { court: Court; onNotify: (message: s
 }
 
 function NearestLiveRow({ nearest }: { nearest: LiveSpot }) {
+  const t = useT();
   return (
     <WaitRow
       title={peopleAtSpotLabel(nearest.court, nearest.live)}
-      subtitle={`${formatDistance(nearest.meters)} · ${SPORTS[nearest.court.sport].label.toLowerCase()}`}
-      action="Go there"
+      subtitle={`${formatDistance(nearest.meters)} · ${sportInSentence(nearest.court.sport)}`}
+      action={t('nobody.goThere')}
       onPress={() => router.dismissTo({ pathname: '/map', params: { court: nearest.court.id } })}
     />
   );
@@ -170,6 +174,7 @@ function NearestLiveRow({ nearest }: { nearest: LiveSpot }) {
 type OpenHourRowProps = { courtId: string; openHour: OpenHour; onNotify: (message: string) => void };
 
 function OpenHourRow({ courtId, openHour, onNotify }: OpenHourRowProps) {
+  const t = useT();
   const reminded = useHasReminder(courtId);
 
   const remind = () => {
@@ -177,25 +182,25 @@ function OpenHourRow({ courtId, openHour, onNotify }: OpenHourRowProps) {
       .then((result) => onNotify(reminderMessage(result)))
       .catch((e: unknown) => {
         console.warn('Reminder failed:', e);
-        onNotify("Couldn't set a reminder");
+        onNotify(t('nobody.reminderFailed'));
       });
   };
 
   return (
     <WaitRow
-      title={`Open hour is ${openHourLabel(openHour)}`}
-      subtitle="The busiest time at this spot"
-      action={reminded ? 'Reminder set' : 'Remind me'}
+      title={t('openHour.is', { when: openHourLabel(openHour) })}
+      subtitle={t('nobody.busiest')}
+      action={reminded ? t('nobody.reminderSet') : t('nobody.remindMe')}
       onPress={reminded ? undefined : remind}
     />
   );
 }
 
 function reminderMessage(result: Awaited<ReturnType<typeof remindOpenHour>>): string {
-  if (result === 'scheduled') return `We'll remind you ${REMINDER_LEAD_MINUTES} minutes before`;
-  if (process.env.EXPO_OS === 'web') return 'Reminders work in the phone app';
-  if (result === 'not-allowed') return 'Allow notifications to get reminders';
-  return 'This spot has no open hour yet';
+  if (result === 'scheduled') return t('nobody.willRemind', { minutes: REMINDER_LEAD_MINUTES });
+  if (process.env.EXPO_OS === 'web') return t('openHour.phoneOnly');
+  if (result === 'not-allowed') return t('nobody.allowNotifications');
+  return t('nobody.noOpenHour');
 }
 
 type RowProps = { title: string; subtitle: string; action: string; onPress?: () => void };

@@ -1,6 +1,7 @@
 import { Text } from 'react-native';
 
 import { MAP_CREDIT } from '@/features/courts/osm';
+import { useT } from '@/features/i18n';
 import { colors, type } from '@/theme/tokens';
 
 /**
@@ -8,9 +9,10 @@ import { colors, type } from '@/theme/tokens';
  * that shows one credits both (licence terms in features/courts/osm.ts).
  */
 export function OsmCredit({ tone = 'light' }: { tone?: 'light' | 'night' }) {
+  const t = useT();
   return (
     <Text style={[type.caption, { color: tone === 'night' ? colors.onNightMuted : colors.muted, textAlign: 'center' }]}>
-      Court data {MAP_CREDIT}
+      {t('credits.courtData')} {MAP_CREDIT}
     </Text>
   );
 }

@@ -38,6 +38,7 @@ import { MAP_CREDIT, type Court } from '@/features/courts/osm';
 import { isSport } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
 import { HAS_MAP } from '@/features/courts/map-support';
+import { useT } from '@/features/i18n';
 import { useUserLocation } from '@/features/location/use-location';
 import { colors, radius, space, type } from '@/theme/tokens';
 
@@ -49,6 +50,7 @@ const CREDIT_LINE_HEIGHT = 13;
 const leaveGuestMap = () => router.replace('/welcome');
 
 export default function MapScreen() {
+  const t = useT();
   const tabBarInset = useTabBarInset();
   const guest = useIsGuest();
   const params = useLocalSearchParams<{ court?: string; search?: string; sport?: string }>();
@@ -139,7 +141,7 @@ export default function MapScreen() {
   const onLocate = () => {
     if (position) fly({ kind: 'point', lat: position.lat, lon: position.lon });
     else if (gate === 'off') router.push('/location-off');
-    else setToast('Still finding where you are…');
+    else setToast(t('map.stillLocating'));
   };
 
   const clearFilters = () => {
@@ -245,7 +247,7 @@ export default function MapScreen() {
             </Text>
           </View>
           {HAS_MAP ? (
-            <IconButton icon="locate" accessibilityLabel="Centre on my location" variant="float" size={50} iconSize={24} onPress={onLocate} />
+            <IconButton icon="locate" accessibilityLabel={t('map.centre')} variant="float" size={50} iconSize={24} onPress={onLocate} />
           ) : null}
         </View>
         <View

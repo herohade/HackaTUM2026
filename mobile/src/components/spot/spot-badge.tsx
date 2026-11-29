@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import type { Court } from '@/features/courts/osm';
 import { districtOfCourt } from '@/features/districts/districts';
+import { useT } from '@/features/i18n';
 import { chunky, colors, fonts, type } from '@/theme/tokens';
 
 /**
@@ -16,10 +17,11 @@ export function badgeName(court: Court): string {
 }
 
 export function SpotBadge({ name, size = 160 }: { name: string; size?: number }) {
+  const t = useT();
   return (
     <View
       accessible
-      accessibilityLabel={`${name} badge`}
+      accessibilityLabel={t('shop.spotBadge', { spot: name })}
       style={{
         width: size,
         height: size,

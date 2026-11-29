@@ -23,6 +23,7 @@ import { spotName } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
 import { useCourt } from '@/features/courts/use-courts';
 import { timeAgo } from '@/features/home/home-feed';
+import { dateFormat, useT } from '@/features/i18n';
 import { berlinWeek } from '@/features/points/rules';
 import { ME_ID, useMe } from '@/features/profile/store';
 import { HOSTS_PER_SEASON } from '@/features/spot/hosts';
@@ -31,21 +32,16 @@ import { useSpotHours } from '@/features/spot/use-spot-hours';
 import { useSpotPeople } from '@/features/spot/use-spot-people';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
-const WEEKDAYS: { day: Weekday; label: string }[] = [
-  { day: 1, label: 'Mon' },
-  { day: 2, label: 'Tue' },
-  { day: 3, label: 'Wed' },
-  { day: 4, label: 'Thu' },
-  { day: 5, label: 'Fri' },
-  { day: 6, label: 'Sat' },
-  { day: 0, label: 'Sun' },
-];
+/** Monday first, as weeks start in Munich. */
+const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
+/** "Mon" / "Mo." */
+const shortWeekday = (day: Weekday) => dateFormat({ weekday: 'short' }).format(new Date(2023, 0, 1 + day));
 /** Courts are outdoors: open hours between 7:00 and 21:00 starts. */
 const FIRST_HOUR = 7;
 const LAST_HOUR = 21;
-const weekdayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
 
 export default function HostToolsScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
   const { iAmHost: host } = useSpotPeople(id);
@@ -54,8 +50,8 @@ export default function HostToolsScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ headerShown: false }} />
-        <ScreenHeader title="Host tools" backLabel="Back" />
-        <Text style={[type.body, { color: colors.muted }]}>This court isn&apos;t in the map data any more.</Text>
+        <ScreenHeader title={t('spot.hostTools')} backLabel={t('common.back')} />
+        <Text style={[type.body, { color: colors.muted }]}>{t('court.gone')}</Text>
       </Screen>
     );
   }
@@ -63,20 +59,18 @@ export default function HostToolsScreen() {
   return (
     <Screen scroll contentStyle={{ gap: space.md }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title="Host tools" subtitle={spotName(court)} backLabel="Back to your spot" />
+      <ScreenHeader title={t('spot.hostTools')} subtitle={spotName(court)} backLabel={t('host.back')} />
 
       {host ? (
         <Card tone="primary" elevation="high" style={{ gap: space.xxs }}>
-          <Text style={[type.section, { color: colors.inverse }]}>You&apos;re a host this season</Text>
-          <Text style={[type.chip, { color: colors.onNightMuted }]}>Hosts get jobs, not perks. Everyone can still do everything else in the app.</Text>
+          <Text style={[type.section, { color: colors.inverse }]}>{t('host.youreHost')}</Text>
+          <Text style={[type.chip, { color: colors.onNightMuted }]}>{t('host.jobsNotPerks')}</Text>
         </Card>
       ) : (
         <Card tone="primary" elevation="high" style={{ gap: space.xxs }}>
-          <Text style={[type.section, { color: colors.inverse }]}>Hosts only</Text>
+          <Text style={[type.section, { color: colors.inverse }]}>{t('host.only')}</Text>
           <Text style={[type.chip, { color: colors.onNightMuted }]}>
-            {__DEV__
-              ? "Testing: you're not a host here, but dev builds can try the tools."
-              : `The ${HOSTS_PER_SEASON} most active regulars host each season. Keep playing here with new buddies to become one.`}
+            {__DEV__ ? "Testing: you're not a host here, but dev builds can try the tools." : t('host.howToBecome', { count: HOSTS_PER_SEASON })}
           </Text>
         </Card>
       )}
@@ -93,9 +87,9 @@ export default function HostToolsScreen() {
 
       <View style={{ marginTop: 'auto', paddingTop: space.md, alignItems: 'center', gap: space.xs }}>
         <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-          The {HOSTS_PER_SEASON} most active regulars host each season.
+          {t('host.whoHosts', { count: HOSTS_PER_SEASON })}
         </Text>
-        <TextLink tone="light" label="See the ranks" onPress={() => router.dismissTo('/ranks')} />
+        <TextLink tone="light" label={t('wallet.seeRanks')} onPress={() => router.dismissTo('/ranks')} />
         <OsmCredit />
       </View>
     </Screen>
@@ -104,6 +98,7 @@ export default function HostToolsScreen() {
 
 /** When the spot opens and closes. The host's answer wins over votes and OpenStreetMap (use-spot-hours.ts). */
 function OpeningHoursCard({ court }: { court: Court }) {
+  const t = useT();
   const hours = useSpotHours(court);
   const { votes } = useCommunity();
   const [editing, setEditing] = useState(false);
@@ -117,12 +112,12 @@ function OpeningHoursCard({ court }: { court: Court }) {
     <Card elevation="high" style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.label, { color: colors.text }]}>Opening hours</Text>
+          <Text style={[type.label, { color: colors.text }]}>{t('court.openingHours')}</Text>
           <Text style={[type.caption, { color: colors.muted }]}>
-            {hours.answer ? `${hoursLabel(hours.answer)}${hours.source === 'host' ? ' · set by a host' : ''}` : 'Not known yet'}
+            {hours.answer ? `${hoursLabel(hours.answer)}${hours.source === 'host' ? ` · ${t('court.setByHost')}` : ''}` : t('court.notKnown')}
           </Text>
         </View>
-        {!editing ? <Button label={hours.answer ? 'Change' : 'Set them'} variant="card" size="sm" onPress={() => setEditing(true)} /> : null}
+        {!editing ? <Button label={hours.answer ? t('host.change') : t('host.setThem')} variant="card" size="sm" onPress={() => setEditing(true)} /> : null}
       </View>
       {editing ? (
         <View style={{ gap: space.md }}>
@@ -131,9 +126,9 @@ function OpeningHoursCard({ court }: { court: Court }) {
               <Chip key={p.value} label={p.label} selected={hours.answer === p.value} onPress={() => set(p.value)} />
             ))}
           </View>
-          <Text style={[type.caption, { color: colors.muted }]}>Or set when it opens and closes:</Text>
-          <CustomHours startOpen initial={hours.answer} onSubmit={set} submitLabel={(from, to) => `Open ${from}:00, close ${to}:00`} />
-          <Button label="Cancel" variant="outline" size="sm" onPress={() => setEditing(false)} />
+          <Text style={[type.caption, { color: colors.muted }]}>{t('host.orSet')}</Text>
+          <CustomHours startOpen initial={hours.answer} onSubmit={set} submitLabel={(from, to) => t('host.openClose', { from: `${from}:00`, to: `${to}:00` })} />
+          <Button label={t('common.cancel')} variant="outline" size="sm" onPress={() => setEditing(false)} />
         </View>
       ) : null}
     </Card>
@@ -141,6 +136,7 @@ function OpeningHoursCard({ court }: { court: Court }) {
 }
 
 function OpenHourCard({ courtId }: { courtId: string }) {
+  const t = useT();
   const openHour = useOpenHour(courtId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<OpenHour>(openHour ?? { weekday: 4, hour: 18 });
@@ -149,12 +145,12 @@ function OpenHourCard({ courtId }: { courtId: string }) {
     <Card elevation="high" style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.label, { color: colors.text }]}>Open hour</Text>
-          <Text style={[type.caption, { color: colors.muted }]}>{openHour ? openHourLabel(openHour) : 'Not set yet'}</Text>
+          <Text style={[type.label, { color: colors.text }]}>{t('spot.openHour')}</Text>
+          <Text style={[type.caption, { color: colors.muted }]}>{openHour ? openHourLabel(openHour) : t('spot.notSet')}</Text>
         </View>
         {!editing ? (
           <Button
-            label={openHour ? 'Change' : 'Set it'}
+            label={openHour ? t('host.change') : t('host.setIt')}
             variant="card"
             size="sm"
             onPress={() => {
@@ -167,19 +163,19 @@ function OpenHourCard({ courtId }: { courtId: string }) {
       {editing ? (
         <View style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.tight }}>
-            {WEEKDAYS.map((w) => (
-              <Chip key={w.day} label={w.label} selected={draft.weekday === w.day} onPress={() => setDraft({ ...draft, weekday: w.day })} />
+            {WEEKDAYS.map((day) => (
+              <Chip key={day} label={shortWeekday(day)} selected={draft.weekday === day} onPress={() => setDraft({ ...draft, weekday: day })} />
             ))}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-            <Stepper label="−" accessibilityLabel="An hour earlier" onPress={() => setDraft({ ...draft, hour: Math.max(FIRST_HOUR, draft.hour - 1) })} />
+            <Stepper label="−" accessibilityLabel={t('host.earlier')} onPress={() => setDraft({ ...draft, hour: Math.max(FIRST_HOUR, draft.hour - 1) })} />
             <Text style={[type.heading, { color: colors.text, minWidth: 70, textAlign: 'center' }]}>{draft.hour}:00</Text>
-            <Stepper label="+" accessibilityLabel="An hour later" onPress={() => setDraft({ ...draft, hour: Math.min(LAST_HOUR, draft.hour + 1) })} />
+            <Stepper label="+" accessibilityLabel={t('host.later')} onPress={() => setDraft({ ...draft, hour: Math.min(LAST_HOUR, draft.hour + 1) })} />
           </View>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Button label="Cancel" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setEditing(false)} />
+            <Button label={t('common.cancel')} variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setEditing(false)} />
             <Button
-              label="Save"
+              label={t('common.save')}
               size="sm"
               style={{ flex: 1 }}
               onPress={() => {
@@ -195,6 +191,7 @@ function OpenHourCard({ courtId }: { courtId: string }) {
 }
 
 function PinNoteCard({ courtId }: { courtId: string }) {
+  const t = useT();
   const me = useMe();
   const { pinned } = useSpotWall(courtId);
   const [text, setText] = useState('');
@@ -203,13 +200,13 @@ function PinNoteCard({ courtId }: { courtId: string }) {
   return (
     <Card elevation="high" style={{ gap: space.snug }}>
       <Text nativeID="hostNote" style={[type.label, { color: colors.text }]}>
-        Pin a note on the spot wall
+        {t('host.pinTitle')}
       </Text>
       {pinned ? (
         <View style={{ backgroundColor: colors.orangeSoft, borderRadius: radius.sm, padding: space.md, gap: space.xs }}>
-          <Text style={[type.tab, { color: colors.onOrangeSoft }]}>Pinned now, by {pinned.author.id === ME_ID ? 'you' : pinned.author.name}</Text>
+          <Text style={[type.tab, { color: colors.onOrangeSoft }]}>{pinned.author.id === ME_ID ? t('host.pinnedByYou') : t('host.pinnedBy', { name: pinned.author.name })}</Text>
           <Text style={[type.caption, { color: colors.text }]}>{pinned.text}</Text>
-          <TextLink tone="light" label="Unpin" onPress={() => unpinNote(pinned.id)} />
+          <TextLink tone="light" label={t('host.unpin')} onPress={() => unpinNote(pinned.id)} />
         </View>
       ) : null}
       <TextInput
@@ -219,7 +216,7 @@ function PinNoteCard({ courtId }: { courtId: string }) {
           setText(v);
           setDone(false);
         }}
-        placeholder="Bringing spare paddles on Thursday…"
+        placeholder={t('host.pinPlaceholder')}
         placeholderTextColor={colors.muted}
         maxLength={NOTE_MAX}
         multiline
@@ -230,10 +227,10 @@ function PinNoteCard({ courtId }: { courtId: string }) {
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <Text accessibilityLiveRegion="polite" style={[type.caption, { color: colors.good, flex: 1 }]}>
-          {done ? 'Pinned. Everyone sees it on the spot page.' : ''}
+          {done ? t('host.pinned') : ''}
         </Text>
         <Button
-          label="Pin it"
+          label={t('host.pinIt')}
           size="sm"
           disabled={!text.trim()}
           onPress={() => {
@@ -249,6 +246,7 @@ function PinNoteCard({ courtId }: { courtId: string }) {
 
 /** People whose first verified visit at this spot was this week (Berlin). */
 function Newcomers({ courtId }: { courtId: string }) {
+  const t = useT();
   const { checkIns } = useCommunity();
   const now = useNow(60000);
   const greeted = useGreeted(courtId);
@@ -265,8 +263,8 @@ function Newcomers({ courtId }: { courtId: string }) {
 
   return (
     <Card elevation="high" style={{ gap: space.snug }}>
-      <Text style={[type.label, { color: colors.text }]}>New here this week</Text>
-      {newcomers.length === 0 ? <Text style={[type.caption, { color: colors.muted }]}>No newcomers yet this week.</Text> : null}
+      <Text style={[type.label, { color: colors.text }]}>{t('host.newHere')}</Text>
+      {newcomers.length === 0 ? <Text style={[type.caption, { color: colors.muted }]}>{t('host.noNewcomers')}</Text> : null}
       {newcomers.map(({ user, at }) => {
         const done = greeted.has(user.id);
         return (
@@ -274,11 +272,11 @@ function Newcomers({ courtId }: { courtId: string }) {
             <Avatar name={user.name} id={user.id} size={40} />
             <View style={{ flex: 1 }}>
               <Text style={[type.chip, { color: colors.text }]}>{user.name}</Text>
-              <Text style={[type.tab, { color: colors.muted }]}>First visit on {weekdayName.format(at)}</Text>
+              <Text style={[type.tab, { color: colors.muted }]}>{t('host.firstVisit', { day: dateFormat({ weekday: 'long' }).format(at) })}</Text>
             </View>
             {/* TODO(backend): send the Servus as a notification to them. */}
             <Button
-              label={done ? 'Servus sent' : 'Say Servus'}
+              label={done ? t('host.servusSent') : t('host.sayServus')}
               variant="orange"
               size="sm"
               disabled={done}
@@ -286,7 +284,7 @@ function Newcomers({ courtId }: { courtId: string }) {
               depth={done ? 0 : undefined}
               style={done ? { backgroundColor: colors.liveSoft, opacity: 1 } : undefined}
               labelStyle={done ? { color: colors.onLiveSoft } : undefined}
-              accessibilityLabel={done ? `Servus sent to ${user.name}` : `Say Servus to ${user.name}`}
+              accessibilityLabel={done ? t('host.servusSentTo', { name: user.name }) : t('host.sayServusTo', { name: user.name })}
               onPress={() => greet(courtId, user.id)}
             />
           </View>
@@ -297,6 +295,7 @@ function Newcomers({ courtId }: { courtId: string }) {
 }
 
 function RepairReports({ courtId }: { courtId: string }) {
+  const t = useT();
   const { openReports } = useSpotWall(courtId);
   const now = useNow();
   if (openReports.length === 0) return null;
@@ -308,23 +307,23 @@ function RepairReports({ courtId }: { courtId: string }) {
           style={{ backgroundColor: colors.orangeSoft, borderRadius: radius.xl, borderCurve: 'continuous', padding: space.lg, gap: space.snug, boxShadow: shadow.card }}
         >
           <View style={{ gap: space.xxs }}>
-            <Text style={[type.eyebrow, { color: colors.onOrangeSoft }]}>Repair report to check</Text>
+            <Text style={[type.eyebrow, { color: colors.onOrangeSoft }]}>{t('host.repairToCheck')}</Text>
             <Text style={[type.label, { color: colors.text }]}>{r.text}</Text>
             <Text style={[type.caption, { color: colors.onOrangeSoft }]}>
-              From {r.author.name}, {timeAgo(r.at, now)}. Confirm it so everyone knows it&apos;s real.
+              {t('host.repairFrom', { name: r.author.name, ago: timeAgo(r.at, now) })}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             {/* The design's flat ink and amber-outline buttons on the orange card. */}
             <Button
-              label="Yes, it's broken"
+              label={t('host.broken')}
               size="sm"
               depth={0}
               style={{ flex: 1, backgroundColor: colors.text }}
               onPress={() => reviewReport(r.id, true)}
             />
             <Button
-              label="Looks fine"
+              label={t('host.fine')}
               variant="outline"
               size="sm"
               style={{ flex: 1, borderColor: colors.amber }}

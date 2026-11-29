@@ -10,18 +10,19 @@ import { canStartNow, hoursLabel, matchStartHours } from '@/features/community/f
 import { createMatch } from '@/features/community/store';
 import type { Level } from '@/features/community/types';
 import type { Court, Sport } from '@/features/courts/osm';
+import { type Key, useT } from '@/features/i18n';
 import { useSpotHours } from '@/features/spot/use-spot-hours';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
-const DEFAULT_TITLE: Record<Sport, string> = {
-  table_tennis: 'Round the table',
-  basketball: 'Pickup game',
-  soccer: 'Kickabout',
-  beachvolleyball: 'Beach doubles',
-  volleyball: 'Volleyball session',
-  tennis: 'Tennis singles',
-  skateboard: 'Skate session',
-  boules: 'Boules evening',
+const DEFAULT_TITLE: Record<Sport, Key> = {
+  table_tennis: 'newMatch.title.table_tennis',
+  basketball: 'newMatch.title.basketball',
+  soccer: 'newMatch.title.soccer',
+  beachvolleyball: 'newMatch.title.beachvolleyball',
+  volleyball: 'newMatch.title.volleyball',
+  tennis: 'newMatch.title.tennis',
+  skateboard: 'newMatch.title.skateboard',
+  boules: 'newMatch.title.boules',
 };
 
 const LEVELS = Object.keys(LEVEL_LABEL) as Level[];
@@ -46,6 +47,7 @@ const INPUT: TextStyle = {
 
 /** Plan a match right on the court page (no separate screen). */
 export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => void }) {
+  const t = useT();
   const [title, setTitle] = useState('');
   const [day, setDay] = useState<0 | 1>(0);
   const [hour, setHour] = useState<number | null>(null);
@@ -78,7 +80,7 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
     createMatch({
       courtId: court.id,
       sport: court.sport,
-      title: title.trim() || DEFAULT_TITLE[court.sport],
+      title: title.trim() || t(DEFAULT_TITLE[court.sport]),
       startsAt: start.getTime(),
       spots,
       level,
@@ -89,79 +91,79 @@ export function NewMatchForm({ court, onDone }: { court: Court; onDone: () => vo
 
   return (
     <Card elevation="high" style={{ gap: space.lg }}>
-      <Text style={[type.section, { color: colors.text }]}>New match</Text>
+      <Text style={[type.section, { color: colors.text }]}>{t('court.newMatch')}</Text>
 
-      <Field label="Name">
+      <Field label={t('newMatch.name')}>
         <TextInput
           value={title}
           onChangeText={setTitle}
-          placeholder={DEFAULT_TITLE[court.sport]}
+          placeholder={t(DEFAULT_TITLE[court.sport])}
           placeholderTextColor={colors.muted}
-          accessibilityLabel="Match name"
+          accessibilityLabel={t('newMatch.nameA11y')}
           style={INPUT}
         />
       </Field>
 
-      <Field label="When">
+      <Field label={t('newMatch.when')}>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Chip label="Today" selected={day === 0} onPress={() => pickDay(0)} />
-          <Chip label="Tomorrow" selected={day === 1} onPress={() => pickDay(1)} />
+          <Chip label={t('day.today')} selected={day === 0} onPress={() => pickDay(0)} />
+          <Chip label={t('newMatch.tomorrow')} selected={day === 1} onPress={() => pickDay(1)} />
         </View>
         {hours.length === 0 && !startNowOk ? (
           <Text style={[type.body, { color: colors.muted }]}>
-            {day === 0 ? 'No more start times today. Plan for tomorrow instead.' : 'Closed tomorrow, by its opening hours.'}
+            {day === 0 ? t('newMatch.noTimesToday') : t('newMatch.closedTomorrow')}
           </Text>
         ) : (
           // Bottom padding leaves room for the chips' shadow, which the scroll view would clip.
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.xs }}>
-            {startNowOk ? <Chip label="Now" selected={hour === NOW} onPress={() => setHour(NOW)} /> : null}
+            {startNowOk ? <Chip label={t('newMatch.now')} selected={hour === NOW} onPress={() => setHour(NOW)} /> : null}
             {hours.map((h) => (
               <Chip key={h} label={`${h}:00`} selected={hour === h} onPress={() => setHour(h)} />
             ))}
           </ScrollView>
         )}
         <Text style={[type.caption, { color: colors.muted }]}>
-          {openingHours ? `Open: ${hoursLabel(openingHours)}` : 'Opening hours not known yet'}
+          {openingHours ? t('newMatch.open', { hours: hoursLabel(openingHours) }) : t('newMatch.hoursUnknown')}
         </Text>
       </Field>
 
-      <Field label="Players, including you">
+      <Field label={t('newMatch.players')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <Stepper label="−" accessibilityLabel="One player fewer" onPress={() => setSpots(Math.max(MIN_PLAYERS, spots - 1))} />
+          <Stepper label="−" accessibilityLabel={t('newMatch.fewer')} onPress={() => setSpots(Math.max(MIN_PLAYERS, spots - 1))} />
           <Text
-            accessibilityLabel={`${spots} players`}
+            accessibilityLabel={t('newMatch.playersA11y', { count: spots })}
             accessibilityLiveRegion="polite"
             style={[type.heading, { color: colors.text, fontVariant: ['tabular-nums'], minWidth: space.xxl, textAlign: 'center' }]}
           >
             {spots}
           </Text>
-          <Stepper label="+" accessibilityLabel="One player more" onPress={() => setSpots(Math.min(MAX_PLAYERS, spots + 1))} />
+          <Stepper label="+" accessibilityLabel={t('newMatch.more')} onPress={() => setSpots(Math.min(MAX_PLAYERS, spots + 1))} />
         </View>
       </Field>
 
-      <Field label="Level">
+      <Field label={t('newMatch.level')}>
         <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
           {LEVELS.map((l) => (
-            <Chip key={l} label={LEVEL_LABEL[l]} selected={level === l} onPress={() => setLevel(l)} />
+            <Chip key={l} label={t(LEVEL_LABEL[l])} selected={level === l} onPress={() => setLevel(l)} />
           ))}
         </View>
       </Field>
 
-      <Field label="Note (optional)">
+      <Field label={t('newMatch.note')}>
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="Bring your own bats, we have a spare ball"
+          placeholder={t('newMatch.notePlaceholder')}
           placeholderTextColor={colors.muted}
-          accessibilityLabel="Note"
+          accessibilityLabel={t('newMatch.noteA11y')}
           multiline
           style={[INPUT, { minHeight: touch * 2, textAlignVertical: 'top' }]}
         />
       </Field>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button label="Cancel" variant="outline" size="sm" style={{ flex: 1 }} onPress={onDone} />
-        <Button label={hour == null ? 'Pick a time' : 'Create match'} size="sm" disabled={hour == null} style={{ flex: 1 }} onPress={create} />
+        <Button label={t('common.cancel')} variant="outline" size="sm" style={{ flex: 1 }} onPress={onDone} />
+        <Button label={hour == null ? t('newMatch.pickTime') : t('newMatch.create')} size="sm" disabled={hour == null} style={{ flex: 1 }} onPress={create} />
       </View>
     </Card>
   );

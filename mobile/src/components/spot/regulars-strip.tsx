@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import type { User } from '@/features/community/types';
+import { listJoin, useT } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
 const SHOWN = 5;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function RegularsStrip({ regulars, onSeeRanks }: Props) {
+  const t = useT();
   const shown = regulars.slice(0, SHOWN);
   const more = regulars.length - shown.length;
 
@@ -25,19 +27,19 @@ export function RegularsStrip({ regulars, onSeeRanks }: Props) {
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Text accessibilityRole="header" style={[type.section, { color: colors.text, fontSize: 18 }]}>
-          Regulars
+          {t('spot.regulars')}
         </Text>
         <Text style={[type.caption, { color: colors.muted, fontFamily: type.chip.fontFamily }]}>
-          {regulars.length === 0 ? 'None yet this season' : `${regulars.length} this season`}
+          {regulars.length === 0 ? t('spot.noneThisSeason') : t('spot.thisSeason', { count: regulars.length })}
         </Text>
       </View>
 
       {regulars.length === 0 ? (
-        <Text style={[type.body, { color: colors.body }]}>Play a game here and you&apos;re the first.</Text>
+        <Text style={[type.body, { color: colors.body }]}>{t('spot.beFirst')}</Text>
       ) : (
         <View
           accessible
-          accessibilityLabel={`${shown.map((u) => u.name).join(', ')}${more > 0 ? ` and ${more} more` : ''}`}
+          accessibilityLabel={more > 0 ? t('spot.namesAndMore', { names: shown.map((u) => u.name).join(', '), count: more }) : listJoin(shown.map((u) => u.name))}
           style={{ flexDirection: 'row', alignItems: 'center' }}
         >
           {shown.map((u, i) => (
@@ -49,12 +51,12 @@ export function RegularsStrip({ regulars, onSeeRanks }: Props) {
             </View>
           ))}
           {more > 0 ? (
-            <Text style={[type.chip, { color: colors.body, marginLeft: space.snug }]}>and {more} more</Text>
+            <Text style={[type.chip, { color: colors.body, marginLeft: space.snug }]}>{t('spot.andMore', { count: more })}</Text>
           ) : null}
         </View>
       )}
 
-      {onSeeRanks && regulars.length > 0 ? <TextLink tone="light" label="See the ranks" onPress={onSeeRanks} /> : null}
+      {onSeeRanks && regulars.length > 0 ? <TextLink tone="light" label={t('wallet.seeRanks')} onPress={onSeeRanks} /> : null}
     </View>
   );
 }

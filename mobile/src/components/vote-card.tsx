@@ -5,6 +5,7 @@ import { Card } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { tap } from '@/components/tap';
 import type { Tally } from '@/features/community/facts';
+import { t, useT } from '@/features/i18n';
 import { colors, fonts, radius, space, touch, type } from '@/theme/tokens';
 
 type Props = {
@@ -18,10 +19,10 @@ type Props = {
 };
 
 const FOOTER: Record<Tally['source'], (total: number) => string> = {
-  host: () => "A host of this spot set this. Votes count again if no host has set it.",
-  votes: (total) => `${total} ${total === 1 ? 'vote' : 'votes'}. Tap your answer again to take it back.`,
-  osm: () => 'OpenStreetMap says this. Been there? Vote to confirm or correct it.',
-  none: () => 'Nobody has said yet. Been there? Tell others.',
+  host: () => t('vote.host'),
+  votes: (total) => t('vote.votes', { count: total }),
+  osm: () => t('vote.osm'),
+  none: () => t('vote.none'),
 };
 
 /**
@@ -57,11 +58,12 @@ export function VoteCard({ title, tally, labelOf, hintOf, onVote, children }: Pr
 type OptionProps = { label: string; hint?: string; votes: number; share: number; mine: boolean; isAnswer: boolean; onPress: () => void };
 
 function VoteOption({ label, hint, votes, share, mine, isAnswer, onPress }: OptionProps) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       aria-selected={mine}
-      accessibilityLabel={`${label}, ${votes} ${votes === 1 ? 'vote' : 'votes'}${mine ? ', your vote' : ''}`}
+      accessibilityLabel={`${label}, ${t('court.votes', { count: votes })}${mine ? `, ${t('vote.yours')}` : ''}`}
       accessibilityHint={hint}
       onPress={() => {
         tap();

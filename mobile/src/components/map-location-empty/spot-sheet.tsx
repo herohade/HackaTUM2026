@@ -23,6 +23,7 @@ import { hereNowLabel, spotDetails } from '@/features/courts/map-spots';
 import type { Court } from '@/features/courts/osm';
 import { districtById, type DistrictId } from '@/features/districts/districts';
 import type { CheckInRefusal } from '@/features/games/check-in-flow';
+import { useT } from '@/features/i18n';
 import type { LatLon } from '@/features/location/use-location';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -37,6 +38,7 @@ type Props = {
 };
 
 export function SpotSheet({ court, live, heldBy, from, onNotify }: Props) {
+  const t = useT();
   const coins = useCheckInCoinPreview(court.id);
   const imHere = useMyCheckIn()?.courtId === court.id;
   const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'push' });
@@ -50,7 +52,7 @@ export function SpotSheet({ court, live, heldBy, from, onNotify }: Props) {
 
   const onDirections = () => {
     openDirections(court).then((opened) => {
-      if (!opened) onNotify("Couldn't open a maps app");
+      if (!opened) onNotify(t('map.noMapsApp'));
     });
   };
 
@@ -60,7 +62,7 @@ export function SpotSheet({ court, live, heldBy, from, onNotify }: Props) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.md }}>
         <Pressable
           accessibilityRole="link"
-          accessibilityHint="Opens the spot's page: regulars, matches, votes and joining"
+          accessibilityHint={t('map.sheetHint')}
           onPress={() => router.push({ pathname: '/court/[id]', params: { id: court.id } })}
           style={({ pressed }) => ({ flex: 1, gap: space.xxs, opacity: pressed ? 0.7 : 1 })}
         >
@@ -83,21 +85,22 @@ export function SpotSheet({ court, live, heldBy, from, onNotify }: Props) {
 
       <View style={{ flexDirection: 'row', gap: space.snug }}>
         <Button
-          label={imHere ? 'Find a buddy' : 'Check in and find a buddy'}
+          label={imHere ? t('homeSpot.findBuddy') : t('map.checkInFindBuddy')}
           onPress={onCheckIn}
           style={{ flex: 1, borderRadius: radius.lg, paddingHorizontal: space.md }}
         />
-        <IconButton icon="directions" accessibilityLabel="Directions" variant="soft" size={54} iconSize={24} onPress={onDirections} />
+        <IconButton icon="directions" accessibilityLabel={t('map.directions')} variant="soft" size={54} iconSize={24} onPress={onDirections} />
       </View>
     </SheetCard>
   );
 }
 
 function SheetPills({ heldBy, imHere, coins }: { heldBy: DistrictId | undefined; imHere: boolean; coins: number }) {
-  const held = heldBy === undefined ? null : <Pill label={`Held by ${districtById(heldBy).short}`} />;
+  const t = useT();
+  const held = heldBy === undefined ? null : <Pill label={t('map.heldBy', { district: districtById(heldBy).short })} />;
   let reward = null;
-  if (imHere) reward = <Pill label="You're checked in here" tone="live" />;
-  else if (coins > 0) reward = <Pill label={`+${coins} coins for check-in`} tone="orangeSoft" />;
+  if (imHere) reward = <Pill label={t('map.checkedInHere')} tone="live" />;
+  else if (coins > 0) reward = <Pill label={t('map.coinsForCheckIn', { count: coins })} tone="orangeSoft" />;
   if (!held && !reward) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

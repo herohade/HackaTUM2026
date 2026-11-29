@@ -12,6 +12,7 @@ import { hereNowLabel, spotDetails, spotPinLabel } from '@/features/courts/map-s
 import { MUNICH_CENTER, sortLiveThenNearest } from '@/features/courts/nearby';
 import type { Court } from '@/features/courts/osm';
 import { districtById, type DistrictId } from '@/features/districts/districts';
+import { useT } from '@/features/i18n';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
 /**
@@ -21,6 +22,7 @@ import { colors, radius, shadow, space, type } from '@/theme/tokens';
  * props as the map; flying (`focus`) has no meaning here.
  */
 export function CourtList({ courts, liveCounts, holders, selectedId, onSelect, userLocation, chrome, sheetHeight }: CourtMapProps) {
+  const t = useT();
   const from = userLocation ?? MUNICH_CENTER;
   const sorted = useMemo(() => sortLiveThenNearest(courts, liveCounts, from), [courts, liveCounts, from]);
 
@@ -41,7 +43,8 @@ export function CourtList({ courts, liveCounts, holders, selectedId, onSelect, u
       }}
       ListHeaderComponent={
         <Text style={[type.caption, { color: colors.muted }]}>
-          {process.env.EXPO_OS === 'web' ? 'The map runs in the phone app. ' : ''}All {sorted.length} spots, busiest and nearest first.
+          {process.env.EXPO_OS === 'web' ? `${t('map.webOnly')} ` : ''}
+          {t('map.allSpots', { count: sorted.length })}
         </Text>
       }
       renderItem={({ item }) => (

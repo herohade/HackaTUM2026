@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Stepper } from '@/components/ui';
+import { useT } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -18,12 +19,13 @@ export function CustomHours({ onSubmit, startOpen = false, initial, submitLabel 
   /** Button text instead of "Vote for …", e.g. "Set 8:00 to 22:00". */
   submitLabel?: (from: number, to: number) => string;
 }) {
+  const t = useT();
   const range = initial ? /^(\d{2})-(\d{2})$/.exec(initial) : null;
   const [open, setOpen] = useState(startOpen);
   const [from, setFrom] = useState(range ? Number(range[1]) : 8);
   const [to, setTo] = useState(range ? Number(range[2]) : 22);
 
-  if (!open) return <Button label="Other hours" variant="outline" size="sm" onPress={() => setOpen(true)} />;
+  if (!open) return <Button label={t('hours.other')} variant="outline" size="sm" onPress={() => setOpen(true)} />;
 
   // Opening stays before closing, and both stay within the day.
   const setFromClamped = (n: number) => setFrom(Math.max(0, Math.min(to - 1, n)));
@@ -32,11 +34,11 @@ export function CustomHours({ onSubmit, startOpen = false, initial, submitLabel 
   return (
     <View style={{ gap: space.md }}>
       <View style={{ gap: space.sm }}>
-        <HourPicker label="From" value={from} onChange={setFromClamped} />
-        <HourPicker label="To" value={to} onChange={setToClamped} />
+        <HourPicker label={t('hours.from')} value={from} onChange={setFromClamped} />
+        <HourPicker label={t('hours.to')} value={to} onChange={setToClamped} />
       </View>
       <Button
-        label={submitLabel ? submitLabel(from, to) : `Vote for ${from}:00 to ${to}:00`}
+        label={submitLabel ? submitLabel(from, to) : t('hours.voteFor', { from: `${from}:00`, to: `${to}:00` })}
         size="sm"
         onPress={() => {
           onSubmit(`${pad(from)}-${pad(to)}`);
@@ -48,18 +50,19 @@ export function CustomHours({ onSubmit, startOpen = false, initial, submitLabel 
 }
 
 function HourPicker({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const t = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
       <Text style={[type.label, { color: colors.text }]}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Stepper label="−" accessibilityLabel={`${label} one hour earlier`} onPress={() => onChange(value - 1)} />
+        <Stepper label="−" accessibilityLabel={t('hours.earlier', { label })} onPress={() => onChange(value - 1)} />
         <Text
           accessibilityLabel={`${label} ${value}:00`}
           style={[type.heading, { color: colors.text, fontVariant: ['tabular-nums'], minWidth: 64, textAlign: 'center' }]}
         >
           {value}:00
         </Text>
-        <Stepper label="+" accessibilityLabel={`${label} one hour later`} onPress={() => onChange(value + 1)} />
+        <Stepper label="+" accessibilityLabel={t('hours.later', { label })} onPress={() => onChange(value + 1)} />
       </View>
     </View>
   );

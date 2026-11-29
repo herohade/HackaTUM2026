@@ -16,6 +16,7 @@ import { SearchingPin } from '@/components/map-location-empty/searching-pin';
 import { MAX_CONTENT_WIDTH } from '@/components/screen';
 import { goBack } from '@/components/screen-header';
 import { SheetCard } from '@/components/sheet-card';
+import { useT } from '@/features/i18n';
 import { requestLocation } from '@/features/location/use-location';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
@@ -23,6 +24,7 @@ import { colors, radius, shadow, space, type } from '@/theme/tokens';
 const FADE = 0.55;
 
 export default function LocationOffScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const gate = useLocationGate();
   const [asked, setAsked] = useState(false);
@@ -64,7 +66,7 @@ export default function LocationOffScreen() {
         }}
       >
         <Icon name="pin-off" size={22} color={colors.danger} />
-        <Text style={[type.label, { color: colors.text }]}>Location is off</Text>
+        <Text style={[type.label, { color: colors.text }]}>{t('location.off')}</Text>
       </View>
 
       <SheetCard
@@ -83,26 +85,25 @@ export default function LocationOffScreen() {
       >
         <SearchingPin />
         <Text accessibilityRole="header" style={[type.title, { color: colors.text, textAlign: 'center' }]}>
-          We can&apos;t see where you are
+          {t('location.title')}
         </Text>
         <Text style={[type.body, { color: colors.body, textAlign: 'center' }]}>
-          Turn on location to find spots near you and to check in. We only use it while the app is open, and other players never see
-          your exact position.
+          {t('location.text')}
         </Text>
         {asked && gate === 'off' && process.env.EXPO_OS === 'web' ? (
           <Text style={[type.caption, { color: colors.danger, textAlign: 'center' }]}>
-            Your browser is blocking location for this site. Allow it in the site settings, then try again.
+            {t('location.browserBlocked')}
           </Text>
         ) : null}
         <View style={{ alignSelf: 'stretch', gap: space.snug, marginTop: space.tight }}>
-          <Button label="Turn on location" size="lg" onPress={turnOn} />
+          <Button label={t('checkIn.turnOn')} size="lg" onPress={turnOn} />
           <Button
-            label="Search for a spot by name"
+            label={t('location.search')}
             variant="outline"
-            accessibilityHint="Opens the map's search; district names work too"
+            accessibilityHint={t('location.searchHint')}
             onPress={() => router.dismissTo({ pathname: '/map', params: { search: '1' } })}
           />
-          <Button label="Not now" variant="ghost" size="sm" onPress={goBack} />
+          <Button label={t('request.notNow')} variant="ghost" size="sm" onPress={goBack} />
         </View>
       </SheetCard>
     </View>

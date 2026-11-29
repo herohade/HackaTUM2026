@@ -10,9 +10,9 @@ import { fitZoom, GROUP_LABELS, groupIndex, topSport, type SportCounts } from '@
 import { HAS_MAP } from '@/features/courts/map-support';
 import { spotPinLabel } from '@/features/courts/map-spots';
 import type { Court, Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 import { districtById, type DistrictId } from '@/features/districts/districts';
 import type { Hold } from '@/features/districts/held-by';
+import { sportLabel, t } from '@/features/i18n';
 import type { LatLon } from '@/features/location/use-location';
 import { colors } from '@/theme/tokens';
 
@@ -367,7 +367,7 @@ const GroupMarker = memo(function GroupMarker(props: {
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={false}
       zIndex={5}
-      accessibilityLabel={`${GROUP_LABELS[i]} spots here, mostly ${SPORTS[sport].label}. Zoom in`}
+      accessibilityLabel={t('map.clusterA11y', { count: GROUP_LABELS[i], sport: sportLabel(sport) })}
       onPress={() => onExpand(id, lat, lon)}
     />
   );
