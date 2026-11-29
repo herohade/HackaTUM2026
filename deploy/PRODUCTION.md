@@ -5,6 +5,8 @@ described in [README.md](README.md).
 
 ## 1. Android app
 
+For Google Play, see [PLAY_STORE.md](PLAY_STORE.md) (step by step, with every value).
+
 The workflow `.github/workflows/android-release.yml` builds a signed APK and AAB
 and attaches them to a GitHub Release. **It is off until you set the repository
 variable `ANDROID_RELEASE_ENABLED` to `true`**; before that, its only job is

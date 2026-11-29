@@ -13,6 +13,13 @@
 #   secrets.ANDROID_KEYSTORE_PASSWORD
 #   secrets.ANDROID_KEY_ALIAS
 #   secrets.ANDROID_KEY_PASSWORD
+#
+# Google Play (optional, deploy/PLAY_STORE.md): tags also upload the AAB to Play when
+#   vars.PLAY_UPLOAD_ENABLED is `true`.
+#   secrets.PLAY_SERVICE_ACCOUNT_JSON  key of the service account invited in the Play Console
+#   vars.PLAY_TRACK                    internal (default), alpha (closed testing), beta or production
+#   vars.PLAY_RELEASE_STATUS           draft (default; the only one Play accepts until the app's
+#                                      first release is rolled out by hand), then completed
 name: Android release
 
 on:
@@ -117,6 +124,23 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/dist/$name.aab"
           # Lets anyone check the APK came from this key: apksigner verify --print-certs <apk>.
           (cd "$RUNNER_TEMP/dist" && sha256sum ./* > SHA256SUMS)
+
+      - name: Read the package name
+        id: app
+        run: echo "package=$(node -p "require('./app.json').expo.android.package")" >> "$GITHUB_OUTPUT"
+
+      # Release notes: mobile/play/whatsnew/whatsnew-<language> (max 500 characters each).
+      - name: Upload to Google Play
+        if: startsWith(github.ref, 'refs/tags/app-v') && vars.PLAY_UPLOAD_ENABLED == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ steps.app.outputs.package }}
+          releaseFiles: ${{ runner.temp }}/dist/*.aab
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          releaseName: ${{ github.ref_name }}
+          whatsNewDirectory: mobile/play/whatsnew
 
       - name: Remove keystore
         if: always()
