@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meetball – Datenschutz / Privacy</title>
+<style>
+  :root { --bg: #f4f1ff; --card: #fff; --text: #1b1340; --muted: #5b5480; --accent: #6b4ce6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14102b; --card: #1e1840; --text: #f1eeff; --muted: #b5aee0; --accent: #a996ff; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  section { background: var(--card); border-radius: 16px; padding: 8px 24px 16px; margin-top: 24px; }
+  h1 { margin: 0; font-size: 28px; }
+  h2 { font-size: 22px; margin-top: 24px; }
+  h3 { font-size: 17px; margin: 20px 0 4px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  nav a { margin-right: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Meetball</h1>
+  <p class="muted">Datenschutzerklärung · Privacy policy · Stand / last updated: 2026-11-29</p>
+  <nav><a href="#de">Deutsch</a><a href="#en">English</a><a href="#delete-account">Konto löschen / Delete account</a></nav>
+
+  <section id="de" lang="de">
+    <h2>Datenschutzerklärung</h2>
+
+    <h3>Verantwortlich</h3>
+    <p>{{RESPONSIBLE_NAME}}, E-Mail: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+
+    <h3>Was wir speichern</h3>
+    <ul>
+      <li><b>Konto:</b> Anzeigename, E-Mail-Adresse, Passwort (nur als scrypt-Hash, nie im Klartext), Heimspot und Avatarfarbe.</li>
+      <li><b>Was du in der App tust:</b> Communities, denen du beitrittst; Check-ins (Platz, Zeit, ob du in der Nähe warst); Matches, Spielanfragen, Spiele und Ergebnisse; deine Stimmen zu Öffnungszeiten und Zugang.</li>
+      <li><b>Fotos</b>, die du von einem Platz hochlädst.</li>
+      <li><b>Push-Token</b> deines Handys, damit wir dir Benachrichtigungen schicken können, und eine Sitzung pro angemeldetem Gerät.</li>
+    </ul>
+
+    <h3>Standort</h3>
+    <p>Die App nutzt deinen Standort auf dem Handy, um Plätze in deiner Nähe zu zeigen. Beim Einchecken wird deine Position einmal an unseren Server geschickt. Er prüft nur, ob du höchstens 150 m vom Platz entfernt bist, und <b>speichert die Position nicht</b>.</p>
+
+    <h3>Wer was sieht</h3>
+    <p>Andere Nutzer sehen deinen Anzeigenamen und deine Avatarfarbe, wann du an einem Platz eingecheckt bist, deine Communities, Matches, Spiele und Ergebnisse sowie deine Fotos. Deine E-Mail-Adresse sieht niemand.</p>
+
+    <h3>Dienste anderer Anbieter</h3>
+    <ul>
+      <li><b>Cloudflare</b> leitet die Verbindung zu unserem Server weiter und sieht dabei deine IP-Adresse.</li>
+      <li><b>OpenStreetMap / Overpass API</b> liefert die Platzdaten. Die App kann sie direkt dort abrufen; dabei sieht der Overpass-Server deine IP-Adresse.</li>
+      <li><b>Expo</b> (Push-Dienst) stellt Benachrichtigungen zu und erhält dafür dein Push-Token.</li>
+      <li><b>Google Play</b> für Installation und Updates, nach den Bedingungen von Google.</li>
+    </ul>
+    <p>Keine Werbung, keine Analyse- oder Tracking-Dienste, kein Verkauf von Daten.</p>
+
+    <h3>Protokolle</h3>
+    <p>Der Server protokolliert Anfragen ohne IP-Adresse (Methode, Pfad, Status, Dauer). Für Schutz vor Missbrauch (Anmeldeversuche) zählt er IP-Adressen und E-Mail-Adressen kurz im Arbeitsspeicher; das wird nicht gespeichert.</p>
+
+    <h3>Rechtsgrundlage und Speicherdauer</h3>
+    <p>Wir verarbeiten deine Daten, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO), und zum Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). Sie bleiben gespeichert, bis du dein Konto löschst.</p>
+
+    <h3>Deine Rechte</h3>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib uns dafür eine E-Mail. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. beim Bayerischen Landesamt für Datenschutzaufsicht (BayLDA).</p>
+  </section>
+
+  <section id="delete-account">
+    <h2>Konto löschen · Delete your account</h2>
+    <p lang="de">Schreib eine E-Mail von der Adresse deines Kontos an <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Konto%20l%C3%B6schen">{{CONTACT_EMAIL}}</a> mit dem Betreff „Konto löschen“. Wir löschen dein Konto und alle zugehörigen Daten (Check-ins, Communities, Matches, Spiele, Stimmen, Fotos, Push-Tokens, Sitzungen) innerhalb von 30 Tagen und bestätigen es dir.</p>
+    <p lang="en">Send an email from your account's address to <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Delete%20my%20account">{{CONTACT_EMAIL}}</a> with the subject "Delete my account". We delete your account and all data that belongs to it (check-ins, communities, matches, games, votes, photos, push tokens, sessions) within 30 days and confirm it to you.</p>
+  </section>
+
+  <section id="en" lang="en">
+    <h2>Privacy policy</h2>
+
+    <h3>Who is responsible</h3>
+    <p>{{RESPONSIBLE_NAME}}, email: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+
+    <h3>What we store</h3>
+    <ul>
+      <li><b>Account:</b> display name, email address, password (only as a scrypt hash, never in plain text), home spot and avatar colour.</li>
+      <li><b>What you do in the app:</b> communities you join; check-ins (court, time, whether you were nearby); matches, play requests, games and results; your votes on opening hours and access.</li>
+      <li><b>Photos</b> you upload of a court.</li>
+      <li>Your phone's <b>push token</b>, so we can send you notifications, and one session per signed-in device.</li>
+    </ul>
+
+    <h3>Location</h3>
+    <p>The app uses your location on the phone to show courts near you. When you check in, your position is sent to our server once. It only checks that you are within 150 m of the court and <b>does not store the position</b>.</p>
+
+    <h3>Who sees what</h3>
+    <p>Other users see your display name and avatar colour, when you are checked in at a court, your communities, matches, games and results, and your photos. Nobody sees your email address.</p>
+
+    <h3>Other services</h3>
+    <ul>
+      <li><b>Cloudflare</b> forwards the connection to our server and sees your IP address.</li>
+      <li><b>OpenStreetMap / Overpass API</b> provides the court data. The app may load it from there directly; the Overpass server then sees your IP address.</li>
+      <li><b>Expo</b> (push service) delivers notifications and receives your push token for that.</li>
+      <li><b>Google Play</b> for installing and updating, under Google's terms.</li>
+    </ul>
+    <p>No ads, no analytics or tracking services, no selling of data.</p>
+
+    <h3>Logs</h3>
+    <p>The server logs requests without IP addresses (method, path, status, duration). To prevent abuse (sign-in attempts), it briefly counts IP and email addresses in memory; this is not stored.</p>
+
+    <h3>Legal basis and retention</h3>
+    <p>We process your data to provide the app (Art. 6(1)(b) GDPR) and to prevent abuse (Art. 6(1)(f) GDPR). It is kept until you delete your account.</p>
+
+    <h3>Your rights</h3>
+    <p>You have the right to access, rectification, erasure, restriction of processing, data portability and to object. Email us for any of these. You can also complain to a data protection authority, e.g. the Bavarian Data Protection Authority (BayLDA).</p>
+  </section>
+</main>
+</body>
+</html>
