@@ -47,6 +47,7 @@ import { finishedScoreHint, maxScore, scoreFormat, stepScore } from '@/features/
 import type { MissingGame } from '@/features/games/game-on';
 import { isCompleteScore, opponentOf, scoreFrom, type Game, type GameStatus } from '@/features/games/results';
 import { demoOpponentDisputes, markFriendly, submitScore, useMyGames } from '@/features/games/store';
+import { type Key, t, useT } from '@/features/i18n';
 import { isRepeatThisWeek } from '@/features/points/repeat';
 import type { GamePoints, PlayerPoints } from '@/features/points/rules';
 import { useGamePoints, useScoringDistrict } from '@/features/points/store';
@@ -66,6 +67,7 @@ export default function ResultScreen() {
 }
 
 function ResultMissing({ missing }: { missing: MissingGame }) {
+  const t = useT();
   // After a cold start the games arrive a moment after the screen opens.
   if (missing.kind === 'joining') return <ResultLoading />;
   // Home, not back: back would land on Buddy found for a game that no longer exists.
@@ -80,9 +82,9 @@ function ResultMissing({ missing }: { missing: MissingGame }) {
   return (
     <NotFound
       tone="light"
-      title="We can't find this game"
-      text={isDemo() ? 'It may be from before the app restarted. Your coins are safe.' : 'It may have been cancelled. Your coins are safe.'}
-      backLabel="Back"
+      title={t('result.notFound')}
+      text={isDemo() ? t('result.notFoundDemo') : t('result.notFoundServer')}
+      backLabel={t('common.back')}
       onBack={goBack}
     />
   );
@@ -90,9 +92,10 @@ function ResultMissing({ missing }: { missing: MissingGame }) {
 
 const toHome = () => router.dismissTo('/');
 
-const BACK_LABEL = { game: 'Back to the game', home: 'Back to home' } as const;
+const BACK_LABEL = { game: 'resume.backToGame', home: 'nav.backHome' } as const satisfies Record<string, Key>;
 
 function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
+  const t = useT();
   const me = useMe();
   const settings = useSettings();
   const them = opponentOf(game, ME_ID);
@@ -125,7 +128,7 @@ function ResultBody({ game, status }: { game: Game; status: GameStatus }) {
   return (
     <Screen scroll>
       <NoSwipeBack />
-      <GameHeader game={game} title="How did it go?" backLabel={BACK_LABEL[backTarget]} onBack={onBack} />
+      <GameHeader game={game} title={t('result.howDidItGo')} backLabel={t(BACK_LABEL[backTarget])} onBack={onBack} />
       <ScoreCard
         me={me}
         them={them}
@@ -202,9 +205,10 @@ function Done({ game, outcome, record, mine, theirName }: DoneProps) {
 
 /** Games load after a cold start; until then this beats "We can't find this game". */
 function ResultLoading() {
+  const t = useT();
   return (
     <Screen>
-      <ScreenHeader backLabel="Back" onBack={goBack} />
+      <ScreenHeader backLabel={t('common.back')} onBack={goBack} />
       <View accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }}>
         <View aria-hidden style={{ flexDirection: 'row', gap: space.sm }}>
           {LOADING_DOT_DELAYS.map((delay) => (
@@ -213,7 +217,7 @@ function ResultLoading() {
             </Blink>
           ))}
         </View>
-        <Text style={[type.label, { color: colors.muted }]}>Loading the result…</Text>
+        <Text style={[type.label, { color: colors.muted }]}>{t('result.loading')}</Text>
       </View>
     </Screen>
   );
@@ -305,11 +309,11 @@ function useNoticeWhenSettled(view: ResultView, theirName: string) {
 function settledText(outcome: DoneOutcome, theirName: string): string {
   switch (outcome) {
     case 'confirmed':
-      return `${theirName} confirmed the result.`;
+      return t('result.settledConfirmed', { name: theirName });
     case 'friendly':
-      return `${theirName} made it a friendly game.`;
+      return t('result.settledFriendly', { name: theirName });
     case 'no-result':
-      return 'Played, no result.';
+      return t('result.settledNoResult');
   }
 }
 

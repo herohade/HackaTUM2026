@@ -13,9 +13,11 @@ import { isPlaying, isUpcoming, useCommunity, useNow } from '@/features/communit
 import type { Match } from '@/features/community/types';
 import { spotName } from '@/features/courts/format';
 import { useCourts } from '@/features/courts/use-courts';
+import { useT } from '@/features/i18n';
 import { space } from '@/theme/tokens';
 
 export default function MatchesScreen() {
+  const t = useT();
   const { matches } = useCommunity();
   const now = useNow();
   const upcoming = matches.filter((m) => isUpcoming(m, now)).sort((a, b) => a.startsAt - b.startsAt);
@@ -24,12 +26,12 @@ export default function MatchesScreen() {
 
   return (
     <Screen scroll contentStyle={{ gap: space.xl }}>
-      <ScreenHeader title="Matches" subtitle="Planned games at the spots" backLabel="Back to home" />
-      <Section title="You're playing">
-        {mine.length === 0 ? <Empty text="Join a match below, or open a court on the map and start one." /> : <MatchList matches={mine} />}
+      <ScreenHeader title={t('court.matches')} subtitle={t('matches.subtitle')} backLabel={t('nav.backHome')} />
+      <Section title={t('matches.yours')}>
+        {mine.length === 0 ? <Empty text={t('matches.yoursEmpty')} /> : <MatchList matches={mine} />}
       </Section>
-      <Section title="Open matches">
-        {open.length === 0 ? <Empty text="No open matches yet. Start one from any court." /> : <MatchList matches={open} />}
+      <Section title={t('matches.open')}>
+        {open.length === 0 ? <Empty text={t('matches.openEmpty')} /> : <MatchList matches={open} />}
       </Section>
       <OsmCredit />
     </Screen>

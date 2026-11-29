@@ -3,13 +3,14 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
 import { useShownSpotBadges, type BadgeStatus, type ShownSpotBadge } from '@/components/shop/use-spot-badges';
+import { type Key, type T, useT } from '@/features/i18n';
 import { initialOf } from '@/features/profile/profile';
 import { wearBadge } from '@/features/spot/store';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 const BADGE = 46;
 
-const STATUS_LABEL: Record<Exclude<BadgeStatus, 'locked'>, string> = { wearing: 'Wearing', earned: 'Earned' };
+const STATUS_LABEL: Record<Exclude<BadgeStatus, 'locked'>, Key> = { wearing: 'shop.wearing', earned: 'shop.earned' };
 
 /**
  * "Westpark badge: not for sale". Spot badges are earned together, never
@@ -19,6 +20,7 @@ const STATUS_LABEL: Record<Exclude<BadgeStatus, 'locked'>, string> = { wearing: 
  * earned one at; an earned badge you don't wear can be put on here.
  */
 export function SpotBadgeCard() {
+  const t = useT();
   const badges = useShownSpotBadges();
   return (
     <View style={{ gap: space.md }}>
@@ -34,7 +36,7 @@ export function SpotBadgeCard() {
         }}
       >
         {badges.length === 0 ? (
-          <BadgeInfo initial="S" title="Home spot badge" text="Not for sale. Pick a home spot and unlock its badge together with its regulars." />
+          <BadgeInfo initial={t('shop.homeBadgeInitial')} title={t('shop.homeBadge')} text={t('shop.homeBadgeText')} />
         ) : (
           badges.map((b) => <BadgeRow key={b.courtId} badge={b} />)
         )}
@@ -46,17 +48,18 @@ export function SpotBadgeCard() {
 }
 
 function BadgeRow({ badge }: { badge: ShownSpotBadge }) {
-  const label = badge.status === 'locked' ? undefined : STATUS_LABEL[badge.status];
+  const t = useT();
+  const label = badge.status === 'locked' ? undefined : t(STATUS_LABEL[badge.status]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <BadgeInfo initial={initialOf(badge.badge)} title={`${badge.spot} badge`} text={badgeText(badge)} status={label} />
+      <BadgeInfo initial={initialOf(badge.badge)} title={t('shop.spotBadge', { spot: badge.spot })} text={badgeText(t, badge)} status={label} />
       {badge.status === 'earned' ? (
         <Button
-          label="Wear it"
+          label={t('shop.wearIt')}
           variant="white"
           size="sm"
           depth={3}
-          accessibilityLabel={`Wear the ${badge.spot} badge`}
+          accessibilityLabel={t('shop.wearSpotBadge', { spot: badge.spot })}
           onPress={() => wearBadge(badge.courtId)}
         />
       ) : null}
@@ -70,7 +73,7 @@ function BadgeInfo({ initial, title, text, status }: { initial: string; title: s
   return (
     <View
       accessible
-      accessibilityLabel={`${title}${status ? `, ${status.toLowerCase()}` : ''}. ${text}`}
+      accessibilityLabel={`${title}${status ? `, ${status}` : ''}. ${text}`}
       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}
     >
       <View
@@ -95,10 +98,10 @@ function BadgeInfo({ initial, title, text, status }: { initial: string; title: s
   );
 }
 
-function badgeText({ status, goal, home }: ShownSpotBadge): string {
-  const progress = `${goal.points} of ${goal.goal} points`;
-  if (status === 'wearing') return `Not for sale. You're wearing it. This week: ${progress}.`;
-  if (status === 'earned' && home) return `Not for sale. Your spot earned it together. This week: ${progress}.`;
-  if (status === 'earned') return `Not for sale. Earned together with its regulars. This week: ${progress}.`;
-  return `Not for sale. Your spot unlocks it together: ${progress} this week.`;
+function badgeText(t: T, { status, goal, home }: ShownSpotBadge): string {
+  const progress = t('shop.badgeProgress', { points: goal.points, goal: goal.goal });
+  if (status === 'wearing') return t('shop.badgeWearing', { progress });
+  if (status === 'earned' && home) return t('shop.badgeEarnedHome', { progress });
+  if (status === 'earned') return t('shop.badgeEarned', { progress });
+  return t('shop.badgeLocked', { progress });
 }

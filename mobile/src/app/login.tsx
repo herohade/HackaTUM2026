@@ -25,6 +25,7 @@ import { TextLink } from '@/components/welcome-offline/text-link';
 import { signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
 import { logIn, type LogInResult } from '@/features/auth/session';
 import { checkEmail, MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '@/features/auth/validation';
+import { type Key, t, useT } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
 /** The design's dark header is 210 tall below the status bar, with 36 pt bottom corners. */
@@ -34,21 +35,21 @@ const HEADER_RADIUS = 36;
 type Problems = { email?: string; password?: string; form?: string };
 
 const EMAIL_PROBLEM = {
-  empty: 'Enter the email you signed up with.',
-  format: 'That doesn’t look like an email address.',
-  'too-long': 'That email address is too long.',
-} as const;
+  empty: 'login.emailEmpty',
+  format: 'auth.emailFormat',
+  'too-long': 'auth.emailTooLong',
+} as const satisfies Record<string, Key>;
 
 function problemFor(result: Exclude<LogInResult, { ok: true }>): string {
   switch (result.reason) {
     case 'locked':
-      return `Too many tries. Wait ${result.secondsLeft} seconds, then try again.`;
+      return t('auth.locked', { count: result.secondsLeft });
     case 'rate-limited':
-      return 'Too many tries. Wait a minute, then try again.';
+      return t('auth.rateLimited');
     case 'unavailable':
-      return 'Couldn’t reach Meetball. Check your connection and try again.';
+      return t('auth.unavailable');
     case 'mismatch':
-      return 'That email and password don’t match an account.';
+      return t('login.mismatch');
   }
 }
 
@@ -65,6 +66,7 @@ function afterLogIn(result: Extract<LogInResult, { ok: true }>) {
 }
 
 export default function LoginScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -76,8 +78,8 @@ export default function LoginScreen() {
     if (busy) return;
     const emailCheck = checkEmail(email);
     const next: Problems = {
-      email: emailCheck.ok ? undefined : EMAIL_PROBLEM[emailCheck.reason],
-      password: password.length === 0 ? 'Enter your password.' : undefined,
+      email: emailCheck.ok ? undefined : t(EMAIL_PROBLEM[emailCheck.reason]),
+      password: password.length === 0 ? t('login.passwordEmpty') : undefined,
     };
     if (next.email || next.password) {
       setProblems(next);
@@ -118,9 +120,9 @@ export default function LoginScreen() {
           <BrandLockup size={22} tone="onDark" />
         </View>
         <Text accessibilityRole="header" style={[type.title, { marginTop: space.xl, fontSize: 32, lineHeight: 38, color: colors.inverse }]}>
-          Welcome back!
+          {t('login.title')}
         </Text>
-        <Text style={[type.body, { marginTop: space.xs, color: colors.onNightMuted }]}>Your spot has missed you.</Text>
+        <Text style={[type.body, { marginTop: space.xs, color: colors.onNightMuted }]}>{t('login.subtitle')}</Text>
       </View>
 
       <View
@@ -136,8 +138,8 @@ export default function LoginScreen() {
         }}
       >
         <AuthField
-          label="Email"
-          placeholder="you@example.com"
+          label={t('auth.email')}
+          placeholder={t('auth.emailPlaceholder')}
           value={email}
           onChangeText={setEmail}
           maxLength={MAX_EMAIL_LENGTH}
@@ -153,8 +155,8 @@ export default function LoginScreen() {
         <View>
           <PasswordField
             ref={passwordRef}
-            label="Password"
-            placeholder="Your password"
+            label={t('auth.password')}
+            placeholder={t('login.passwordPlaceholder')}
             value={password}
             onChangeText={setPassword}
             maxLength={MAX_PASSWORD_LENGTH}
@@ -165,7 +167,7 @@ export default function LoginScreen() {
             problem={problems.password}
           />
           <View style={{ alignSelf: 'flex-end' }}>
-            <TextLink tone="light" label="Forgot your password?" onPress={() => router.push('/reset-password')} />
+            <TextLink tone="light" label={t('login.forgot')} onPress={() => router.push('/reset-password')} />
           </View>
         </View>
 
@@ -175,19 +177,19 @@ export default function LoginScreen() {
           </Text>
         ) : null}
 
-        <Button label={busy ? 'Logging in…' : 'Log in'} size="lg" disabled={busy} onPress={() => void submit()} />
+        <Button label={busy ? t('login.busy') : t('common.logIn')} size="lg" disabled={busy} onPress={() => void submit()} />
         <OrDivider />
         <Button
-          label="Continue with Google"
+          label={t('login.google')}
           variant="card"
           depth={4}
           leading={<GoogleLogo />}
-          accessibilityHint="Google sign-in isn't available yet"
+          accessibilityHint={t('login.googleHint')}
           onPress={() => explainGoogleSignIn()}
         />
 
         <View style={{ marginTop: 'auto' }}>
-          <FooterLink prompt="New here?" label="Create an account" onPress={() => router.push('/signup')} />
+          <FooterLink prompt={t('login.newHere')} label={t('account.create')} onPress={() => router.push('/signup')} />
         </View>
       </View>
     </Screen>

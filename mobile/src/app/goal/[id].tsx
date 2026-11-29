@@ -17,6 +17,7 @@ import { seasonAt } from '@/features/coins/season';
 import { useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import { useCourt } from '@/features/courts/use-courts';
+import { useT } from '@/features/i18n';
 import { berlinWeekStart } from '@/features/points/rules';
 import { spotGoal, spotPlayersInWeek, type SpotGoal } from '@/features/spot/goal';
 import { usePointsRecords } from '@/features/spot/records';
@@ -45,6 +46,7 @@ function weekOfSeason(week: number): number {
 }
 
 export default function GoalReachedScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
   const records = usePointsRecords();
@@ -53,8 +55,8 @@ export default function GoalReachedScreen() {
   const [wearing, setWearing] = useState(false);
   const goal = useMemo(() => spotGoal(records, id, now), [records, id, now]);
   const players = useMemo(() => spotPlayersInWeek(records, id, goal.week), [records, id, goal.week]);
-  const title = court ? spotName(court) : 'Your spot';
-  const name = court ? badgeName(court) : 'Spot';
+  const title = court ? spotName(court) : t('shop.yourSpot');
+  const name = court ? badgeName(court) : t('shop.spot');
   const isWorn = wearing || worn === id;
 
   // The screen itself doesn't scroll: the celebration scrolls when the phone is short, while the buttons and
@@ -90,7 +92,7 @@ export default function GoalReachedScreen() {
         {/* Bold, not the Pill's extra-bold, and no flexShrink/centring on the label: on the A17 (Android, 450 dpi)
             both made Android size the label too narrow, so "week N" fell onto a hidden second line. */}
         <Pill
-          label={`${title} · week ${weekOfSeason(goal.week)}`}
+          label={t('goal.pill', { title, week: weekOfSeason(goal.week) })}
           tone="night"
           round
           style={{ minHeight: 36 }}
@@ -123,12 +125,12 @@ export default function GoalReachedScreen() {
 
         <View style={{ gap: space.sm }}>
           <Text accessibilityRole="header" style={[type.headline, { color: colors.inverse, textAlign: 'center', fontSize: 32, lineHeight: 35 }]}>
-            {goal.reached ? 'Your spot did it, together!' : 'Not there yet!'}
+            {goal.reached ? t('goal.didIt') : t('goal.notYet')}
           </Text>
           <Text style={[type.body, { color: colors.onNightMuted, textAlign: 'center' }]}>
             {goal.reached
-              ? `${goal.points} community points by ${players} ${players === 1 ? 'regular' : 'regulars'} this week. Every one of you gets the ${name} badge, whether you came once or ten times.`
-              : `${goal.points} of ${goal.goal} community points this week. Reach the goal together and every regular gets the ${name} badge.`}
+              ? t('goal.reachedLine', { points: goal.points, count: players, badge: name })
+              : t('goal.openLine', { points: goal.points, goal: goal.goal, badge: name })}
           </Text>
         </View>
 
@@ -138,10 +140,10 @@ export default function GoalReachedScreen() {
       <View style={{ alignSelf: 'stretch', gap: space.snug }}>
         {goal.reached ? (
           <Button
-            label={isWorn ? 'See it in the shop' : 'Wear the badge'}
+            label={isWorn ? t('goal.seeInShop') : t('goal.wear')}
             variant="orange"
             size="lg"
-            accessibilityHint={isWorn ? 'Opens the shop' : 'Makes this the badge you wear and opens the shop'}
+            accessibilityHint={isWorn ? t('goal.opensShop') : t('goal.wearHint')}
             onPress={() => {
               if (!requireAccount()) return;
               wearBadge(id);
@@ -150,7 +152,7 @@ export default function GoalReachedScreen() {
             }}
           />
         ) : null}
-        <Button label="Back to my spot" variant="ghostNight" onPress={goBack} />
+        <Button label={t('goal.backToSpot')} variant="ghostNight" onPress={goBack} />
         <OsmCredit tone="night" />
       </View>
     </Screen>
@@ -159,14 +161,15 @@ export default function GoalReachedScreen() {
 
 /** Next week's goal: features/spot/goal.ts keeps it at least one step above this week's once reached. */
 function NextWeekGoal({ goal }: { goal: SpotGoal }) {
+  const t = useT();
   return (
     <View style={{ alignSelf: 'stretch', backgroundColor: colors.nightRaised, borderRadius: radius.xl, borderCurve: 'continuous', padding: space.lg, gap: space.sm }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.md }}>
-        <Text style={[type.label, { color: colors.inverse }]}>Next week&apos;s goal</Text>
-        <Text style={[type.stat, { color: colors.inverse, fontSize: 17 }]}>{goal.next} points</Text>
+        <Text style={[type.label, { color: colors.inverse }]}>{t('goal.nextWeek')}</Text>
+        <Text style={[type.stat, { color: colors.inverse, fontSize: 17 }]}>{t('ranks.pointsA11y', { points: goal.next })}</Text>
       </View>
       <Text style={[type.chip, { color: colors.onNightMuted, fontFamily: type.caption.fontFamily }]}>
-        {goal.next - goal.goal} more than this week&apos;s {goal.goal}. Reach it together and every regular gets the badge again.
+        {t('goal.nextLine', { more: goal.next - goal.goal, goal: goal.goal })}
       </Text>
     </View>
   );

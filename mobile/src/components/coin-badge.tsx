@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { numberFormat, useT } from '@/features/i18n';
 import { colors, insetShade, radius, space, type } from '@/theme/tokens';
 
 type CoinProps = {
@@ -46,13 +47,14 @@ type BadgeProps = { amount: number; size?: BadgeSize };
 
 /** Your coin balance: purple pill with a coin ("602"). */
 export function CoinBadge({ amount, size = 'md' }: BadgeProps) {
-  const label = new Intl.NumberFormat('en-GB').format(amount);
+  const t = useT();
+  const label = numberFormat().format(amount);
   const dims = BADGE_SIZES[size];
   return (
     <View
       accessible
       accessibilityRole="text"
-      accessibilityLabel={`${label} coins`}
+      accessibilityLabel={t('shop.price', { count: amount })}
       style={{
         height: dims.height,
         flexDirection: 'row',

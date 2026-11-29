@@ -16,6 +16,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { useMyLedger } from '@/features/coins/hooks';
 import { useNow } from '@/features/community/store';
 import { useCourts } from '@/features/courts/use-courts';
+import { useT } from '@/features/i18n';
 import type { FeedItem } from '@/features/notifications/feed';
 import { useGroupedFeed, useUnreadCount } from '@/features/notifications/store';
 import { space } from '@/theme/tokens';
@@ -27,6 +28,7 @@ const STAGGER_MS = 80;
 type Section = { key: string; title: string; data: FeedItem[] };
 
 export default function NotificationsScreen() {
+  const t = useT();
   const now = useNow();
   const { today, earlier } = useGroupedFeed(now);
   const unread = useUnreadCount();
@@ -43,8 +45,8 @@ export default function NotificationsScreen() {
   );
 
   const sections: Section[] = [
-    { key: 'today', title: 'Today', data: today },
-    { key: 'earlier', title: 'Earlier', data: earlier },
+    { key: 'today', title: t('day.today'), data: today },
+    { key: 'earlier', title: t('feed.earlier'), data: earlier },
   ].filter((s) => s.data.length > 0);
 
   const renderItem = ({ item }: { item: FeedItem }) => {
@@ -61,7 +63,7 @@ export default function NotificationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <ScreenHeader title="Notifications" backLabel="Back to home" right={unread > 0 ? <MarkAllReadButton /> : null} />
+        <ScreenHeader title={t('feed.title')} backLabel={t('nav.backHome')} right={unread > 0 ? <MarkAllReadButton /> : null} />
         <SectionList
           style={{ flex: 1 }}
           sections={sections}

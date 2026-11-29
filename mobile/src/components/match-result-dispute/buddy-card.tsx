@@ -10,12 +10,12 @@ import { Coin } from '@/components/coin-badge';
 import { PopIn, SlideIn } from '@/components/motion';
 import { COINS } from '@/features/coins/ledger';
 import { useCommunity } from '@/features/community/store';
-import { SPORTS } from '@/features/courts/sports';
 import { districtById } from '@/features/districts/districts';
 import { buddySubline, isRegularAt } from '@/features/games/match-request';
 import type { BuddyRequest } from '@/features/games/requests';
 import { playedBefore } from '@/features/games/results';
 import { useGames } from '@/features/games/store';
+import { sportLabel, t } from '@/features/i18n';
 import { ME_ID } from '@/features/profile/store';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -66,7 +66,7 @@ function useCardFacts(request: BuddyRequest): CardFacts {
   const games = useGames();
   const them = request.from;
   const district = them.district === undefined ? undefined : districtById(them.district).short;
-  const subline = buddySubline(SPORTS[request.sport].label, isRegularAt(them.id, request.courtId, members), district);
+  const subline = buddySubline(sportLabel(request.sport), isRegularAt(them.id, request.courtId, members), district);
   // Judged at the time of the request, so the chip doesn't vanish once the game is played.
   const isNew = !playedBefore(games, ME_ID, them.id, request.createdAt);
   return { name: them.name, userId: them.id, subline, bonus: isNew ? COINS.newBuddy : null };
@@ -74,7 +74,7 @@ function useCardFacts(request: BuddyRequest): CardFacts {
 
 function spokenCard({ name, subline, bonus }: CardFacts): string {
   const parts = [name, subline];
-  if (bonus !== null) parts.push(`New buddy bonus, ${bonus} coins`);
+  if (bonus !== null) parts.push(t('buddy.bonusA11y', { count: bonus }));
   return parts.join('. ');
 }
 

@@ -11,6 +11,7 @@ import { useNow } from '@/features/community/store';
 import { spotName } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
 import { useCourts } from '@/features/courts/use-courts';
+import { useT } from '@/features/i18n';
 import { usePointsRecords } from '@/features/points/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { spotGoal, type SpotGoal } from '@/features/spot/goal';
@@ -51,6 +52,7 @@ export function spotBadgeEntries(homeId: string | undefined, earned: readonly Sp
 
 /** Every spot badge to show in the Shop, home spot first. */
 export function useShownSpotBadges(): ShownSpotBadge[] {
+  const t = useT();
   const homeId = useHomeSpotId();
   const { badges, worn } = useSpotBadges();
   const courtOf = useCourtLookup();
@@ -62,25 +64,26 @@ export function useShownSpotBadges(): ShownSpotBadge[] {
         const court = courtOf(entry.courtId);
         return {
           ...entry,
-          spot: court ? spotName(court) : 'Your spot',
-          badge: court ? badgeName(court) : 'Spot',
+          spot: court ? spotName(court) : t('shop.yourSpot'),
+          badge: court ? badgeName(court) : t('shop.spot'),
           home: entry.courtId === homeId,
           goal: spotGoal(records, entry.courtId, now),
         };
       }),
-    [homeId, badges, worn, courtOf, records, now],
+    [homeId, badges, worn, courtOf, records, now, t],
   );
 }
 
 /** The spot badge you wear, by its short name ("Westpark"); undefined when you wear none. */
 export function useWornSpotBadge(): { courtId: string; badge: string } | undefined {
+  const t = useT();
   const { worn } = useSpotBadges();
   const courtOf = useCourtLookup();
   return useMemo(() => {
     if (worn === undefined) return undefined;
     const court = courtOf(worn);
-    return { courtId: worn, badge: court ? badgeName(court) : 'Spot' };
-  }, [worn, courtOf]);
+    return { courtId: worn, badge: court ? badgeName(court) : t('shop.spot') };
+  }, [worn, courtOf, t]);
 }
 
 function useCourtLookup(): (courtId: string) => Court | undefined {

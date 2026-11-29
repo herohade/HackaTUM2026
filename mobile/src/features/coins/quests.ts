@@ -6,17 +6,23 @@
 import type { History } from '@/features/coins/history';
 import { openHourOverlap } from '@/features/community/open-hours';
 import { opponentOf, playedAt } from '@/features/games/results';
+import { t } from '@/features/i18n';
 import { WEEK } from '@/features/time/week';
 
 export type QuestId = 'visit-spots' | 'new-buddies' | 'open-hour';
 
-export type Quest = { id: QuestId; title: string; target: number; reward: number };
+export type Quest = { id: QuestId; target: number; reward: number };
 
 export const QUESTS: readonly Quest[] = [
-  { id: 'visit-spots', title: 'Visit 3 different spots', target: 3, reward: 40 },
-  { id: 'new-buddies', title: 'Play 5 new buddies', target: 5, reward: 60 },
-  { id: 'open-hour', title: 'Join an open hour', target: 1, reward: 25 },
+  { id: 'visit-spots', target: 3, reward: 40 },
+  { id: 'new-buddies', target: 5, reward: 60 },
+  { id: 'open-hour', target: 1, reward: 25 },
 ];
+
+/** "Visit 3 different spots", in the current language. */
+export function questTitle(id: QuestId): string {
+  return t(`quest.${id}`);
+}
 
 export type QuestProgress = Quest & {
   /** Progress events this week, capped at the target. */

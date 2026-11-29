@@ -7,6 +7,7 @@ import { tap } from '@/components/tap';
 import type { User } from '@/features/community/types';
 import { scoreUnit, type ScoreFormat } from '@/features/games/format';
 import type { Sides } from '@/features/games/match-result';
+import { t } from '@/features/i18n';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 export type Side = keyof Sides;
@@ -52,7 +53,7 @@ export function ScoreCard({ me, them, score, steppers, format }: Props) {
         gap: 0,
       }}
     >
-      <PlayerScore user={me} name="You" side="mine" sets={score?.mine} steppers={steppers} format={format} />
+      <PlayerScore user={me} name={t('common.you')} side="mine" sets={score?.mine} steppers={steppers} format={format} />
       {score ? (
         <Text aria-hidden style={[type.hero, { color: colors.outline, marginTop: COLON_DROP }]}>
           :
@@ -66,7 +67,7 @@ export function ScoreCard({ me, them, score, steppers, format }: Props) {
 type PlayerScoreProps = { user: User; name: string; side: Side; sets?: number; steppers?: Steppers; format: ScoreFormat };
 
 function PlayerScore({ user, name, side, sets, steppers, format }: PlayerScoreProps) {
-  const forWhom = side === 'mine' ? 'you' : name;
+  const forWhom = side === 'mine' ? t('score.forYou') : name;
   const one = scoreUnit(format, 1).replace(/^1 /, '');
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: space.sm }}>
@@ -86,14 +87,14 @@ function PlayerScore({ user, name, side, sets, steppers, format }: PlayerScorePr
           <StepButton
             icon="minus"
             look={STEPPER_LOOK[side].minus}
-            label={`One ${one} less for ${forWhom}`}
+            label={t('score.less', { unit: one, who: forWhom })}
             disabled={sets <= 0}
             onPress={() => steppers.onStep(side, -1)}
           />
           <StepButton
             icon="plus"
             look={STEPPER_LOOK[side].plus}
-            label={`One ${one} more for ${forWhom}`}
+            label={t('score.more', { unit: one, who: forWhom })}
             disabled={sets >= steppers.max}
             onPress={() => steppers.onStep(side, 1)}
           />

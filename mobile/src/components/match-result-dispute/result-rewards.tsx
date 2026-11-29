@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { CoinDrop, SlideIn } from '@/components/motion';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import type { SpotPoints } from '@/features/games/match-result';
+import { t } from '@/features/i18n';
 import { chunky, colors, insetShade, radius, space, type } from '@/theme/tokens';
 
 type Props = {
@@ -33,8 +34,8 @@ export function ResultRewards({ coins, points, newBuddy, district, onDone, onSee
         <PointsTile points={points} />
       </View>
       <RewardStrip newBuddy={newBuddy} district={district} points={points} />
-      <Button label="Done" variant="orange" size="lg" style={{ minHeight: DONE_HEIGHT }} onPress={onDone} />
-      <TextLink tone="light" label="See the ranks" onPress={onSeeRanks} />
+      <Button label={t('common.done')} variant="orange" size="lg" style={{ minHeight: DONE_HEIGHT }} onPress={onDone} />
+      <TextLink tone="light" label={t('wallet.seeRanks')} onPress={onSeeRanks} />
     </View>
   );
 }
@@ -56,9 +57,9 @@ function CoinsTile({ coins }: { coins: number }) {
   return (
     <Tile
       look={COINS_LOOK}
-      label="Coins"
+      label={t('wallet.coins')}
       value={`+${coins}`}
-      accessibilityLabel={`Plus ${coins} coins`}
+      accessibilityLabel={t('activity.plusCoins', { count: coins })}
       emblem={
         <CoinDrop>
           <PaleCoin />
@@ -74,7 +75,7 @@ function PointsTile({ points }: { points: SpotPoints }) {
   return (
     <Tile
       look={look}
-      label="Spot points"
+      label={t('rewards.spotPoints')}
       value={shown.value}
       note={shown.note}
       accessibilityLabel={shown.spoken}
@@ -91,11 +92,11 @@ function PointsTile({ points }: { points: SpotPoints }) {
 function pointsTileText(points: SpotPoints): { value: string; note?: string; spoken: string } {
   switch (points.kind) {
     case 'earned':
-      return { value: `+${points.total}`, spoken: `Plus ${points.total} spot points` };
+      return { value: `+${points.total}`, spoken: t('rewards.plusSpotPoints', { count: points.total }) };
     case 'none':
-      return { value: '+0', note: points.reason, spoken: `No spot points. ${points.reason}` };
+      return { value: '+0', note: points.reason, spoken: t('rewards.noSpotPoints', { reason: points.reason }) };
     case 'counting':
-      return { value: '…', note: 'Adding them up', spoken: 'Spot points: still adding them up' };
+      return { value: '…', note: t('rewards.adding'), spoken: t('rewards.addingA11y') };
   }
 }
 
@@ -172,12 +173,12 @@ function RewardStrip({ newBuddy, district, points }: StripProps) {
     >
       {newBuddy ? (
         <Text style={[type.label, { color: colors.tealDeep, flexShrink: 1 }]} numberOfLines={1}>
-          New buddy: {newBuddy}
+          {t('activity.newBuddy', { name: newBuddy })}
         </Text>
       ) : null}
       {districtPoints !== undefined ? (
         <Text
-          accessibilityLabel={`Plus ${districtPoints}, your points for ${district}`}
+          accessibilityLabel={t('rewards.districtA11y', { count: districtPoints, district: district ?? '' })}
           style={[type.label, { color: colors.tealDeep, marginLeft: 'auto', fontVariant: ['tabular-nums'] }]}
         >
           {district} +{districtPoints}

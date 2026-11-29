@@ -3,8 +3,9 @@ import { Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { ITEM_LOOKS } from '@/components/shop/item-looks';
 import { useWornSpotBadge } from '@/components/shop/use-spot-badges';
-import type { ShopCategory, ShopItem } from '@/features/coins/shop-items';
+import { itemInSentence, type ShopCategory, type ShopItem } from '@/features/coins/shop-items';
 import { useWornItems } from '@/features/coins/wardrobe';
+import { listJoin, t } from '@/features/i18n';
 import { initialOf } from '@/features/profile/profile';
 import { ME_ID } from '@/features/profile/store';
 import { colors, fonts } from '@/theme/tokens';
@@ -95,9 +96,8 @@ function SpotBadgeDot({ initial, size }: { initial: string; size: number }) {
 
 /** "the star cap, the early bird badge and the Westpark badge": what you wear, for spoken labels. */
 export function wornPhrase(worn: Partial<Record<ShopCategory, ShopItem>>, spotBadge?: string): string | undefined {
-  const items = [worn.outfits, worn.gear, worn.badges].filter((i) => i !== undefined).map((i) => `the ${i.name.toLowerCase()}`);
-  const names = spotBadge === undefined ? items : [...items, `the ${spotBadge} badge`];
+  const items = [worn.outfits, worn.gear, worn.badges].filter((i) => i !== undefined).map((i) => itemInSentence(i.id));
+  const names = spotBadge === undefined ? items : [...items, t('shop.theSpotBadge', { spot: spotBadge })];
   if (names.length === 0) return undefined;
-  if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return listJoin(names);
 }

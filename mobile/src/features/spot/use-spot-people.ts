@@ -8,6 +8,7 @@ import { useEffect, useMemo } from 'react';
 import { useUsersById } from '@/features/coins/hooks';
 import { isDemo } from '@/features/community/store';
 import type { User } from '@/features/community/types';
+import { t } from '@/features/i18n';
 import { useSpotRegulars } from '@/features/points/store';
 import type { PlayerRow } from '@/features/points/standings';
 import { ME_ID } from '@/features/profile/store';
@@ -18,7 +19,7 @@ export function useSpotPeople(courtId: string): { rows: PlayerRow[]; regulars: U
   const rows = useSpotRegulars(courtId);
   const users = useUsersById();
   const people = useMemo(() => {
-    const userOf = (userId: string): User => users.get(userId) ?? { id: userId, name: 'Player' };
+    const userOf = (userId: string): User => users.get(userId) ?? { id: userId, name: t('ranks.player') };
     const hosts = hostsOf(rows).map((r) => userOf(r.userId));
     return { rows, regulars: rows.map((r) => userOf(r.userId)), hosts, iAmHost: hosts.some((h) => h.id === ME_ID) };
   }, [rows, users]);

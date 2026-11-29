@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { Card } from '@/components/card';
 import { tap } from '@/components/tap';
+import { useT } from '@/features/i18n';
 import type { ProfileStats } from '@/features/profile/ranks-stats';
 import { ME_ID } from '@/features/profile/store';
 import { colors, fonts, radius, space, touch, type } from '@/theme/tokens';
@@ -20,6 +21,7 @@ type Props = {
 
 /** The purple card: your initial, name, home spot, and games / spots / buddies. */
 export function ProfileHero({ name, subtitle, stats, actionLabel, actionHint, onAction }: Props) {
+  const t = useT();
   return (
     <Card tone="primary" style={{ borderRadius: radius.panel, paddingHorizontal: space.roomy, gap: space.cozy }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.cozy }}>
@@ -54,20 +56,19 @@ export function ProfileHero({ name, subtitle, stats, actionLabel, actionHint, on
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Stat value={stats.games} one="Game" many="Games" />
-        <Stat value={stats.spots} one="Spot" many="Spots" />
-        <Stat value={stats.buddies} one="Buddy" many="Buddies" />
+        <Stat value={stats.games} label={t('profile.statGames', { count: stats.games })} />
+        <Stat value={stats.spots} label={t('profile.statSpots', { count: stats.spots })} />
+        <Stat value={stats.buddies} label={t('profile.statBuddies', { count: stats.buddies })} />
       </View>
     </Card>
   );
 }
 
-function Stat({ value, one, many }: { value: number; one: string; many: string }) {
-  const label = value === 1 ? one : many;
+function Stat({ value, label }: { value: number; label: string }) {
   return (
     <View
       accessible
-      accessibilityLabel={`${value} ${label.toLowerCase()}`}
+      accessibilityLabel={`${value} ${label}`}
       style={{
         flex: 1,
         minWidth: 0,

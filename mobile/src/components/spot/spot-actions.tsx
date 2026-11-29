@@ -15,12 +15,14 @@ import { checkOut, useMyCheckIn } from '@/features/community/store';
 import { formatTime } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
 import type { CheckInRefusal } from '@/features/games/check-in-flow';
+import { useT } from '@/features/i18n';
 import { requestLocation } from '@/features/location/use-location';
 import { useMe } from '@/features/profile/store';
 import { NOTE_MAX, reportProblem } from '@/features/spot/store';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 export function SpotActions({ court }: { court: Court }) {
+  const t = useT();
   const myCheckIn = useMyCheckIn();
   const me = useMe();
   const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'push' });
@@ -49,13 +51,13 @@ export function SpotActions({ court }: { court: Court }) {
       {reporting ? (
         <View style={{ backgroundColor: colors.card, borderRadius: radius.xl, borderCurve: 'continuous', padding: space.lg, gap: space.snug }}>
           <Text nativeID="reportLabel" style={[type.label, { color: colors.text }]}>
-            What&apos;s broken?
+            {t('spot.whatsBroken')}
           </Text>
           <TextInput
             aria-labelledby="reportLabel"
             value={report}
             onChangeText={setReport}
-            placeholder="The net on table 1 is torn"
+            placeholder={t('spot.reportPlaceholder')}
             placeholderTextColor={colors.muted}
             maxLength={NOTE_MAX}
             multiline
@@ -64,16 +66,16 @@ export function SpotActions({ court }: { court: Court }) {
               { minHeight: 48, borderWidth: 2, borderColor: colors.outline, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: space.snug, color: colors.text },
             ]}
           />
-          <Text style={[type.caption, { color: colors.muted }]}>It goes on the spot wall. A host checks it.</Text>
+          <Text style={[type.caption, { color: colors.muted }]}>{t('spot.reportNote')}</Text>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Button label="Cancel" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setReporting(false)} />
-            <Button label="Report it" size="sm" style={{ flex: 1 }} disabled={!report.trim()} onPress={sendReport} />
+            <Button label={t('common.cancel')} variant="outline" size="sm" style={{ flex: 1 }} onPress={() => setReporting(false)} />
+            <Button label={t('spot.reportIt')} size="sm" style={{ flex: 1 }} disabled={!report.trim()} onPress={sendReport} />
           </View>
         </View>
       ) : null}
       {sent && !reporting ? (
         <Text accessibilityLiveRegion="polite" style={[type.caption, { color: colors.good, textAlign: 'center' }]}>
-          Thanks! Your report is on the spot wall.
+          {t('spot.reportSent')}
         </Text>
       ) : null}
 
@@ -88,24 +90,24 @@ export function SpotActions({ court }: { court: Court }) {
       {imHere ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.snug }}>
           <View style={{ flex: 1, backgroundColor: colors.liveSoft, borderRadius: radius.xl, padding: space.md }}>
-            <Text style={[type.label, { color: colors.onLiveSoft }]}>You&apos;re here until {formatTime(myCheckIn.until)}</Text>
+            <Text style={[type.label, { color: colors.onLiveSoft }]}>{t('home.hereUntil', { time: formatTime(myCheckIn.until) })}</Text>
           </View>
-          <Button label="Leave" variant="outline" onPress={checkOut} />
+          <Button label={t('homeSpot.leave')} variant="outline" onPress={checkOut} />
         </View>
       ) : (
         // "Check in" and how long share the whole row; "Report a problem" gets its own line below, so on a
         // narrow phone the orange button never squeezes to a syllable per line.
         <View style={{ flexDirection: 'row', gap: space.snug, alignItems: 'stretch' }}>
           <Button
-            label="Check in"
+            label={t('homeSpot.checkIn')}
             variant="orange"
             style={{ flex: 1 }}
-            accessibilityHint={`Checks you in for ${duration.label} and finds you a buddy`}
+            accessibilityHint={t('spot.checkInHint', { duration: duration.label })}
             onPress={() => setRefusal(checkIn(court, minutes))}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Stay ${duration.label}. Tap to change`}
+            accessibilityLabel={t('spot.stayFor', { duration: duration.label })}
             onPress={nextDuration}
             style={({ pressed }) => ({
               minWidth: 88,
@@ -120,7 +122,7 @@ export function SpotActions({ court }: { court: Court }) {
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Text style={[type.tab, { color: colors.muted }]}>for</Text>
+            <Text style={[type.tab, { color: colors.muted }]}>{t('spot.for')}</Text>
             <Text numberOfLines={1} style={[type.chip, { color: colors.text }]}>
               {duration.label}
             </Text>
@@ -128,10 +130,10 @@ export function SpotActions({ court }: { court: Court }) {
         </View>
       )}
       <Button
-        label="Report a problem"
+        label={t('spot.report')}
         variant="ghost"
         size="sm"
-        accessibilityHint="Opens a short form; the report goes on the spot wall for a host to check"
+        accessibilityHint={t('spot.reportHint')}
         onPress={() => {
           if (!reporting && !requireAccount()) return;
           setSent(false);

@@ -26,6 +26,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { tap } from '@/components/tap';
 import { spotName } from '@/features/courts/format';
 import { DISTRICTS_BY_NAME, type DistrictId } from '@/features/districts/districts';
+import { t, useT } from '@/features/i18n';
 import {
   AVATAR_COLOR_IDS,
   checkName,
@@ -40,9 +41,9 @@ import { ME_ID, useProfile } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, radius, space, type } from '@/theme/tokens';
 
-const NAME_ERROR: Record<Extract<NameCheck, { ok: false }>['reason'], string> = {
-  empty: "Type a name so people know who they're playing.",
-  'too-long': `Keep it to ${MAX_NAME_LENGTH} characters.`,
+const NAME_ERROR: Record<Extract<NameCheck, { ok: false }>['reason'], () => string> = {
+  empty: () => t('edit.nameEmpty'),
+  'too-long': () => t('signup.tooLong', { count: MAX_NAME_LENGTH }),
 };
 
 const BIG_AVATAR = 84;
@@ -58,6 +59,7 @@ export default function EditProfileScreen() {
 }
 
 function EditForm({ profile }: { profile: SignedInProfile }) {
+  const t = useT();
   const homeId = useHomeSpotId();
   const courts = useCourtsById();
   const [name, setName] = useState(profile.name);
@@ -75,7 +77,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
     if (saving) return;
     const checked = checkName(name);
     if (!checked.ok) {
-      setError(NAME_ERROR[checked.reason]);
+      setError(NAME_ERROR[checked.reason]());
       return;
     }
     setSaving(true);
@@ -83,7 +85,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
     const saved = await saveMyInfo({ name: checked.name, district, avatarColor: avatar, home });
     setSaving(false);
     if (saved.ok) router.back();
-    else setSaveError("Your home spot couldn't be saved. Check your connection and try again.");
+    else setSaveError(t('profile.homeNotSaved'));
   };
 
   return (
@@ -96,19 +98,19 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
               {saveError}
             </Text>
           ) : null}
-          <Button label={saving ? 'Saving…' : 'Save changes'} size="lg" disabled={saving} onPress={save} style={{ borderRadius: 22 }} />
+          <Button label={saving ? t('homePick.saving') : t('edit.save')} size="lg" disabled={saving} onPress={save} style={{ borderRadius: 22 }} />
         </>
       }
     >
       <View style={{ marginTop: -space.md }}>
-        <ScreenHeader title="Change my info" backLabel="Back to Me" />
+        <ScreenHeader title={t('edit.title')} backLabel={t('edit.back')} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
         <Avatar name={name} id={ME_ID} size={BIG_AVATAR} ring color={MY_AVATAR_COLORS[avatar].color} />
         <View style={{ flex: 1, gap: space.sm }}>
-          <Text style={[type.chip, { color: colors.text }]}>Avatar colour</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Avatar colour" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Text style={[type.chip, { color: colors.text }]}>{t('edit.avatarColour')}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('edit.avatarColour')} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {AVATAR_COLOR_IDS.map((id) => (
               <Swatch key={id} id={id} selected={id === avatar} onPress={() => setAvatar(id)} />
             ))}
@@ -118,7 +120,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
 
       <View style={{ gap: space.tight }}>
         <Text nativeID="nickname-label" style={[type.chip, { color: colors.text }]}>
-          Nickname
+          {t('edit.nickname')}
         </Text>
         <TextInput
           value={name}
@@ -132,7 +134,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
           autoComplete="nickname"
           returnKeyType="done"
           accessibilityLabelledBy="nickname-label"
-          accessibilityLabel="Nickname"
+          accessibilityLabel={t('edit.nickname')}
           style={[
             type.label,
             {
@@ -155,7 +157,7 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
       </View>
 
       <View style={{ gap: space.tight }}>
-        <Text style={[type.chip, { color: colors.text }]}>District team</Text>
+        <Text style={[type.chip, { color: colors.text }]}>{t('profile.districtTeam')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {DISTRICTS_BY_NAME.map((d) => (
             <Chip key={d.id} label={d.short} accessibilityLabel={d.name} selected={d.id === district} onPress={() => setDistrict(d.id)} />
@@ -175,16 +177,16 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
       ) : (
         <DetailsCard>
           <DetailRow
-            label="Home spot"
-            value={home ? `${spotName(home)} · change` : 'Pick one'}
+            label={t('profile.homeSpot')}
+            value={home ? `${spotName(home)} · ${t('edit.change')}` : t('edit.pickOne')}
             onPress={() => setPickingHome(true)}
-            accessibilityHint="Pick your home spot"
+            accessibilityHint={t('profile.pickHomeHint')}
           />
           <DetailRow
-            label="Password"
-            value="Send me a reset link"
+            label={t('auth.password')}
+            value={t('edit.resetLink')}
             onPress={() => router.push('/reset-password')}
-            accessibilityHint="Opens the password reset"
+            accessibilityHint={t('edit.resetHint')}
             last
           />
         </DetailsCard>
@@ -194,7 +196,9 @@ function EditForm({ profile }: { profile: SignedInProfile }) {
 }
 
 function Swatch({ id, selected, onPress }: { id: AvatarColorId; selected: boolean; onPress: () => void }) {
-  const { name, color } = MY_AVATAR_COLORS[id];
+  const t = useT();
+  const { color } = MY_AVATAR_COLORS[id];
+  const name = t(`avatar.${id}`);
   return (
     <Pressable
       accessibilityRole="radio"

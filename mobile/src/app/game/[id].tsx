@@ -24,11 +24,11 @@ import { BackButton, goBack } from '@/components/screen-header';
 import { useGamePresence } from '@/components/use-game-presence';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { spotName } from '@/features/courts/format';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { cancelDestination, clockText } from '@/features/games/game-on';
 import { opponentOf, type Game } from '@/features/games/results';
 import { cancelGame } from '@/features/games/store';
+import { sportLabel, t, useT } from '@/features/i18n';
 import { ME_ID, useMe } from '@/features/profile/store';
 import { colors, radius, space, type } from '@/theme/tokens';
 
@@ -51,6 +51,7 @@ export default function GameOnScreen() {
 }
 
 function GameOn({ game, onCancel }: { game: Game; onCancel: () => void }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Screen
@@ -61,7 +62,7 @@ function GameOn({ game, onCancel }: { game: Game; onCancel: () => void }) {
       <Header game={game} />
       <PopIn>
         <Text accessibilityRole="header" style={[type.display, { fontSize: 40, lineHeight: 44, color: colors.inverse, textAlign: 'center' }]}>
-          Game on!
+          {t('game.on')}
         </Text>
       </PopIn>
       <Rally />
@@ -69,7 +70,7 @@ function GameOn({ game, onCancel }: { game: Game; onCancel: () => void }) {
 
       <View style={{ marginTop: 'auto', gap: space.sm }}>
         <Button
-          label="We're done, enter result"
+          label={t('game.done')}
           variant="orange"
           size="lg"
           style={BUTTON}
@@ -78,8 +79,8 @@ function GameOn({ game, onCancel }: { game: Game; onCancel: () => void }) {
         />
         <TextLink
           tone="night"
-          label="Cancel game"
-          accessibilityHint="The game is dropped for both of you and you go back home"
+          label={t('game.cancel')}
+          accessibilityHint={t('game.cancelHint')}
           onPress={onCancel}
         />
       </View>
@@ -90,7 +91,7 @@ function GameOn({ game, onCancel }: { game: Game; onCancel: () => void }) {
 
 /** Cancelling ends the game on both phones, so it asks first. */
 function askToCancel(game: Game, markCancelledHere: () => void) {
-  const question = `Cancel the game for you and ${opponentOf(game, ME_ID).name}?`;
+  const question = t('game.cancelQuestion', { name: opponentOf(game, ME_ID).name });
   const cancel = () => {
     markCancelledHere();
     leaveCancelledGame(game.id);
@@ -100,9 +101,9 @@ function askToCancel(game: Game, markCancelledHere: () => void) {
     if (globalThis.confirm?.(question)) cancel();
     return;
   }
-  Alert.alert(question, "It won't count for either of you.", [
-    { text: 'Keep playing', style: 'cancel' },
-    { text: 'Cancel game', style: 'destructive', onPress: cancel },
+  Alert.alert(question, t('game.cancelNote'), [
+    { text: t('game.keepPlaying'), style: 'cancel' },
+    { text: t('game.cancel'), style: 'destructive', onPress: cancel },
   ]);
 }
 
@@ -115,11 +116,12 @@ function leaveCancelledGame(gameId: string) {
 }
 
 function Header({ game }: { game: Game }) {
+  const t = useT();
   const court = useCourt(game.courtId);
-  const name = court ? spotName(court) : SPORTS[game.sport].label;
+  const name = court ? spotName(court) : sportLabel(game.sport);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-      <BackButton label="Back" onPress={goBack} night />
+      <BackButton label={t('common.back')} onPress={goBack} night />
       {/* Live: both of you are at this spot right now. */}
       <Pill
         tone="night"
@@ -154,13 +156,14 @@ function Rally() {
 }
 
 function Players({ game }: { game: Game }) {
+  const t = useT();
   const me = useMe();
   const them = opponentOf(game, ME_ID);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
         <Avatar name={me.name} id={ME_ID} size={AVATAR} ring />
-        <Text style={[type.button, { color: colors.inverse }]}>You</Text>
+        <Text style={[type.button, { color: colors.inverse }]}>{t('common.you')}</Text>
       </View>
       <Clock since={game.createdAt} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1, justifyContent: 'flex-end' }}>
@@ -179,6 +182,7 @@ function Players({ game }: { game: Game }) {
  * the screen comes back after the phone was locked or the app was killed.
  */
 function Clock({ since }: { since: number }) {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -189,7 +193,7 @@ function Clock({ since }: { since: number }) {
     <View
       accessible
       accessibilityRole="timer"
-      accessibilityLabel={`Time played: ${text}`}
+      accessibilityLabel={t('game.timePlayed', { time: text })}
       style={{
         minWidth: 96,
         paddingVertical: space.tight,

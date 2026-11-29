@@ -8,6 +8,7 @@
  */
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { t } from '@/features/i18n';
 
 const supported = process.env.EXPO_OS === 'ios' || process.env.EXPO_OS === 'android';
 
@@ -42,8 +43,8 @@ export async function notifyCheckIn(args: { courtId: string; courtName: string; 
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: `${args.emoji} ${args.who} is at ${args.courtName}`,
-        body: 'Just checked in. Head over and play.',
+        title: `${args.emoji} ${t('notify.isAt', { who: args.who, court: args.courtName })}`,
+        body: t('notify.checkInBody'),
         data: { courtId: args.courtId },
       },
       trigger: null,

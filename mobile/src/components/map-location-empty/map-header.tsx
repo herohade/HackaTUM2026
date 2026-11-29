@@ -16,7 +16,7 @@ import { courtTitle } from '@/features/courts/format';
 import { spotDetails, toggleSport, type SpotFilters } from '@/features/courts/map-spots';
 import { MUNICH_CENTER } from '@/features/courts/nearby';
 import { distanceMeters, type Court, type Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
+import { sportLabel, useT } from '@/features/i18n';
 import type { LatLon } from '@/features/location/use-location';
 import { colors, fonts, radius, shadow, space, touch, type } from '@/theme/tokens';
 
@@ -73,6 +73,7 @@ export function MapHeader({
   onHeight,
   onBack,
 }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,7 +99,7 @@ export function MapHeader({
             gap: space.snug,
           }}
         >
-          {onBack ? <BackButton label="Back to welcome" onPress={onBack} /> : null}
+          {onBack ? <BackButton label={t('map.backWelcome')} onPress={onBack} /> : null}
           <View style={{ flex: 1 }}>
             <SearchField
               query={query}
@@ -154,6 +155,7 @@ type FieldProps = {
 };
 
 function SearchField({ query, onQuery, inputRef, onFocus, onBlur, onSubmit }: FieldProps) {
+  const t = useT();
   return (
     <View
       style={{
@@ -177,9 +179,9 @@ function SearchField({ query, onQuery, inputRef, onFocus, onBlur, onSubmit }: Fi
         onFocus={onFocus}
         onBlur={onBlur}
         onSubmitEditing={onSubmit}
-        accessibilityLabel="Search spots"
+        accessibilityLabel={t('map.search')}
         // The design says "a park or street"; there's no street search (no geocoder), districts work.
-        placeholder="Search a park or district"
+        placeholder={t('map.searchPlaceholder')}
         placeholderTextColor={colors.muted}
         returnKeyType="search"
         autoCorrect={false}
@@ -188,7 +190,7 @@ function SearchField({ query, onQuery, inputRef, onFocus, onBlur, onSubmit }: Fi
       {query ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('map.clearSearch')}
           onPress={() => {
             tap();
             onQuery('');
@@ -214,6 +216,7 @@ type ChipsProps = {
 
 /** Every chip toggles on its own; several sports can be on at once (none on = all sports). */
 function FilterChips({ filters, onFilters, sports, sportCounts, hasJoined }: ChipsProps) {
+  const t = useT();
   return (
     <ScrollView
       horizontal
@@ -222,15 +225,15 @@ function FilterChips({ filters, onFilters, sports, sportCounts, hasJoined }: Chi
       // Bottom padding keeps the chips' shadows from being clipped.
       contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.gutter, paddingBottom: space.xs }}
     >
-      <Chip label="Live now" selected={filters.liveOnly} onPress={() => onFilters({ ...filters, liveOnly: !filters.liveOnly })} />
+      <Chip label={t('map.liveNow')} selected={filters.liveOnly} onPress={() => onFilters({ ...filters, liveOnly: !filters.liveOnly })} />
       {hasJoined ? (
-        <Chip label="My spots" selected={filters.mineOnly} onPress={() => onFilters({ ...filters, mineOnly: !filters.mineOnly })} />
+        <Chip label={t('map.mySpots')} selected={filters.mineOnly} onPress={() => onFilters({ ...filters, mineOnly: !filters.mineOnly })} />
       ) : null}
       {sports.map((sport) => (
         <Chip
           key={sport}
-          label={SPORTS[sport].label}
-          accessibilityLabel={`${SPORTS[sport].label}, ${sportCounts.get(sport) ?? 0} spots`}
+          label={sportLabel(sport)}
+          accessibilityLabel={t('map.sportChip', { sport: sportLabel(sport), count: sportCounts.get(sport) ?? 0 })}
           selected={filters.sports.includes(sport)}
           onPress={() => onFilters(toggleSport(filters, sport))}
         />
@@ -242,6 +245,7 @@ function FilterChips({ filters, onFilters, sports, sportCounts, hasJoined }: Chi
 type SuggestionsProps = { query: string; matches: Court[]; from: LatLon | null; onPick: (court: Court) => void; onShowAll: () => void };
 
 function Suggestions({ query, matches, from, onPick, onShowAll }: SuggestionsProps) {
+  const t = useT();
   const nearest = useMemo(() => {
     const origin = from ?? MUNICH_CENTER;
     // Measured once per court, not inside the comparator (n log n haversines over every match).
@@ -267,7 +271,7 @@ function Suggestions({ query, matches, from, onPick, onShowAll }: SuggestionsPro
         <Pressable
           key={court.id}
           accessibilityRole="button"
-          accessibilityHint="Shows this spot on the map"
+          accessibilityHint={t('map.showSpotHint')}
           onPress={() => {
             tap();
             onPick(court);
@@ -290,7 +294,7 @@ function Suggestions({ query, matches, from, onPick, onShowAll }: SuggestionsPro
       ))}
       {matches.length === 0 ? (
         <Text style={[type.caption, { color: colors.muted, paddingHorizontal: space.lg, paddingVertical: space.md }]}>
-          No spots match “{query.trim()}”. Try a district, like Sendling.
+          {t('map.noSuggestions', { query: query.trim() })}
         </Text>
       ) : (
         <Pressable
@@ -309,7 +313,7 @@ function Suggestions({ query, matches, from, onPick, onShowAll }: SuggestionsPro
           })}
         >
           <Text style={[type.chip, { color: colors.primaryText }]}>
-            Show {matches.length === 1 ? 'it' : `all ${matches.length}`} on the map
+            {t('map.showAll', { count: matches.length })}
           </Text>
         </Pressable>
       )}

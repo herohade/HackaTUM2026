@@ -1,6 +1,7 @@
 /** Moves between the sign-in screens and into the app. */
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
+import { t } from '@/features/i18n';
 
 /** Leaves for Home without leaving Welcome, Log in and onboarding behind in the history. */
 export function enterApp() {
@@ -14,14 +15,14 @@ export function enterApp() {
  * email log-in; Log in leaves it out, since its form is right there.
  */
 export function explainGoogleSignIn(onEmail?: () => void) {
-  const title = 'Google sign-in is coming soon';
-  const message = 'It isn’t available in this version of the app yet. Use your email for now.';
+  const title = t('google.title');
+  const message = t('google.message');
   if (!onEmail) {
     Alert.alert(title, message);
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Not now', style: 'cancel' },
-    { text: 'Continue with email', onPress: onEmail },
+    { text: t('request.notNow'), style: 'cancel' },
+    { text: t('google.email'), onPress: onEmail },
   ]);
 }

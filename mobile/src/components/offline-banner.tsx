@@ -5,10 +5,10 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner } from '@/components/banner';
+import { t, useT } from '@/features/i18n';
 import { useOnline } from '@/features/network/use-online';
 import { colors } from '@/theme/tokens';
 
-const OFFLINE_TEXT = "No connection. We'll keep trying.";
 const OFFLINE_ROUTE = '/offline';
 
 /** While offline, every screen but /offline (which draws its own) has the bar above it. */
@@ -58,18 +58,19 @@ export function OfflineInsets({ children }: { children: ReactNode }) {
  * With `onPress` it's a button (the app-wide banner); without, a status line.
  */
 export function OfflineStatusBar({ onPress }: { onPress?: () => void }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const bar = (
     <View style={{ paddingTop: insets.top, backgroundColor: colors.text }}>
-      <Banner tone="status" icon="wifi-off" text={OFFLINE_TEXT} />
+      <Banner tone="status" icon="wifi-off" text={t('offline.banner')} />
     </View>
   );
   if (!onPress) return bar;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={OFFLINE_TEXT}
-      accessibilityHint="Shows what is saved on this phone"
+      accessibilityLabel={t('offline.banner')}
+      accessibilityHint={t('offline.bannerHint')}
       onPress={onPress}
     >
       {bar}
@@ -95,6 +96,6 @@ function useAnnounceConnection(online: boolean) {
   useEffect(() => {
     if (previous.current === online) return;
     previous.current = online;
-    AccessibilityInfo.announceForAccessibility(online ? 'Back online.' : OFFLINE_TEXT);
+    AccessibilityInfo.announceForAccessibility(online ? t('offline.backOnline') : t('offline.banner'));
   }, [online]);
 }

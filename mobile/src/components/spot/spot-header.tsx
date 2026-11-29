@@ -8,6 +8,7 @@ import { LiveDot } from '@/components/live-dot';
 import { Pill } from '@/components/pill';
 import { ProgressBar } from '@/components/progress-bar';
 import { goBack } from '@/components/screen-header';
+import { useT } from '@/features/i18n';
 import type { SpotGoal } from '@/features/spot/goal';
 import { colors, radius, space, type } from '@/theme/tokens';
 
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -39,10 +41,10 @@ export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: 
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton icon="back" accessibilityLabel="Back" onPress={goBack} variant="night" style={{ backgroundColor: colors.primaryDeep }} />
+        <IconButton icon="back" accessibilityLabel={t('common.back')} onPress={goBack} variant="night" style={{ backgroundColor: colors.primaryDeep }} />
         {liveCount > 0 ? (
           <Pill
-            label={`${liveCount} playing now`}
+            label={t('homeSpot.playingNow', { count: liveCount })}
             tone="primaryDeep"
             round
             leading={<LiveDot />}
@@ -62,14 +64,14 @@ export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: 
       <View style={{ backgroundColor: colors.primaryDeep, borderRadius: radius.lg, padding: space.md, paddingHorizontal: space.cozy, gap: space.sm }}>
         {/* Wraps instead of squeezing: on a narrow phone "145 of 160 points" drops under the label, which stays whole. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.md, rowGap: space.xxs }}>
-          <Text style={[type.label, { color: colors.inverse, flexShrink: 0 }]}>This week&apos;s shared goal</Text>
+          <Text style={[type.label, { color: colors.inverse, flexShrink: 0 }]}>{t('spot.sharedGoal')}</Text>
           <Text style={[type.stat, { color: colors.inverse, fontSize: 18, flexShrink: 0 }]}>
-            {goal.points} of {goal.goal} points
+            {t('shop.badgeProgress', { points: goal.points, goal: goal.goal })}
           </Text>
         </View>
         <ProgressBar
           value={goal.progress}
-          accessibilityLabel="Shared goal progress"
+          accessibilityLabel={t('spot.goalProgress')}
           accessibilityValue={{ min: 0, max: goal.goal, now: Math.min(goal.points, goal.goal) }}
           height={14}
           fill={colors.orange}
@@ -77,9 +79,7 @@ export function SpotHeader({ title, badge, eyebrow, details, liveCount, goal }: 
           growIn
         />
         <Text style={[type.caption, { color: colors.onNightMuted }]}>
-          {goal.reached
-            ? `Reached! Every regular gets the ${badge} badge.`
-            : `Reach it together and every regular gets the ${badge} badge.`}
+          {goal.reached ? t('spot.goalReached', { badge }) : t('spot.goalOpen', { badge })}
         </Text>
       </View>
     </View>

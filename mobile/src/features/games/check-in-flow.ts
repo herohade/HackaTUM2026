@@ -9,6 +9,7 @@ import { checkIn } from '@/features/community/store';
 import { formatDistance } from '@/features/courts/format';
 import type { Court } from '@/features/courts/osm';
 import { findBuddy, type FindBuddyResult } from '@/features/games/store';
+import { t } from '@/features/i18n';
 import { checkInStep, locationGate, type CheckInStep } from '@/features/location/map-gate';
 import type { LocationState } from '@/features/location/use-location';
 import { isSignedIn, type Profile } from '@/features/profile/profile';
@@ -58,10 +59,10 @@ export function checkInForTesting({ court, profile, alreadyHere, minutes = DEFAU
 export function checkInRefusalText(refusal: CheckInRefusal): string {
   switch (refusal.kind) {
     case 'too-far':
-      return `You're ${formatDistance(refusal.distance)}. Check in when you're at the spot.`;
+      return t('checkIn.tooFar', { distance: formatDistance(refusal.distance) });
     case 'turn-on-location':
-      return "Turn on location so we can see you're at the spot.";
+      return t('checkIn.turnOnLocation');
     case 'locating':
-      return 'Still finding where you are. Try again in a moment.';
+      return t('checkIn.locating');
   }
 }

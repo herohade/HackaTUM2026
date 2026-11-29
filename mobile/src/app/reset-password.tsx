@@ -18,13 +18,14 @@ import { Button } from '@/components/button';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { checkEmail, MAX_EMAIL_LENGTH } from '@/features/auth/validation';
+import { type Key, useT } from '@/features/i18n';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 const EMAIL_PROBLEM = {
-  empty: 'Enter the email you signed up with.',
-  format: 'That doesn’t look like an email address.',
-  'too-long': 'That email address is too long.',
-} as const;
+  empty: 'login.emailEmpty',
+  format: 'auth.emailFormat',
+  'too-long': 'auth.emailTooLong',
+} as const satisfies Record<string, Key>;
 
 /** Back to Log in, which opened this screen (or a fresh one if it didn't). */
 const backToLogIn = () => router.dismissTo('/login');
@@ -43,9 +44,10 @@ export default function ResetPasswordScreen() {
 
 /** Both steps: back to Log in on top, the step's actions pinned above the navigation bar. */
 function ResetFrame({ children, footer }: { children: ReactNode; footer: ReactNode }) {
+  const t = useT();
   return (
     <ScreenWithFooter footer={footer}>
-      <BackButton label="Back to log in" onPress={backToLogIn} />
+      <BackButton label={t('reset.backToLogIn')} onPress={backToLogIn} />
       {children}
     </ScreenWithFooter>
   );
@@ -54,13 +56,14 @@ function ResetFrame({ children, footer }: { children: ReactNode; footer: ReactNo
 type FormProps = { email: string; onChangeEmail: (email: string) => void; onSent: (email: string) => void };
 
 function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
+  const t = useT();
   const [problem, setProblem] = useState<string | undefined>(undefined);
 
   function send() {
     const check = checkEmail(email);
     if (!check.ok) {
-      setProblem(EMAIL_PROBLEM[check.reason]);
-      AccessibilityInfo.announceForAccessibility(EMAIL_PROBLEM[check.reason]);
+      setProblem(t(EMAIL_PROBLEM[check.reason]));
+      AccessibilityInfo.announceForAccessibility(t(EMAIL_PROBLEM[check.reason]));
       return;
     }
     // TODO(auth): ask the server to email a reset link valid for 30 minutes.
@@ -69,8 +72,8 @@ function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
 
   const footer = (
     <>
-      <Button label="Send me the link" size="lg" onPress={send} />
-      <TextLink tone="light" label="I remember it, back to log in" onPress={backToLogIn} />
+      <Button label={t('reset.send')} size="lg" onPress={send} />
+      <TextLink tone="light" label={t('reset.remember')} onPress={backToLogIn} />
     </>
   );
 
@@ -79,13 +82,13 @@ function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
       <SwingingKeyArt />
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
-          Forgot your password?
+          {t('login.forgot')}
         </Text>
-        <Text style={[type.body, { color: colors.body }]}>No stress. Tell us your email and we&apos;ll send you a link to set a new one.</Text>
+        <Text style={[type.body, { color: colors.body }]}>{t('reset.text')}</Text>
       </View>
       <AuthField
-        label="Email"
-        placeholder="you@example.com"
+        label={t('auth.email')}
+        placeholder={t('auth.emailPlaceholder')}
         value={email}
         onChangeText={(text) => {
           onChangeEmail(text);
@@ -105,10 +108,11 @@ function ResetForm({ email, onChangeEmail, onSent }: FormProps) {
 }
 
 function ResetSent({ email, onAgain }: { email: string; onAgain: () => void }) {
+  const t = useT();
   const footer = (
     <>
-      <Button label="Back to log in" size="lg" onPress={backToLogIn} />
-      <Button label="Use a different email" variant="outline" size="sm" onPress={onAgain} style={{ minHeight: 48, borderRadius: radius.xl }} />
+      <Button label={t('reset.backToLogIn')} size="lg" onPress={backToLogIn} />
+      <Button label={t('reset.otherEmail')} variant="outline" size="sm" onPress={onAgain} style={{ minHeight: 48, borderRadius: radius.xl }} />
     </>
   );
 
@@ -117,20 +121,21 @@ function ResetSent({ email, onAgain }: { email: string; onAgain: () => void }) {
       <SentEnvelopeArt />
       <View style={{ gap: space.tight }}>
         <Text accessibilityRole="header" style={[type.headline, { color: colors.text }]}>
-          Check your inbox
+          {t('reset.inbox')}
         </Text>
         <Text style={[type.body, { color: colors.body }]}>
-          If there&apos;s an account for <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{email}</Text>, a link is
-          on its way. It works for 30 minutes.
+          {t('reset.sentBefore')}
+          <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{email}</Text>
+          {t('reset.sentAfter')}
         </Text>
       </View>
       <View style={{ borderRadius: radius.lg, backgroundColor: colors.orangeSoft, paddingVertical: space.md, paddingHorizontal: space.lg }}>
         <Text style={[type.chip, { fontFamily: fonts.bodyBold, color: colors.onOrangeSoft }]}>
-          Nothing after a few minutes? Look in your spam folder, or check the address for typos.
+          {t('reset.spam')}
         </Text>
       </View>
       <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-        This demo doesn&apos;t send emails yet: accounts live on this phone, so no reset link will arrive.
+        {t('reset.demo')}
       </Text>
     </ResetFrame>
   );

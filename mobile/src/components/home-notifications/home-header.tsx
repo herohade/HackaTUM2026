@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { useCoins } from '@/features/coins/hooks';
 import { greeting } from '@/features/home/home-cards';
+import { useT } from '@/features/i18n';
 import { useUnreadCount } from '@/features/notifications/store';
 import { isSignedIn } from '@/features/profile/profile';
 import { ME_ID, useProfile } from '@/features/profile/store';
@@ -16,6 +17,7 @@ const AVATAR_SIZE = 40;
 
 /** Top row of Home: you (to your profile), the bell with its unread dot, your coins. */
 export function HomeHeader() {
+  const t = useT();
   const profile = useProfile();
   const unread = useUnreadCount();
   const coins = useCoins();
@@ -24,7 +26,7 @@ export function HomeHeader() {
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Your profile"
+        accessibilityLabel={t('home.yourProfile')}
         onPress={() => router.push('/profile')}
         style={({ pressed }) => ({
           flexShrink: 1,
@@ -43,15 +45,15 @@ export function HomeHeader() {
       <IconButton
         icon="bell"
         size={touch}
-        accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        accessibilityLabel={unread > 0 ? t('home.notificationsUnread', { count: unread }) : t('feed.title')}
         badge={unread > 0}
         onPress={() => router.push('/notifications')}
         style={{ marginLeft: 'auto', marginRight: space.snug }}
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${coins} coins`}
-        accessibilityHint="Opens your coins and community points"
+        accessibilityLabel={t('shop.price', { count: coins })}
+        accessibilityHint={t('home.walletHint')}
         onPress={() => router.push('/wallet')}
         style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
       >

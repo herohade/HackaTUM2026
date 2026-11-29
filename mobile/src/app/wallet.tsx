@@ -16,41 +16,43 @@ import { EarnList } from '@/components/wallet/earn-list';
 import { useWalletActivity } from '@/components/wallet/use-wallet';
 import { formatPoints } from '@/features/coins/ranks-board';
 import { useCoins } from '@/features/coins/hooks';
+import { useT } from '@/features/i18n';
 import { POINTS } from '@/features/points/rules';
 import { useMyCommunityPoints } from '@/features/points/store';
 import { colors, space, type } from '@/theme/tokens';
 
 export default function WalletScreen() {
+  const t = useT();
   const coins = useCoins();
   const points = useMyCommunityPoints();
   const activity = useWalletActivity();
-  const today = points.today > 0 ? ` You have ${points.today} today.` : '';
+  const today = points.today > 0 ? ` ${t('wallet.today', { count: points.today })}` : '';
 
   return (
     <Screen scroll contentStyle={{ gap: space.cozy }}>
-      <Stack.Screen options={{ title: 'Your score' }} />
-      <ScreenHeader title="Your score" backLabel="Back" />
+      <Stack.Screen options={{ title: t('wallet.title') }} />
+      <ScreenHeader title={t('wallet.title')} backLabel={t('common.back')} />
 
       <View style={{ flexDirection: 'row', gap: space.snug }}>
         <CurrencyTile
           tone="coins"
-          label="Coins"
+          label={t('wallet.coins')}
           value={formatPoints(coins)}
-          note="Yours. Spend them on looks."
-          accessibilityLabel={`${formatPoints(coins)} coins. Yours. Spend them on looks.`}
+          note={t('wallet.coinsNote')}
+          accessibilityLabel={`${t('shop.price', { count: coins })}. ${t('wallet.coinsNote')}`}
           emblem
         >
-          <TileButton label="Open the shop" dark onPress={() => router.push('/shop')} />
+          <TileButton label={t('wallet.openShop')} dark onPress={() => router.push('/shop')} />
         </CurrencyTile>
         <CurrencyTile
           tone="points"
-          label="Community"
+          label={t('wallet.community')}
           value={formatPoints(points.season)}
-          note="Shared. They lift your spot and district."
-          accessibilityLabel={`${formatPoints(points.season)} community points this season. Shared. They lift your spot and district.`}
+          note={t('wallet.communityNote')}
+          accessibilityLabel={`${t('wallet.seasonPoints', { count: points.season })} ${t('wallet.communityNote')}`}
           emblem
         >
-          <TileButton label="See the ranks" onPress={() => router.dismissTo('/ranks')} />
+          <TileButton label={t('wallet.seeRanks')} onPress={() => router.dismissTo('/ranks')} />
         </CurrencyTile>
       </View>
 
@@ -58,7 +60,8 @@ export default function WalletScreen() {
       <ActivityList rows={activity} />
 
       <Text style={[type.caption, { marginTop: 'auto', color: colors.muted, textAlign: 'center' }]}>
-        Community points can&apos;t be bought or spent. Up to {POINTS.dailyCap} a day.{today}
+        {t('wallet.pointsRule', { cap: POINTS.dailyCap })}
+        {today}
       </Text>
       {/* "Lately" names spots from court data. */}
       <OsmCredit />

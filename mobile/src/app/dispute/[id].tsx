@@ -21,20 +21,22 @@ import type { User } from '@/features/community/types';
 import { enteredScores, type Sides } from '@/features/games/match-result';
 import { ANSWER_WINDOW_MS, opponentOf, type Game, type GameStatus } from '@/features/games/results';
 import { markFriendly, startDecider, useGame } from '@/features/games/store';
+import { useT } from '@/features/i18n';
 import { ME_ID, useMe } from '@/features/profile/store';
 import { HOUR } from '@/features/time/week';
 import { colors, space, type } from '@/theme/tokens';
 
 export default function DisputeScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { game, status } = useGame(id);
   if (!game || !status) {
     return (
       <NotFound
         tone="light"
-        title="We can't find this game"
-        text="It may be from before the app restarted. Your coins are safe."
-        backLabel="Back"
+        title={t('result.notFound')}
+        text={t('result.notFoundDemo')}
+        backLabel={t('common.back')}
         onBack={goBack}
       />
     );
@@ -43,6 +45,7 @@ export default function DisputeScreen() {
 }
 
 function DisputeBody({ game, status }: { game: Game; status: GameStatus }) {
+  const t = useT();
   const them = opponentOf(game, ME_ID);
   const entered = enteredScores(game, ME_ID, them.id);
   // Pops back to the result screen when it is underneath, else opens it.
@@ -51,19 +54,19 @@ function DisputeBody({ game, status }: { game: Game; status: GameStatus }) {
 
   return (
     <Screen scroll>
-      <GameHeader game={game} backLabel="Back to result" onBack={toResult} />
+      <GameHeader game={game} backLabel={t('dispute.backToResult')} onBack={toResult} />
       {mismatch ? (
         <>
-          <Heading title="Hmm, your scores don't match" text="It happens. Sort it out together at the table." />
+          <Heading title={t('dispute.title')} text={t('dispute.text')} />
           <Entries them={them} entered={mismatch} />
           <Banner
             tone="good"
-            title="Nobody loses anything"
-            text="You both keep your coins for showing up and for playing. Only the community points and the rank wait."
+            title={t('dispute.nobodyLoses')}
+            text={t('dispute.nobodyLosesText')}
           />
           {status.kind === 'decider' ? (
             <Button
-              label="Enter the decider result"
+              label={t('dispute.enterDecider')}
               size="lg"
               onPress={() => router.replace({ pathname: '/result/[id]', params: { id: status.deciderId } })}
               style={{ marginTop: 'auto' }}
@@ -75,8 +78,8 @@ function DisputeBody({ game, status }: { game: Game; status: GameStatus }) {
       ) : (
         // Settled meanwhile (fixed, friendly, or 24 h passed): the result screen has the details.
         <>
-          <Heading title="This one is sorted" text="The result screen shows how it ended and the coins you earned." />
-          <Button label="See the result" size="lg" onPress={toResult} style={{ marginTop: 'auto' }} />
+          <Heading title={t('dispute.sorted')} text={t('dispute.sortedText')} />
+          <Button label={t('dispute.seeResult')} size="lg" onPress={toResult} style={{ marginTop: 'auto' }} />
         </>
       )}
       <OsmCredit />
@@ -96,13 +99,14 @@ function Heading({ title, text }: { title: string; text: string }) {
 }
 
 function Entries({ them, entered }: { them: User; entered: { mine: Sides; theirs: Sides } }) {
+  const t = useT();
   const me = useMe();
   // Each entry is from its player's own side, so "mine > theirs" means that player says they won.
-  const myVerdict = entered.mine.mine > entered.mine.theirs ? 'You won' : `${them.name} won`;
-  const theirVerdict = entered.theirs.mine > entered.theirs.theirs ? `${them.name} won` : 'You won';
+  const myVerdict = entered.mine.mine > entered.mine.theirs ? t('dispute.youWon') : t('dispute.theyWon', { name: them.name });
+  const theirVerdict = entered.theirs.mine > entered.theirs.theirs ? t('dispute.theyWon', { name: them.name }) : t('dispute.youWon');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.snug }}>
-      <EntryCard user={me} who="You" sides={entered.mine} verdict={myVerdict} tilt="left" />
+      <EntryCard user={me} who={t('common.you')} sides={entered.mine} verdict={myVerdict} tilt="left" />
       <NotEqual />
       <EntryCard user={them} who={them.name} sides={entered.theirs} verdict={theirVerdict} tilt="right" />
     </View>
@@ -110,6 +114,7 @@ function Entries({ them, entered }: { them: User; entered: { mine: Sides; theirs
 }
 
 function Choices({ game, onFix }: { game: Game; onFix: () => void }) {
+  const t = useT();
   const playDecider = () => {
     const started = startDecider(game.id);
     if (started.ok) router.replace({ pathname: '/result/[id]', params: { id: started.gameId } });
@@ -122,11 +127,11 @@ function Choices({ game, onFix }: { game: Game; onFix: () => void }) {
   };
   return (
     <View style={{ marginTop: 'auto', gap: space.snug }}>
-      <Button label="Play a decider" subtitle="One more set settles it" size="lg" onPress={playDecider} />
-      <Button label="I made a mistake, fix my score" variant="card" size="md" onPress={onFix} />
-      <Button label="Count it as a friendly game" variant="outline" size="md" onPress={countAsFriendly} />
+      <Button label={t('dispute.decider')} subtitle={t('dispute.deciderSub')} size="lg" onPress={playDecider} />
+      <Button label={t('dispute.fix')} variant="card" size="md" onPress={onFix} />
+      <Button label={t('dispute.friendly')} variant="outline" size="md" onPress={countAsFriendly} />
       <Text style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-        If nobody answers within {ANSWER_WINDOW_MS / HOUR} hours, it counts as played with no result.
+        {t('dispute.window', { count: ANSWER_WINDOW_MS / HOUR })}
       </Text>
     </View>
   );

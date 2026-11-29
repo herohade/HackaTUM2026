@@ -21,6 +21,7 @@ import {
   weeklyRecapText,
   type FeedText,
 } from '@/features/home/home-feed';
+import { useT } from '@/features/i18n';
 import type { FeedItem } from '@/features/notifications/feed';
 import { markRead } from '@/features/notifications/store';
 import { ME_ID } from '@/features/profile/store';
@@ -113,6 +114,7 @@ function ResultDisputedEntry({ item, now }: { item: ItemOf<'result-disputed'> } 
 
 /** A white row. Tapping marks it read and opens what it's about. */
 function TextEntry({ item, text, leading }: { item: FeedItem; text: FeedText; leading: ReactNode }) {
+  const t = useT();
   const { target } = text;
   const pressable = target !== undefined || !item.read;
   const open = () => {
@@ -126,7 +128,7 @@ function TextEntry({ item, text, leading }: { item: FeedItem; text: FeedText; le
       subtitle={text.subtitle}
       unread={!item.read}
       onPress={pressable ? open : undefined}
-      accessibilityHint={target ? undefined : 'Marks it as read'}
+      accessibilityHint={target ? undefined : t('feed.marksRead')}
     />
   );
 }

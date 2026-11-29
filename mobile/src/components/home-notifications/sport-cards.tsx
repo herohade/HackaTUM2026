@@ -6,9 +6,9 @@ import { Ball, Basketball } from '@/components/art';
 import { Float } from '@/components/motion';
 import { tap } from '@/components/tap';
 import type { Sport } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourts } from '@/features/courts/use-courts';
 import { HOME_SPORTS, sportCount, sportCountLabel } from '@/features/home/home-cards';
+import { sportLabel, useT } from '@/features/i18n';
 import { useUserLocation } from '@/features/location/use-location';
 import { art, colors, insetShade, radius, shadow, space, type } from '@/theme/tokens';
 
@@ -38,7 +38,8 @@ export function SportCards() {
 }
 
 function SportCard({ sport, caption }: { sport: Sport; caption: string }) {
-  const label = SPORTS[sport].label;
+  const t = useT();
+  const label = sportLabel(sport);
   const open = () => {
     tap();
     // The map starts filtered on `sport`.
@@ -48,7 +49,7 @@ function SportCard({ sport, caption }: { sport: Sport; caption: string }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${caption}`}
-      accessibilityHint="Shows them on the map"
+      accessibilityHint={t('home.sportCardHint')}
       onPress={open}
       style={({ pressed }) => ({
         flex: 1,

@@ -14,6 +14,7 @@ import { QuestList } from '@/components/home-notifications/quest-list';
 import { SportCards } from '@/components/home-notifications/sport-cards';
 import { Screen } from '@/components/screen';
 import { TAB_BAR_HEIGHT, useTabBarInset } from '@/components/tab-bar';
+import { useT } from '@/features/i18n';
 import { colors, type } from '@/theme/tokens';
 
 /** Guests go to Welcome: the app opens there until you log in or pick "Just look at the map first". */
@@ -26,6 +27,7 @@ export default function HomeTab() {
 }
 
 function HomeScreen() {
+  const t = useT();
   const tabBarInset = useTabBarInset();
   const [message, setMessage] = useState<string | null>(null);
   const hideMessage = useCallback(() => setMessage(null), []);
@@ -35,7 +37,7 @@ function HomeScreen() {
       <Screen scroll bottomInset={tabBarInset}>
         <HomeHeader />
         <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
-          What would you like to play today?
+          {t('home.question')}
         </Text>
         <SportCards />
         <ActivePlayCard onMessage={setMessage} />

@@ -45,10 +45,10 @@ import {
 import type { Match } from '@/features/community/types';
 import { courtDetails, spotName } from '@/features/courts/format';
 import { SOURCE_CREDITS, type Court } from '@/features/courts/osm';
-import { SPORTS } from '@/features/courts/sports';
 import { useCourt } from '@/features/courts/use-courts';
 import { districtOfCourt } from '@/features/districts/districts';
 import { useFlag } from '@/features/flags/flags';
+import { sportLabel, t, useT } from '@/features/i18n';
 import { useUserLocation } from '@/features/location/use-location';
 import { ME_ID } from '@/features/profile/store';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
@@ -64,6 +64,7 @@ const FIRST_MATCHES = 2;
 const RECENT_MATCHES = 3;
 
 export default function CourtScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const court = useCourt(id);
 
@@ -71,9 +72,9 @@ export default function CourtScreen() {
     return (
       <Screen contentStyle={{ gap: space.xl }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ScreenHeader backLabel="Back" />
-        <Text style={[type.body, { color: colors.muted }]}>This court isn&apos;t in the map data any more.</Text>
-        <Button label="Back to map" onPress={goBack} />
+        <ScreenHeader backLabel={t('common.back')} />
+        <Text style={[type.body, { color: colors.muted }]}>{t('court.gone')}</Text>
+        <Button label={t('nav.backMap')} onPress={goBack} />
       </Screen>
     );
   }
@@ -81,6 +82,7 @@ export default function CourtScreen() {
 }
 
 function SpotPage({ court }: { court: Court }) {
+  const t = useT();
   const { hereNow, matches, recent, isMember } = useCourtCommunity(court.id);
   const records = usePointsRecords();
   const location = useUserLocation();
@@ -94,9 +96,9 @@ function SpotPage({ court }: { court: Court }) {
   const title = spotName(court);
   const district = districtOfCourt(court);
   const isHome = homeId === court.id;
-  const eyebrow = isHome ? `Your home spot · ${district.short}` : `${SPORTS[court.sport].label} · ${district.short}`;
+  const eyebrow = isHome ? `${t('profile.yourHomeSpot')} · ${district.short}` : `${sportLabel(court.sport)} · ${district.short}`;
   // How many tables (or "number unknown"), floodlit, how far; with the sport when the name doesn't say it.
-  const details = isHome && court.name ? `${SPORTS[court.sport].label}, ${courtDetails(court, location)}` : courtDetails(court, location);
+  const details = isHome && court.name ? `${sportLabel(court.sport)}, ${courtDetails(court, location)}` : courtDetails(court, location);
   const goal = useMemo(() => spotGoal(records, court.id, now), [records, court.id, now]);
   const { rows, regulars, hosts, iAmHost } = useSpotPeople(court.id);
   const isRegular = isMember || rows.some((r) => r.userId === ME_ID);
@@ -151,6 +153,7 @@ const FACT_TONE: Record<'good' | 'bad' | 'neutral', PillTone> = { good: 'primary
 
 /** What's known about access and hours, as small pills; then members and "Join". */
 function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) {
+  const t = useT();
   const { memberCount } = useCourtCommunity(court.id);
   const facts = useCourtFacts(court);
   const hours = useSpotHours(court);
@@ -159,8 +162,8 @@ function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) 
   const open = hours.answer ? isOpenAt(hours.answer, new Date(now)) : null;
   const pills: { text: string; tone: 'good' | 'bad' | 'neutral' }[] = [];
   if (access) pills.push(ACCESS_FACT[access]);
-  if (open !== null) pills.push(open ? { text: 'Open now', tone: 'good' } : { text: 'Closed now', tone: 'bad' });
-  if (court.school) pills.push({ text: 'School grounds', tone: 'neutral' });
+  if (open !== null) pills.push(open ? { text: t('court.openNow'), tone: 'good' } : { text: t('court.closedNow'), tone: 'bad' });
+  if (court.school) pills.push({ text: t('court.school'), tone: 'neutral' });
 
   return (
     <View style={{ gap: space.md }}>
@@ -179,17 +182,17 @@ function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ flex: 1, gap: space.xxs }}>
           <Text style={[type.label, { color: colors.text }]}>
-            {memberCount === 0 ? 'No members yet' : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`}
+            {t('court.members', { count: memberCount })}
           </Text>
           <Text style={[type.caption, { color: colors.muted }]}>
-            {isMember ? "You'll hear when someone starts playing." : 'Join to hear when someone starts playing.'}
+            {isMember ? t('court.memberLine') : t('court.joinLine')}
           </Text>
         </View>
         <Button
-          label={isMember ? 'Joined' : 'Join'}
+          label={isMember ? t('court.joined') : t('court.join')}
           variant={isMember ? 'outline' : 'primary'}
           size="sm"
-          accessibilityHint={isMember ? 'Leave this spot' : 'Hear when someone starts playing here'}
+          accessibilityHint={isMember ? t('court.leaveHint') : t('court.joinHint')}
           onPress={() => {
             if (!requireAccount()) return;
             if (isMember) leaveCommunity(court.id);
@@ -203,28 +206,29 @@ function FactsAndJoin({ court, isMember }: { court: Court; isMember: boolean }) 
 
 /** Upcoming matches with "New match" planned right here, then what was played recently. */
 function Matches({ court, matches, recent }: { court: Court; matches: Match[]; recent: Match[] }) {
+  const t = useT();
   const [planning, setPlanning] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? matches : matches.slice(0, FIRST_MATCHES);
   const startPlanning = () => {
     if (requireAccount()) setPlanning(true);
   };
-  const newMatch = planning ? null : <Button label="New match" variant="outline" size="sm" icon="plus" onPress={startPlanning} />;
+  const newMatch = planning ? null : <Button label={t('court.newMatch')} variant="outline" size="sm" icon="plus" onPress={startPlanning} />;
 
   return (
-    <Section title="Matches" action={newMatch}>
+    <Section title={t('court.matches')} action={newMatch}>
       {planning ? <NewMatchForm court={court} onDone={() => setPlanning(false)} /> : null}
       {matches.length === 0 ? (
-        <Empty text="Nothing planned yet. Start a match and people nearby can join." />
+        <Empty text={t('court.noMatches')} />
       ) : (
         shown.map((m) => <MatchRow key={m.id} match={m} />)
       )}
       {matches.length > FIRST_MATCHES ? (
-        <TextLink tone="light" label={showAll ? 'Show fewer' : `Show all ${matches.length}`} onPress={() => setShowAll((v) => !v)} />
+        <TextLink tone="light" label={showAll ? t('court.showFewer') : t('court.showAll', { count: matches.length })} onPress={() => setShowAll((v) => !v)} />
       ) : null}
       {recent.length > 0 ? (
         <View style={{ gap: space.sm, marginTop: space.sm }}>
-          <Text style={[type.eyebrow, { color: colors.muted }]}>Recent</Text>
+          <Text style={[type.eyebrow, { color: colors.muted }]}>{t('court.recent')}</Text>
           {recent.slice(0, RECENT_MATCHES).map((m) => (
             <MatchRow key={m.id} match={m} past />
           ))}
@@ -236,6 +240,7 @@ function Matches({ court, matches, recent }: { court: Court; matches: Match[]; r
 
 /** Access and opening hours in two lines; the voting is behind one link. Then directions and the data credits. */
 function CourtInfo({ court }: { court: Court }) {
+  const t = useT();
   const facts = useCourtFacts(court);
   const hours = useSpotHours(court);
   const [editing, setEditing] = useState(false);
@@ -247,34 +252,34 @@ function CourtInfo({ court }: { court: Court }) {
   };
 
   return (
-    <Section title="Court info">
+    <Section title={t('court.info')}>
       <Card style={{ gap: space.sm }}>
-        <InfoRow label="Who can play" value={access ? ACCESS_FACT[access].text : 'Not known yet'} note={sourceNote(facts.access, court)} />
+        <InfoRow label={t('court.whoCanPlay')} value={access ? ACCESS_FACT[access].text : t('court.notKnown')} note={sourceNote(facts.access, court)} />
         <InfoRow
-          label="Opening hours"
-          value={hours.answer ? hoursLabel(hours.answer) : 'Not known yet'}
+          label={t('court.openingHours')}
+          value={hours.answer ? hoursLabel(hours.answer) : t('court.notKnown')}
           note={sourceNote(hours, court)}
         />
       </Card>
-      <TextLink tone="light" label={editing ? 'Done' : 'Help improve this info'} onPress={toggleEditing} />
+      <TextLink tone="light" label={editing ? t('common.done') : t('court.improve')} onPress={toggleEditing} />
       {editing ? (
         <View style={{ gap: space.md }}>
           <VoteCard
-            title="Can anyone play here?"
+            title={t('court.voteAccess')}
             tally={facts.access}
             labelOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.label ?? v}
             hintOf={(v) => ACCESS_OPTIONS.find((o) => o.value === v)?.hint}
             onVote={(v) => vote(court.id, 'access', v)}
           />
-          <VoteCard title="When is it open?" tally={hours} labelOf={hoursLabel} onVote={(v) => vote(court.id, 'hours', v)}>
+          <VoteCard title={t('court.voteHours')} tally={hours} labelOf={hoursLabel} onVote={(v) => vote(court.id, 'hours', v)}>
             <CustomHours onSubmit={(v) => vote(court.id, 'hours', v)} />
           </VoteCard>
         </View>
       ) : null}
       {/* A missing maps app is logged by openDirections; not worth an error on this page. */}
-      <Button label="Get directions" variant="card" icon="directions" onPress={() => openDirections(court)} />
+      <Button label={t('court.directions')} variant="card" icon="directions" onPress={() => openDirections(court)} />
       <Text selectable style={[type.caption, { color: colors.muted, textAlign: 'center' }]}>
-        Court data: {SOURCE_CREDITS[court.source]}. Something wrong or missing? Fix it on openstreetmap.org.
+        {t('credits.courtData')} {SOURCE_CREDITS[court.source]}. {t('court.fixOsm')}
       </Text>
     </Section>
   );
@@ -282,9 +287,9 @@ function CourtInfo({ court }: { court: Court }) {
 
 /** Where an answer comes from: "3 votes", or the map data when nobody voted yet. */
 function sourceNote(tally: Tally, court: Court): string | undefined {
-  if (tally.source === 'host') return 'set by a host';
-  if (tally.source === 'votes') return `${tally.total} ${tally.total === 1 ? 'vote' : 'votes'}`;
-  if (tally.source === 'osm') return court.source === 'osm' ? 'OSM' : 'map data';
+  if (tally.source === 'host') return t('court.setByHost');
+  if (tally.source === 'votes') return t('court.votes', { count: tally.total });
+  if (tally.source === 'osm') return court.source === 'osm' ? 'OSM' : t('court.mapData');
   return undefined;
 }
 

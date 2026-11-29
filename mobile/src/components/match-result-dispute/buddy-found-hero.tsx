@@ -10,6 +10,7 @@ import Svg, { Ellipse } from 'react-native-svg';
 import { Icon } from '@/components/icon';
 import { Kindl, jumpKeyframes } from '@/components/kindl/kindl';
 import { Animate, Blink, PopIn } from '@/components/motion';
+import { t } from '@/features/i18n';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 /** The design draws Kindl 200 wide (233 tall) on this screen. */
@@ -39,7 +40,7 @@ const STARS = [
 export function BuddyFoundHero() {
   return (
     <View style={{ alignItems: 'center', gap: space.cozy }}>
-      <SpeechBubble text="Buddy found!" />
+      <SpeechBubble text={t('buddy.found')} />
       <JumpingKindl />
     </View>
   );

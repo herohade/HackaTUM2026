@@ -9,6 +9,7 @@ import { addPhoto, ME, removePhoto, useCourtPhotos } from '@/features/community/
 import type { Court } from '@/features/courts/osm';
 import { SPORTS } from '@/features/courts/sports';
 import { useFlag } from '@/features/flags/flags';
+import { useT } from '@/features/i18n';
 import { WIKIMEDIA_HEADERS, useOsmPhoto } from '@/features/photos/osm-photo';
 import { pickPhoto } from '@/features/photos/pick';
 import { radius, space, type, useTokens } from '@/theme/tokens';
@@ -27,6 +28,7 @@ export function CourtPhotos({ court, isMember }: { court: Court; isMember: boole
 
 function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
   const t = useTokens();
+  const tr = useT();
   const photos = useCourtPhotos(court.id);
   const { data: osm } = useOsmPhoto(court);
   // Measured box size: '100%' heights inside a horizontal ScrollView can resolve to 0.
@@ -40,7 +42,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
     ...photos.map((p) => ({
       key: p.id,
       uri: p.uri,
-      credit: p.user.id === ME.id ? 'Your photo' : `Photo by ${p.user.name}`,
+      credit: p.user.id === ME.id ? tr('photos.yours') : tr('photos.byName', { name: p.user.name }),
       mineId: p.user.id === ME.id ? p.id : undefined,
     })),
     // Browsers forbid setting User-Agent, so the Wikimedia headers are for phones only.
@@ -57,22 +59,22 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
         setPage(0);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not add the photo.');
+      setError(e instanceof Error ? e.message : tr('photos.cantAdd'));
     }
   };
   const chooseSource = () => {
     if (!requireAccount()) return;
     if (process.env.EXPO_OS === 'web') return add('library');
-    Alert.alert('Add a photo of this court', undefined, [
-      { text: 'Take photo', onPress: () => add('camera') },
-      { text: 'Choose from library', onPress: () => add('library') },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('photos.addTitle'), undefined, [
+      { text: tr('photos.take'), onPress: () => add('camera') },
+      { text: tr('photos.library'), onPress: () => add('library') },
+      { text: tr('common.cancel'), style: 'cancel' },
     ]);
   };
   const remove = (id: string) =>
-    Alert.alert('Remove your photo?', undefined, [
-      { text: 'Remove', style: 'destructive', onPress: () => removePhoto(id) },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('photos.removeTitle'), undefined, [
+      { text: tr('photos.remove'), style: 'destructive', onPress: () => removePhoto(id) },
+      { text: tr('common.cancel'), style: 'cancel' },
     ]);
 
   return (
@@ -85,7 +87,7 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
         {slides.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
             <Text style={{ fontSize: 40 }}>{sport.emoji}</Text>
-            <Text style={[type.chip, { color: t.inverse }]}>No photos yet</Text>
+            <Text style={[type.chip, { color: t.inverse }]}>{tr('photos.none')}</Text>
           </View>
         ) : (
           <ScrollView
@@ -139,11 +141,11 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {isMember ? (
-          <Button label={slides.length === 0 ? 'Add the first photo' : 'Add photo'} variant="outline" size="sm" style={{ paddingHorizontal: space.lg }} onPress={chooseSource} />
+          <Button label={slides.length === 0 ? tr('photos.addFirst') : tr('photos.add')} variant="outline" size="sm" style={{ paddingHorizontal: space.lg }} onPress={chooseSource} />
         ) : null /* non-members: the Join button right below says it all */}
         {current?.mineId && (
           <Button
-            label="Remove"
+            label={tr('photos.remove')}
             variant="danger"
             size="sm"
             style={{ paddingHorizontal: space.lg }}

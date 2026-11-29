@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { Spin } from '@/components/motion';
 import { spotName, formatTime } from '@/features/courts/format';
 import { useCourt } from '@/features/courts/use-courts';
+import { useT } from '@/features/i18n';
 import type { OutboxItem } from '@/features/network/welcome-outbox';
 import { colors, fonts, radius, shadow, space, type } from '@/theme/tokens';
 
@@ -19,29 +20,31 @@ export function OutboxRow({ item }: { item: OutboxItem }) {
 }
 
 function CheckInRow({ courtId, at }: { courtId: string; at: number }) {
+  const t = useT();
   const court = useCourt(courtId);
-  const title = `Check-in at ${court ? spotName(court) : 'a court'}`;
+  const title = court ? t('outbox.checkInAt', { spot: spotName(court) }) : t('outbox.checkIn');
   const tile = (
     <Tile background={colors.primarySoft}>
       <Icon name="pin" size={22} color={colors.primaryDeep} />
     </Tile>
   );
-  return <Row tile={tile} title={title} detail={`${formatTime(at)} · saved, waiting to send`} />;
+  return <Row tile={tile} title={title} detail={`${formatTime(at)} · ${t('outbox.waiting')}`} />;
 }
 
 function ResultRow({ opponent, mine, theirs }: { opponent: string; mine: number; theirs: number }) {
+  const t = useT();
   const tile = (
     <Tile background={colors.orangeSoft}>
       <Text style={{ fontFamily: fonts.heading, fontSize: type.label.fontSize, color: colors.onOrangeSoft }}>{`${mine}:${theirs}`}</Text>
     </Tile>
   );
-  const title = `Result against ${opponent}`;
+  const title = t('outbox.result', { name: opponent });
   return (
     <Row
       tile={tile}
       title={title}
-      spokenTitle={`${title}, ${mine} to ${theirs}`}
-      detail={`Saved. ${opponent} confirms once it is sent.`}
+      spokenTitle={t('outbox.resultA11y', { title, mine, theirs })}
+      detail={t('outbox.resultDetail', { name: opponent })}
     />
   );
 }

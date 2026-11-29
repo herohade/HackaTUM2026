@@ -20,11 +20,12 @@ import { RankTabs } from '@/components/ranks-profile/rank-tabs';
 import { Screen } from '@/components/screen';
 import { useTabBarInset } from '@/components/tab-bar';
 import { districtById } from '@/features/districts/districts';
+import { type Key, useT } from '@/features/i18n';
 import type { RankScope, ScopeRow, ScopeView } from '@/features/points/ranks-view';
 import { colors, space, type } from '@/theme/tokens';
 
 /** How your own row is spoken in each scope. */
-const MINE_NOUN: Record<RankScope, string> = { spot: 'you', district: 'your home spot', city: 'your district' };
+const MINE_NOUN: Record<RankScope, Key> = { spot: 'ranks.mineYou', district: 'ranks.mineHome', city: 'ranks.mineDistrict' };
 
 /** Your ranks need an account: guests go to Welcome, like Home. */
 export default function RanksTab() {
@@ -36,24 +37,25 @@ export default function RanksTab() {
 }
 
 function RanksScreen() {
+  const t = useT();
   const tabBarInset = useTabBarInset();
   const [scope, setScope] = useState<RankScope>('spot');
   const district = useMyDistrict();
   const result = useRankScope(scope);
   const tabs = [
-    { id: 'spot', label: 'My spot' },
-    { id: 'district', label: district === undefined ? 'District' : districtById(district).short },
-    { id: 'city', label: 'Munich' },
+    { id: 'spot', label: t('ranks.mySpot') },
+    { id: 'district', label: district === undefined ? t('ranks.district') : districtById(district).short },
+    { id: 'city', label: t('ranks.munich') },
   ] as const;
 
   return (
     <Screen scroll bottomInset={tabBarInset} contentStyle={{ gap: space.cozy }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
         <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.text }]}>
-          Ranks
+          {t('ranks.title')}
         </Text>
         <Button
-          label="How points work"
+          label={t('ranks.howPoints')}
           variant="card"
           size="sm"
           depth={3}
@@ -62,7 +64,7 @@ function RanksScreen() {
         />
       </View>
 
-      <RankTabs tabs={tabs} value={scope} onChange={setScope} accessibilityLabel="Ranking scope" />
+      <RankTabs tabs={tabs} value={scope} onChange={setScope} accessibilityLabel={t('ranks.scope')} />
 
       {result.kind === 'needs' ? (
         <Text style={[type.body, { color: colors.muted, textAlign: 'center', paddingVertical: space.xl }]}>{result.text}</Text>
@@ -84,12 +86,13 @@ function RanksScreen() {
 }
 
 function RankList({ view, scope }: { view: ScopeView; scope: RankScope }) {
+  const t = useT();
   const { rows, mineBelow } = view;
   const row = (r: ScopeRow) => (
     <RankScopeRow
       key={r.id}
       row={r}
-      mineNoun={MINE_NOUN[scope]}
+      mineNoun={t(MINE_NOUN[scope])}
       people={scope === 'spot'}
       // Spots open their page; people and districts have none.
       onPress={scope === 'district' ? () => router.push({ pathname: '/court/[id]', params: { id: r.id } }) : undefined}

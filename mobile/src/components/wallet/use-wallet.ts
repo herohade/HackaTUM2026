@@ -11,6 +11,7 @@ import { spotName } from '@/features/courts/format';
 import { useCourts } from '@/features/courts/use-courts';
 import { opponentOf } from '@/features/games/results';
 import { useMyGames } from '@/features/games/store';
+import { useT } from '@/features/i18n';
 import { useMyPointsLog } from '@/features/points/store';
 import { ME_ID } from '@/features/profile/store';
 
@@ -19,14 +20,15 @@ const ACTIVITY_LIMIT = 6;
 
 /** courtId → "Westpark tables"; a court that left the map data still gets a name. */
 export function useSpotNamer(): (courtId: string) => string {
+  const t = useT();
   const { data } = useCourts();
   const byId = useMemo(() => new Map((data ?? []).map((c) => [c.id, c])), [data]);
   return useCallback(
     (courtId: string) => {
       const court = byId.get(courtId);
-      return court ? spotName(court) : 'a spot';
+      return court ? spotName(court) : t('feed.aSpot');
     },
-    [byId],
+    [byId, t],
   );
 }
 

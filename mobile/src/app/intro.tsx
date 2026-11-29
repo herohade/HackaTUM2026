@@ -14,12 +14,13 @@ import { Kindl, type KindlPose } from '@/components/kindl/kindl';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { markIntroSeen } from '@/features/auth/intro';
+import { type Key, useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
-const SLIDES: readonly { pose: KindlPose; title: string; text: string }[] = [
-  { pose: 'hello', title: "Servus! I'm Kindl.", text: 'Your play buddy in Munich.' },
-  { pose: 'point', title: 'Find a free table or hoop', text: "See who's playing near you." },
-  { pose: 'jump', title: 'Play, meet, score together', text: 'Coins for you. Points for your spot.' },
+const SLIDES: readonly { pose: KindlPose; title: Key; text: Key }[] = [
+  { pose: 'hello', title: 'intro.title1', text: 'intro.text1' },
+  { pose: 'point', title: 'intro.title2', text: 'intro.text2' },
+  { pose: 'jump', title: 'intro.title3', text: 'intro.text3' },
 ];
 
 /** The design draws Kindl 250 wide in a 300 circle. */
@@ -36,6 +37,7 @@ function toWelcome() {
 }
 
 export default function IntroScreen() {
+  const t = useT();
   const [step, setStep] = useState(0);
   const slide = SLIDES[step];
   const last = step === SLIDES.length - 1;
@@ -49,7 +51,7 @@ export default function IntroScreen() {
         <View style={{ gap: space.lg }}>
           <StepDots step={step} />
           <Button
-            label={last ? 'Get started' : 'Next'}
+            label={last ? t('intro.start') : t('intro.next')}
             variant="orange"
             size="lg"
             style={BUTTON}
@@ -60,7 +62,7 @@ export default function IntroScreen() {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, marginTop: -space.md }}>
         {step > 0 ? <BackButton onPress={() => setStep(step - 1)} night /> : <View />}
-        <TextLink tone="night" label="Skip" accessibilityHint="Goes to log in and sign up" onPress={toWelcome} />
+        <TextLink tone="night" label={t('intro.skip')} accessibilityHint={t('intro.skipHint')} onPress={toWelcome} />
       </View>
 
       <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', minHeight: HALO }}>
@@ -74,20 +76,21 @@ export default function IntroScreen() {
 
       <View style={{ gap: space.sm }}>
         <Text accessibilityRole="header" style={[type.titleLarge, { fontSize: 32, lineHeight: 35, color: colors.inverse, textAlign: 'center' }]}>
-          {slide.title}
+          {t(slide.title)}
         </Text>
-        <Text style={[type.lead, { fontSize: 18, color: colors.onNightMuted, textAlign: 'center' }]}>{slide.text}</Text>
+        <Text style={[type.lead, { fontSize: 18, color: colors.onNightMuted, textAlign: 'center' }]}>{t(slide.text)}</Text>
       </View>
     </ScreenWithFooter>
   );
 }
 
 function StepDots({ step }: { step: number }) {
+  const t = useT();
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Step ${step + 1} of ${SLIDES.length}`}
+      accessibilityLabel={t('intro.step', { step: step + 1, total: SLIDES.length })}
       style={{ flexDirection: 'row', alignSelf: 'center', gap: space.sm }}
     >
       {SLIDES.map((s, i) => (

@@ -11,6 +11,7 @@
  * points sport it doesn't change anything.
  */
 import type { Sport } from '@/features/courts/osm';
+import { t } from '@/features/i18n';
 
 export const SET_SPORTS: readonly Sport[] = ['table_tennis', 'tennis', 'volleyball', 'beachvolleyball'];
 /** Sports where a draw is a real result. */
@@ -55,18 +56,18 @@ export function isFinishedScore(score: readonly [number, number], format: ScoreF
 
 /** "Best of 3", "Decider, one set", "One game". For tags and headers. */
 export function formatLabel(format: ScoreFormat): string {
-  if (format.kind === 'points') return 'One game';
-  return format.bestOf === 1 ? 'Decider, one set' : `Best of ${format.bestOf}`;
+  if (format.kind === 'points') return t('format.oneGame');
+  return format.bestOf === 1 ? t('format.decider') : t('format.bestOf', { n: format.bestOf });
 }
 
 /** The spoken unit for one side's score: "2 sets", "1 goal", "21 points". */
 export function scoreUnit(format: ScoreFormat, value: number): string {
-  const one = format.kind === 'sets' ? 'set' : format.unit === 'goals' ? 'goal' : 'point';
-  return `${value} ${value === 1 ? one : `${one}s`}`;
+  const unit = format.kind === 'sets' ? 'format.sets' : format.unit === 'goals' ? 'format.goals' : 'format.points';
+  return t(unit, { count: value });
 }
 
 /** What "Confirm result" waits for, for its hint. */
 export function finishedScoreHint(format: ScoreFormat): string {
-  if (format.kind === 'sets') return `Set the score first. The first to ${maxScore(format)} sets wins.`;
-  return format.draws ? 'Set both scores first.' : "Set both scores first. It can't be a draw.";
+  if (format.kind === 'sets') return t('format.setsHint', { n: maxScore(format) });
+  return format.draws ? t('format.bothHint') : t('format.noDrawHint');
 }

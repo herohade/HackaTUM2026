@@ -4,6 +4,7 @@
  */
 import type { Membership } from '@/features/community/types';
 import { REQUEST_HURRY_SECONDS, type RequestStatus } from '@/features/games/requests';
+import { t } from '@/features/i18n';
 
 /** What the bottom of the screen shows: the countdown, "You're on!", or "No worries". */
 export type RequestPhase = 'waiting' | 'accepted' | 'over';
@@ -31,8 +32,8 @@ export function isHurry(secondsLeft: number): boolean {
  * label in its place would read "Go to Table tennis.", so then it names the buddy.
  */
 export function acceptedLine(buddyName: string, spotName?: string): string {
-  if (spotName) return `You're on! Go to ${spotName}.`;
-  return `You're on! Go meet ${buddyName}.`;
+  if (spotName) return t('request.onGoTo', { spot: spotName });
+  return t('request.onGoMeet', { name: buddyName });
 }
 
 /** A member of the court's community: "Regular here" under their avatar. */
@@ -46,7 +47,7 @@ export function isRegularAt(userId: string, courtId: string, members: Membership
  * the data has none.
  */
 export function buddySubline(sportLabel: string, isRegular: boolean, districtShort?: string): string {
-  if (isRegular) return `${sportLabel} · Regular here`;
+  if (isRegular) return `${sportLabel} · ${t('request.regularHere')}`;
   if (districtShort) return `${sportLabel} · ${districtShort}`;
   return sportLabel;
 }

@@ -8,14 +8,14 @@ import { Icon } from '@/components/icon';
 import { tap } from '@/components/tap';
 import type { OpenHour } from '@/features/community/open-hours';
 import type { User } from '@/features/community/types';
+import { dateFormat, useT } from '@/features/i18n';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
-const shortWeekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
 /** "Thu 18:00" */
 function shortOpenHour(oh: OpenHour): string {
   // 2023-01-01 was a Sunday, so day 1 + weekday gives that weekday.
-  return `${shortWeekday.format(new Date(2023, 0, 1 + oh.weekday))} ${oh.hour}:00`;
+  return `${dateFormat({ weekday: 'short' }).format(new Date(2023, 0, 1 + oh.weekday))} ${oh.hour}:00`;
 }
 
 const tile = {
@@ -38,6 +38,7 @@ type Props = {
 };
 
 export function SpotTiles({ courtId, openHour, host, iAmHost }: Props) {
+  const t = useT();
   const openHostTools = () => {
     tap();
     router.push({ pathname: '/host-tools/[id]', params: { id: courtId } });
@@ -46,20 +47,20 @@ export function SpotTiles({ courtId, openHour, host, iAmHost }: Props) {
   return (
     <View style={{ flexDirection: 'row', gap: space.snug }}>
       <View style={[tile, { gap: space.xxs }]}>
-        <Text style={[type.tab, { color: colors.muted }]}>Open hour</Text>
-        <Text style={[type.stat, { color: colors.text, fontSize: 18 }]}>{openHour ? shortOpenHour(openHour) : 'Not set yet'}</Text>
+        <Text style={[type.tab, { color: colors.muted }]}>{t('spot.openHour')}</Text>
+        <Text style={[type.stat, { color: colors.text, fontSize: 18 }]}>{openHour ? shortOpenHour(openHour) : t('spot.notSet')}</Text>
       </View>
 
       {iAmHost ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="You're a host. Open host tools"
+          accessibilityLabel={t('spot.hostA11y')}
           onPress={openHostTools}
           style={({ pressed }) => [tile, { flexDirection: 'row', alignItems: 'center', gap: space.snug, opacity: pressed ? 0.8 : 1 }]}
         >
           <View style={{ flex: 1 }}>
-            <Text style={[type.tab, { color: colors.muted }]}>You&apos;re a host</Text>
-            <Text style={[type.label, { color: colors.primaryText }]}>Host tools</Text>
+            <Text style={[type.tab, { color: colors.muted }]}>{t('spot.youreHost')}</Text>
+            <Text style={[type.label, { color: colors.primaryText }]}>{t('spot.hostTools')}</Text>
           </View>
           <Icon name="crown" size={22} color={colors.primaryDeep} />
         </Pressable>
@@ -67,9 +68,9 @@ export function SpotTiles({ courtId, openHour, host, iAmHost }: Props) {
         <View style={[tile, { flexDirection: 'row', alignItems: 'center', gap: space.snug }]}>
           {host ? <Avatar name={host.name} id={host.id} size={38} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={[type.tab, { color: colors.muted }]}>Host</Text>
+            <Text style={[type.tab, { color: colors.muted }]}>{t('spot.host')}</Text>
             <Text style={[type.label, { color: colors.text }]} numberOfLines={1}>
-              {host ? host.name : 'Nobody yet'}
+              {host ? host.name : t('spot.nobodyYet')}
             </Text>
           </View>
         </View>

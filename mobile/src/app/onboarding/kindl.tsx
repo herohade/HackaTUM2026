@@ -14,21 +14,23 @@ import { Kindl } from '@/components/kindl/kindl';
 import { PopIn } from '@/components/motion';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useOnboardingDraft } from '@/features/auth/onboarding';
+import { type Key, useT } from '@/features/i18n';
 import { chunky, colors, fonts, radius, space, type } from '@/theme/tokens';
 
 /** The design draws Kindl 226 wide on this screen. */
 const KINDL_SIZE = 226;
 const BUBBLE_TAIL = 18;
 
-const STEPS = [
-  { text: 'Check in at a free table or hoop near you', bg: colors.orange, fg: colors.text },
-  { text: 'Meet a buddy, play, and both tap confirm', bg: colors.mint, fg: colors.onTeal },
-  { text: 'Earn coins for you and points for your spot', bg: colors.pink, fg: colors.text },
+const STEPS: readonly { text: Key; bg: string; fg: string }[] = [
+  { text: 'kindl.step1', bg: colors.orange, fg: colors.text },
+  { text: 'kindl.step2', bg: colors.mint, fg: colors.onTeal },
+  { text: 'kindl.step3', bg: colors.pink, fg: colors.text },
 ] as const;
 
 const toHomeSpot = () => router.push('/onboarding/home-spot');
 
 export default function OnboardingKindlScreen() {
+  const t = useT();
   const draft = useOnboardingDraft();
   // Opened without signing in first (a reload, a stray link): Home sends a guest on to Welcome.
   if (!draft) return <Redirect href="/" />;
@@ -38,13 +40,13 @@ export default function OnboardingKindlScreen() {
       tone="night"
       gutter={space.xl}
       contentStyle={{ gap: space.cozy }}
-      footer={<Button label="Pack ma's! Let's go" variant="orange" size="lg" onPress={toHomeSpot} />}
+      footer={<Button label={t('kindl.go')} variant="orange" size="lg" onPress={toHomeSpot} />}
     >
       <Stack.Screen options={{ contentStyle: { backgroundColor: colors.night } }} />
       <Circles />
 
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: -space.md }}>
-        <TextLink tone="night" label="Skip intro" accessibilityHint="Goes to picking your home spot" onPress={toHomeSpot} />
+        <TextLink tone="night" label={t('kindl.skip')} accessibilityHint={t('kindl.skipHint')} onPress={toHomeSpot} />
       </View>
 
       <PopIn delay={200} style={{ alignSelf: 'center' }}>
@@ -57,7 +59,7 @@ export default function OnboardingKindlScreen() {
             boxShadow: chunky(5, colors.whiteShadow),
           }}
         >
-          <Text style={[type.cta, { color: colors.text }]}>Servus! I&apos;m Kindl.</Text>
+          <Text style={[type.cta, { color: colors.text }]}>{t('intro.title1')}</Text>
           <View
             aria-hidden
             style={{
@@ -79,7 +81,7 @@ export default function OnboardingKindlScreen() {
       </View>
 
       <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.inverse, textAlign: 'center' }]}>
-        I&apos;ll find you someone to play with
+        {t('kindl.title')}
       </Text>
 
       <View accessibilityRole="list" style={{ gap: space.sm }}>
@@ -103,7 +105,7 @@ export default function OnboardingKindlScreen() {
             >
               <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: step.fg }}>{i + 1}</Text>
             </View>
-            <Text style={[type.label, { flex: 1, fontFamily: fonts.bodyBold, color: colors.inverse }]}>{step.text}</Text>
+            <Text style={[type.label, { flex: 1, fontFamily: fonts.bodyBold, color: colors.inverse }]}>{t(step.text)}</Text>
           </View>
         ))}
       </View>

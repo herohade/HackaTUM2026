@@ -7,6 +7,7 @@ import { refreshTable, useCommunity } from '@/features/community/store';
 import { missingGameView, type MissingGame } from '@/features/games/game-on';
 import { opponentOf, type Game, type GameStatus } from '@/features/games/results';
 import { useGame, useGames } from '@/features/games/store';
+import { t } from '@/features/i18n';
 import { ME_ID } from '@/features/profile/store';
 
 /**
@@ -75,6 +76,6 @@ function useAnnounceCancelledByThem(missing: MissingGame | null): void {
   useEffect(() => {
     if (by === null) return;
     buzzNotice();
-    AccessibilityInfo.announceForAccessibility(`${by} cancelled the game.`);
+    AccessibilityInfo.announceForAccessibility(t('game.cancelledBy', { name: by }));
   }, [by]);
 }

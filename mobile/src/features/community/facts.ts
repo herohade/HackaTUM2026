@@ -3,13 +3,27 @@
  * Pure functions only; the votes themselves live in store.ts.
  */
 import type { Topic, Vote } from '@/features/community/types';
+import { t, type Key } from '@/features/i18n';
 
 export type Access = 'public' | 'restricted' | 'private';
 
+/** Labels are getters, read when shown, so they follow the app language. */
+function option<V extends string>(value: V, label: Key, hint?: Key) {
+  return {
+    value,
+    get label() {
+      return t(label);
+    },
+    get hint() {
+      return hint ? t(hint) : '';
+    },
+  };
+}
+
 export const ACCESS_OPTIONS: { value: Access; label: string; hint: string }[] = [
-  { value: 'public', label: 'Public', hint: 'Anyone can walk in and play' },
-  { value: 'restricted', label: 'Sometimes', hint: 'School or club; open to all only at certain times' },
-  { value: 'private', label: 'Private', hint: 'Members or residents only' },
+  option('public', 'access.public', 'access.publicHint'),
+  option('restricted', 'access.sometimes', 'access.sometimesHint'),
+  option('private', 'access.private', 'access.privateHint'),
 ];
 
 /**
@@ -18,16 +32,16 @@ export const ACCESS_OPTIONS: { value: Access; label: string; hint: string }[] = 
  * Custom ranges are stored as `HH-HH`, e.g. `07-21`.
  */
 export const HOURS_PRESETS: { value: string; label: string }[] = [
-  { value: '24/7', label: 'Always open' },
-  { value: 'dusk', label: '8:00 until dark' },
-  { value: 'after-school', label: 'After school and weekends' },
+  option('24/7', 'hours.always'),
+  option('dusk', 'hours.dusk'),
+  option('after-school', 'hours.afterSchool'),
 ];
 
 export function hoursLabel(value: string): string {
   const preset = HOURS_PRESETS.find((p) => p.value === value);
   if (preset) return preset.label;
   const m = /^(\d{2})-(\d{2})$/.exec(value);
-  return m ? `${Number(m[1])}:00 to ${Number(m[2])}:00` : value;
+  return m ? t('hours.range', { from: `${Number(m[1])}:00`, to: `${Number(m[2])}:00` }) : value;
 }
 
 /** Map OSM's `opening_hours` to one of our keys where it clearly matches. */

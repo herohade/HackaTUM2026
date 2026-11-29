@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PASSWORD_RULES, passwordRulesMet } from '@/features/auth/validation';
+import { useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 const SEGMENT_HEIGHT = 8;
@@ -16,6 +17,7 @@ function barColor(score: number): string {
 }
 
 export function PasswordStrength({ password }: { password: string }) {
+  const t = useT();
   const met = passwordRulesMet(password);
   const score = PASSWORD_RULES.filter(({ rule }) => met[rule]).length;
   const fill = barColor(score);
@@ -23,7 +25,7 @@ export function PasswordStrength({ password }: { password: string }) {
     <View style={{ gap: space.sm }}>
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel="Password strength"
+        accessibilityLabel={t('password.strength')}
         accessibilityValue={{ min: 0, max: PASSWORD_RULES.length, now: score }}
         style={{ flexDirection: 'row', gap: space.tight, marginTop: space.xxs }}
       >
@@ -36,7 +38,7 @@ export function PasswordStrength({ password }: { password: string }) {
           <View
             key={rule}
             accessible
-            accessibilityLabel={`${label}: ${met[rule] ? 'done' : 'not yet'}`}
+            accessibilityLabel={`${label}: ${met[rule] ? t('password.done') : t('password.notYet')}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
           >
             <View

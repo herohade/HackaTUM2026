@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
 import { tap } from '@/components/tap';
+import { useT } from '@/features/i18n';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
 const UNREAD_DOT = 10;
@@ -20,7 +21,8 @@ type Props = {
 
 /** White row with a chunky shadow: notifications in the feed, "Planned matches" on Home. */
 export function ListRow({ leading, title, subtitle, unread = false, onPress, accessibilityHint }: Props) {
-  const label = `${title}. ${subtitle}${unread ? '. Unread' : ''}`;
+  const t = useT();
+  const label = `${title}. ${subtitle}${unread ? `. ${t('feed.unread')}` : ''}`;
   const content = (
     <>
       {leading}

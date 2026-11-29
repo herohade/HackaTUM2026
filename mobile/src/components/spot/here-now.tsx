@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { Avatars } from '@/components/avatar';
 import { LiveDot } from '@/components/live-dot';
 import type { CheckIn } from '@/features/community/types';
+import { t } from '@/features/i18n';
 import { ME_ID } from '@/features/profile/store';
 import { colors, space, type } from '@/theme/tokens';
 
@@ -29,6 +30,6 @@ export function HereNow({ hereNow }: { hereNow: CheckIn[] }) {
 }
 
 function hereLine(others: number, imHere: boolean): string {
-  if (others === 0) return imHere ? 'Nobody else here right now' : 'Nobody here right now';
-  return `${others} ${others === 1 ? 'person' : 'people'} here now`;
+  if (others === 0) return imHere ? t('spot.nobodyElse') : t('spot.nobodyHere');
+  return t('spot.peopleHere', { count: others });
 }

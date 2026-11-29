@@ -12,17 +12,19 @@ import { Button } from '@/components/button';
 import { Kindl } from '@/components/kindl/kindl';
 import { goBack } from '@/components/screen-header';
 import { SheetCard } from '@/components/sheet-card';
+import { useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 const KINDL_SIZE = 120;
 
 export default function AccountNeededScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Not now"
+        accessibilityLabel={t('request.notNow')}
         onPress={goBack}
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
       />
@@ -42,15 +44,15 @@ export default function AccountNeededScreen() {
       >
         <Kindl pose="paddle" size={KINDL_SIZE} groundColor={colors.track} />
         <Text accessibilityRole="header" style={[type.title, { color: colors.text, textAlign: 'center' }]}>
-          Log in to play
+          {t('account.title')}
         </Text>
         <Text style={[type.body, { color: colors.body, textAlign: 'center' }]}>
-          Checking in, finding a buddy and joining a spot need a free account. The map stays open to everyone.
+          {t('account.text')}
         </Text>
         <View style={{ alignSelf: 'stretch', gap: space.snug, marginTop: space.tight }}>
-          <Button label="Log in" size="lg" onPress={() => router.replace('/login')} />
-          <Button label="Create an account" variant="outline" onPress={() => router.replace('/signup')} />
-          <Button label="Not now" variant="ghost" size="sm" onPress={goBack} />
+          <Button label={t('common.logIn')} size="lg" onPress={() => router.replace('/login')} />
+          <Button label={t('account.create')} variant="outline" onPress={() => router.replace('/signup')} />
+          <Button label={t('request.notNow')} variant="ghost" size="sm" onPress={goBack} />
         </View>
       </SheetCard>
     </View>

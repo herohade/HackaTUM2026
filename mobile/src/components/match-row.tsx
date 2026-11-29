@@ -7,10 +7,11 @@ import { Card } from '@/components/card';
 import { isPlaying, joinMatch, leaveMatch } from '@/features/community/store';
 import type { Level, Match } from '@/features/community/types';
 import { formatPast, formatWhen } from '@/features/courts/format';
+import { type Key, useT } from '@/features/i18n';
 import { ME_ID } from '@/features/profile/store';
 import { colors, space, type } from '@/theme/tokens';
 
-export const LEVEL_LABEL: Record<Level, string> = { casual: 'Casual', intermediate: 'Intermediate', competitive: 'Competitive' };
+export const LEVEL_LABEL: Record<Level, Key> = { casual: 'level.casual', intermediate: 'level.intermediate', competitive: 'level.competitive' };
 
 /**
  * One match as a compact row on the court page: when, what, level, host.
@@ -18,13 +19,14 @@ export const LEVEL_LABEL: Record<Level, string> = { casual: 'Casual', intermedia
  * ("Recent") just show who played.
  */
 export function MatchRow({ match, past = false }: { match: Match; past?: boolean }) {
+  const t = useT();
   const left = match.spots - match.players.length;
   const hosting = match.host.id === ME_ID;
-  const spotsLine = left > 0 ? `${left} of ${match.spots} spots open` : 'Full';
+  const spotsLine = left > 0 ? t('match.spotsOpen', { left, count: match.spots }) : t('match.full');
   const meta = [
-    past ? `${match.players.length} played` : spotsLine,
-    LEVEL_LABEL[match.level],
-    hosting ? 'your match' : `by ${match.host.name}`,
+    past ? t('match.played', { count: match.players.length }) : spotsLine,
+    t(LEVEL_LABEL[match.level]),
+    hosting ? t('match.yours') : t('match.by', { name: match.host.name }),
   ].join(' · ');
 
   return (
@@ -51,18 +53,19 @@ export function MatchRow({ match, past = false }: { match: Match; past?: boolean
 }
 
 function MatchAction({ match, hosting, full }: { match: Match; hosting: boolean; full: boolean }) {
+  const t = useT();
   if (isPlaying(match)) {
     return (
       <Button
-        label={hosting ? 'Cancel' : 'Leave'}
+        label={hosting ? t('common.cancel') : t('homeSpot.leave')}
         variant={hosting ? 'danger' : 'outline'}
         size="sm"
-        accessibilityLabel={`${hosting ? 'Cancel' : 'Leave'} ${match.title}`}
+        accessibilityLabel={hosting ? t('match.cancelA11y', { title: match.title }) : t('match.leaveA11y', { title: match.title })}
         onPress={() => leaveMatch(match.id)}
       />
     );
   }
-  return <Button label="Join" size="sm" disabled={full} accessibilityLabel={`Join ${match.title}`} onPress={() => join(match.id)} />;
+  return <Button label={t('court.join')} size="sm" disabled={full} accessibilityLabel={t('match.joinA11y', { title: match.title })} onPress={() => join(match.id)} />;
 }
 
 /** Guests are asked to log in first; Leave and Cancel only show for players. */

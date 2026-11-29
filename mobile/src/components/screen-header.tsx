@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { IconButton } from '@/components/icon-button';
+import { useT } from '@/features/i18n';
 import { colors, space, type } from '@/theme/tokens';
 
 /** Goes back, or home when there's nothing to go back to (opened from a link or notification). */
@@ -19,8 +20,9 @@ type BackProps = {
   night?: boolean;
 };
 
-export function BackButton({ label = 'Back', onPress = goBack, night = false }: BackProps) {
-  return <IconButton icon="back" accessibilityLabel={label} onPress={onPress} variant={night ? 'night' : 'card'} />;
+export function BackButton({ label, onPress = goBack, night = false }: BackProps) {
+  const t = useT();
+  return <IconButton icon="back" accessibilityLabel={label ?? t('common.back')} onPress={onPress} variant={night ? 'night' : 'card'} />;
 }
 
 type Props = {

@@ -4,6 +4,7 @@ import type { ViewStyle } from 'react-native';
 import { TabBar, TabButton } from '@/components/tab-bar';
 import { useIsGuest } from '@/features/auth/session';
 import { useMyCheckIn } from '@/features/community/store';
+import { useT } from '@/features/i18n';
 
 /**
  * TabSlot's container defaults to `flexShrink: 0` with an auto basis
@@ -23,6 +24,7 @@ const HIDDEN: ViewStyle = { display: 'none' };
  * and Ranks send them to Welcome themselves (components/auth/account-gate.tsx).
  */
 export default function TabLayout() {
+  const t = useT();
   const checkedIn = useMyCheckIn();
   const guest = useIsGuest();
 
@@ -33,13 +35,13 @@ export default function TabLayout() {
         <TabBar style={guest ? HIDDEN : undefined}>
           <TabTrigger name="index" href="/" asChild>
             {/* Live dot while you're checked in somewhere, so you don't forget to leave. */}
-            <TabButton icon="home" label="Play" live={!!checkedIn} />
+            <TabButton icon="home" label={t('tabs.play')} live={!!checkedIn} />
           </TabTrigger>
           <TabTrigger name="map" href="/map" asChild>
-            <TabButton icon="pin" label="Map" />
+            <TabButton icon="pin" label={t('tabs.map')} />
           </TabTrigger>
           <TabTrigger name="ranks" href="/ranks" asChild>
-            <TabButton icon="trophy" label="Ranks" />
+            <TabButton icon="trophy" label={t('tabs.ranks')} />
           </TabTrigger>
         </TabBar>
       </TabList>
