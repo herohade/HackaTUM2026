@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { LiveDot } from '@/components/live-dot';
 import { tap } from '@/components/tap';
 import { useIsGuest } from '@/features/auth/session';
+import { t } from '@/features/i18n';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
 /** Height of the bar above the bottom safe area. */
@@ -81,7 +82,7 @@ export function TabButton({
     <Pressable
       {...rest}
       accessibilityRole="tab"
-      accessibilityLabel={live ? `${label}, checked in` : label}
+      accessibilityLabel={live ? t('tabs.checkedIn', { label }) : label}
       // aria-selected so react-native-web (which ignores accessibilityState) marks the current tab too.
       aria-selected={isFocused}
       onPress={(e) => {

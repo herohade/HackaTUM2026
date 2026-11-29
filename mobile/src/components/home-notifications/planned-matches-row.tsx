@@ -4,6 +4,7 @@ import { IconTile } from '@/components/home-notifications/icon-tile';
 import { ListRow } from '@/components/home-notifications/list-row';
 import { isPlaying, isUpcoming, useCommunity, useNow } from '@/features/community/store';
 import { plannedMatchesLine } from '@/features/home/home-cards';
+import { useT } from '@/features/i18n';
 
 /**
  * The way to the scheduled matches list (/matches), which has no design
@@ -11,6 +12,7 @@ import { plannedMatchesLine } from '@/features/home/home-cards';
  * quests to keep the list reachable.
  */
 export function PlannedMatchesRow() {
+  const t = useT();
   const { matches } = useCommunity();
   const now = useNow();
   let playing = 0;
@@ -23,9 +25,9 @@ export function PlannedMatchesRow() {
   return (
     <ListRow
       leading={<IconTile icon="clock" tone="primary" />}
-      title="Planned matches"
+      title={t('home.plannedMatches')}
       subtitle={plannedMatchesLine(playing, open)}
-      accessibilityHint="Opens the list of planned matches"
+      accessibilityHint={t('home.plannedMatchesHint')}
       onPress={() => router.push('/matches')}
     />
   );

@@ -7,6 +7,7 @@ import type { Court } from '@/features/courts/osm';
 import type { BuddyRequest } from '@/features/games/requests';
 import { acceptRequest, declineRequest } from '@/features/games/store';
 import { answerRefusalText, pendingRequestText } from '@/features/home/home-feed';
+import { useT } from '@/features/i18n';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 const AVATAR_SIZE = 46;
@@ -25,6 +26,7 @@ type Props = {
  * shows "You're on!".
  */
 export function RequestCard({ request, court, now, onMessage }: Props) {
+  const t = useT();
   const text = pendingRequestText(request, court, now);
   const name = request.from.name;
 
@@ -63,15 +65,15 @@ export function RequestCard({ request, court, now, onMessage }: Props) {
       </View>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button
-          label="Accept"
+          label={t('request.accept')}
           variant="orange"
           size="sm"
-          accessibilityHint={`Starts a game with ${name}`}
+          accessibilityHint={t('request.acceptHint', { name })}
           onPress={accept}
           depth={0}
           style={{ flex: 1, paddingHorizontal: space.sm }}
         />
-        <Button label="Not now" variant="outlineNight" size="sm" onPress={decline} style={{ flex: 1, paddingHorizontal: space.sm }} />
+        <Button label={t('request.notNow')} variant="outlineNight" size="sm" onPress={decline} style={{ flex: 1, paddingHorizontal: space.sm }} />
       </View>
     </View>
   );

@@ -15,6 +15,7 @@ import type { Court } from '@/features/courts/osm';
 import { useCourt, useCourts } from '@/features/courts/use-courts';
 import { checkInRefusalText, type CheckInRefusal } from '@/features/games/check-in-flow';
 import { homeSpotLine } from '@/features/home/home-cards';
+import { useT } from '@/features/i18n';
 import { useHomeSpotId } from '@/features/profile/use-home-spot';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -75,6 +76,7 @@ const bundledSnapshot = snapshot as readonly Court[];
 
 /** The purple "Your home spot" card: who's there, the open hour, and Check in. */
 export function HomeSpotCard({ onMessage }: Props) {
+  const t = useT();
   const id = useHomeSpotId();
   const court = useCourt(id);
   const courts = useCourts();
@@ -87,17 +89,18 @@ export function HomeSpotCard({ onMessage }: Props) {
       return <LoadingSpot />;
     case 'unavailable':
       // No "Pick it again" here: the spot is probably fine, only the map didn't load.
-      return <NoHomeSpot title="Can't load your home spot right now" line="The court map didn't load. Try again later." />;
+      return <NoHomeSpot title={t('homeSpot.cantLoad')} line={t('homeSpot.cantLoadLine')} />;
     case 'lost':
-      return <NoHomeSpot title="We can't find your home spot" line="It's no longer on the map." action="Pick it again" />;
+      return <NoHomeSpot title={t('homeSpot.lost')} line={t('homeSpot.lostLine')} action={t('homeSpot.pickAgain')} />;
     case 'none':
-      return <NoHomeSpot title="No home spot yet" line="Your first check-in at a spot makes it yours." action="Find a spot" />;
+      return <NoHomeSpot title={t('homeSpot.none')} line={t('homeSpot.noneLine')} action={t('homeSpot.findSpot')} />;
   }
 }
 
 type Cta = { label: string; run: () => void };
 
 function HomeSpot({ court, onMessage }: { court: Court } & Props) {
+  const t = useT();
   const { checkIn, checkInAnyway } = useCheckIn({ navigate: 'push' });
   const liveCounts = useLiveCounts();
   const openHour = useOpenHour(court.id);
@@ -120,10 +123,10 @@ function HomeSpot({ court, onMessage }: { court: Court } & Props) {
 
   // Checked in already, the same call skips straight to finding a buddy (check-in-flow.ts).
   const main: Cta = {
-    label: checkedIn ? `Find a buddy at ${name}` : `Check in at ${name}`,
+    label: checkedIn ? t('homeSpot.findBuddyAt', { name }) : t('homeSpot.checkInAt', { name }),
     run: () => handleRefusal(checkIn(court)),
   };
-  const leave: Cta = { label: `Leave ${name}`, run: checkOut };
+  const leave: Cta = { label: t('homeSpot.leaveSpot', { name }), run: checkOut };
   const openSpot = () => router.push({ pathname: '/court/[id]', params: { id: court.id } });
 
   return (
@@ -136,7 +139,7 @@ function HomeSpot({ court, onMessage }: { court: Court } & Props) {
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md }}>
               <SpotText title={name} line={line} underline style={{ flex: 1 }} />
-              <Button label="Check in" accessibilityLabel={main.label} variant="orange" size="sm" onPress={main.run} style={ctaStyle} />
+              <Button label={t('homeSpot.checkIn')} accessibilityLabel={main.label} variant="orange" size="sm" onPress={main.run} style={ctaStyle} />
             </View>
           )}
         </SpotFrame>
@@ -157,10 +160,11 @@ function HomeSpot({ court, onMessage }: { court: Court } & Props) {
  * as custom actions too (iOS hides an accessible element's children).
  */
 function OpenSpotPressable({ onOpen, actions, children }: { onOpen: () => void; actions: Cta[]; children: ReactNode }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Opens your home spot's page"
+      accessibilityHint={t('homeSpot.opensPage')}
       accessibilityActions={[{ name: 'activate' }, ...actions.map((a) => ({ name: a.label, label: a.label }))]}
       onAccessibilityAction={(e) => {
         const action = actions.find((a) => a.label === e.nativeEvent.actionName);
@@ -179,13 +183,14 @@ function OpenSpotPressable({ onOpen, actions, children }: { onOpen: () => void; 
 }
 
 function SpotHeader({ here }: { here: number }) {
+  const t = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
       <Eyebrow />
       {here > 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.tight }}>
           <LiveDot />
-          <Text style={[type.caption, { fontFamily: fonts.bodyHeavy, color: colors.inverse }]}>{here} playing now</Text>
+          <Text style={[type.caption, { fontFamily: fonts.bodyHeavy, color: colors.inverse }]}>{t('homeSpot.playingNow', { count: here })}</Text>
         </View>
       ) : null}
     </View>
@@ -194,12 +199,13 @@ function SpotHeader({ here }: { here: number }) {
 
 /** You're at your home spot: find someone to play, or leave. */
 function CheckedInBody({ name, line, findBuddy, leave }: { name: string; line: string; findBuddy: Cta; leave: Cta }) {
+  const t = useT();
   return (
     <>
       <SpotText title={name} line={line} underline />
       <SlideIn distance={14} duration={350} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Button
-          label="Find a buddy"
+          label={t('homeSpot.findBuddy')}
           accessibilityLabel={findBuddy.label}
           variant="orange"
           size="sm"
@@ -207,7 +213,7 @@ function CheckedInBody({ name, line, findBuddy, leave }: { name: string; line: s
           style={[ctaStyle, { flex: 1 }]}
         />
         <Button
-          label="Leave"
+          label={t('homeSpot.leave')}
           accessibilityLabel={leave.label}
           variant="ghostNight"
           size="sm"
@@ -236,9 +242,10 @@ function NoHomeSpot({ title, line, action }: { title: string; line: string; acti
 
 /** Placeholder bars while your check-ins or the live courts load, so "No home spot yet" or "lost" never flashes first. */
 function LoadingSpot() {
+  const t = useT();
   return (
     <SpotFrame>
-      <View accessible accessibilityLabel="Loading your home spot" style={{ gap: space.md }}>
+      <View accessible accessibilityLabel={t('homeSpot.loading')} style={{ gap: space.md }}>
         <Eyebrow />
         <Blink duration={1200} style={{ gap: space.sm }}>
           <View style={{ width: '60%', height: 22, borderRadius: radius.xs, backgroundColor: colors.primaryDeep }} />
@@ -258,7 +265,8 @@ function SpotFrame({ children }: { children: ReactNode }) {
 }
 
 function Eyebrow() {
-  return <Text style={[type.eyebrow, { color: colors.onNightMuted }]}>Your home spot</Text>;
+  const t = useT();
+  return <Text style={[type.eyebrow, { color: colors.onNightMuted }]}>{t('profile.yourHomeSpot')}</Text>;
 }
 
 /** `underline`: the spot's name reads as a link to its page, as in the design. */

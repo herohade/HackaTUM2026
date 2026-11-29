@@ -19,6 +19,7 @@ import type { BuddyRequest } from '@/features/games/requests';
 import type { ResumeTarget } from '@/features/games/resume';
 import { usePendingRequests } from '@/features/games/store';
 import { timeAgo } from '@/features/home/home-feed';
+import { t } from '@/features/i18n';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
 
 const ART_SIZE = 56;
@@ -66,26 +67,26 @@ function resumeText(target: ResumeTarget, spot: string | undefined, now: number)
   const name = target.opponentName;
   if (target.screen === 'game') {
     return {
-      eyebrow: 'Game on',
-      title: `Game on with ${name}`,
-      subtitle: placeAndWhen(spot, 'started', timeAgo(target.since, now)),
-      cta: 'Back to the game',
-      hint: 'Opens the game with its clock',
+      eyebrow: t('resume.gameOn'),
+      title: t('resume.gameOnWith', { name }),
+      subtitle: placeAndWhen(spot, t('resume.started', { ago: timeAgo(target.since, now) })),
+      cta: t('resume.backToGame'),
+      hint: t('resume.backToGameHint'),
     };
   }
   return {
-    eyebrow: 'Score to confirm',
-    title: `${name} entered the score`,
-    subtitle: placeAndWhen(spot, 'entered', timeAgo(target.since, now)),
-    cta: 'Confirm it',
-    hint: `Opens the result ${name} entered`,
+    eyebrow: t('resume.scoreToConfirm'),
+    title: t('resume.enteredScore', { name }),
+    subtitle: placeAndWhen(spot, t('resume.entered', { ago: timeAgo(target.since, now) })),
+    cta: t('resume.confirmIt'),
+    hint: t('resume.confirmItHint', { name }),
   };
 }
 
 /** "Westpark tables · started 12 min ago", or "Started 12 min ago" without a spot name. */
-function placeAndWhen(spot: string | undefined, verb: string, ago: string): string {
-  if (spot) return `${spot} · ${verb} ${ago}`;
-  return `${verb.charAt(0).toUpperCase()}${verb.slice(1)} ${ago}`;
+function placeAndWhen(spot: string | undefined, when: string): string {
+  if (spot) return `${spot} · ${when}`;
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
 }
 
 function ResumeCard({ target }: { target: ResumeTarget }) {
