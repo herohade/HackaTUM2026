@@ -35,7 +35,7 @@ The rules and their numbers live in one file: `mobile/src/features/points/rules.
 
 ## Tech stack
 
-- **App:** [Expo](https://expo.dev) SDK 58, React Native, TypeScript, Expo Router, `react-native-maps` with `supercluster`, TanStack Query, Expo Notifications.
+- **App:** [Expo](https://expo.dev) SDK 58, React Native, TypeScript, Expo Router, `@maplibre/maplibre-react-native` (OpenFreeMap tiles, no API key) with `supercluster`, TanStack Query, Expo Notifications.
 - **Backend:** Node 22 (built-in `node:sqlite` and TypeScript support), SQLite, WebSocket (`ws`) for live updates, Expo push. No other runtime dependencies.
 - **Data:** OpenStreetMap via the Overpass API, and the City of Munich's open playground data.
 - **Deploy and CI:** Docker image on GitHub Container Registry, GitHub Actions.

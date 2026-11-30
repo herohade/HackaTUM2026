@@ -16,8 +16,8 @@ import { useT } from '@/features/i18n';
 import { colors, radius, shadow, space, type } from '@/theme/tokens';
 
 /**
- * The Map tab without a map (web, or an Android build without a Google Maps
- * key; see features/courts/map-support.ts): every spot as a list (FlatList
+ * The Map tab without a map (Expo Go; see
+ * features/courts/map-support.ts): every spot as a list (FlatList
  * renders only what's on screen), people here now first, then nearest. Same
  * props as the map; flying (`focus`) has no meaning here.
  */

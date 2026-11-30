@@ -2,7 +2,7 @@
  * Design "3 Map": every spot on the map (grouped when zoomed out), search,
  * filter chips, and a card for the selected spot with check-in and directions.
  * With nothing selected, "N playing now" opens the list of where people are
- * playing (it follows the filters). Without a map (web, APK without a Google Maps key) it's a list (court-list.tsx).
+ * playing (it follows the filters). Without a map (Expo Go) it's a list (court-list.tsx).
  * Opened with `?court=<id>` it shows that spot; with `?sport=<sport>` it starts filtered on that sport
  * (Home's sport cards); with `?search=1` it focuses the search ("Location is off").
  */
