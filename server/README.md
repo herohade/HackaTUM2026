@@ -40,6 +40,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 | `POST /auth/anonymous` | New anonymous account → `{ user, token }` (older clients, tests). Max 30 per IP per hour. |
 | `GET /me`, `POST /me/name`, `POST /me/home`, `POST /me/avatar` | Who you are; change your display name, home spot, avatar colour |
 | `GET /state?tables=members,checkIns,matches,votes,photos,buddyRequests,games` | Community data (check-ins, matches, games from the last 30 days; buddy requests only your own) |
+| `GET /courts` | The court list for the map (no token): OpenStreetMap's answer, cached in SQLite and refreshed in the background at most once a day |
 | `POST /courts` | Copy of an OSM court the first time someone uses it. First writer wins, so a court can't be moved later. |
 | `POST`/`DELETE /courts/:id/members` | Join / leave a court's community |
 | `POST /check-ins`, `POST /check-out` | Check in with the phone's position; the server decides **verified** (within 150 m). The position is never stored. |
@@ -54,7 +55,9 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 | `GET /health` | Liveness check |
 | `WS /realtime?token=…` | Sends `{"type":"changed","tables":[…]}` after every change; the app reloads those tables |
 
-Every route except `/auth/signup`, `/auth/login`, `/auth/anonymous`, `GET /photos/:id` and `/health` needs `Authorization: Bearer <token>`. You can only change your own data.
+Every route except `/auth/signup`, `/auth/login`, `/auth/anonymous`, `GET /courts`, `GET /photos/:id` and `/health` needs `Authorization: Bearer <token>`. You can only change your own data.
+
+**Court cache.** Every app start used to send the full Overpass query from the phone (17–46 s, and the public server asks an app's users for under ~100 queries a day). Now `GET /courts` answers from one cached row in SQLite (`courts_cache`), and a background refresh asks Overpass at most once a day. Until the first refresh lands (or for good, if Overpass is unreachable) it serves the snapshot bundled in `mobile/src/data/`, so the app is never without courts. The refresh also copies each court into the `courts` table, so its foreign keys resolve without a `POST /courts` first. The data comes from the same functions as the app's (`mobile/src/features/courts/osm.ts`), which the Docker image ships (build context: repository root).
 
 **Push:** after a verified check-in, the server sends an Expo push to every other member of that court. For phones to get push tokens, give the app an EAS project id once: `cd mobile && npx eas-cli init`. iOS works in Expo Go; Android needs a development build, because Expo Go can't receive push there. Without push, the app still shows in-app notifications while it's open.
 

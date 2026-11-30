@@ -12,6 +12,9 @@ const TOKEN_KEY = 'munich-sports.token';
 
 export const apiEnabled = base != null;
 
+/** The backend's address (no trailing slash); null in demo mode. */
+export const apiUrl = base;
+
 /** Your account's session token survives restarts (localStorage is SQLite-backed on phones). None: a guest. */
 export const session = {
   get: (): string | null => {
