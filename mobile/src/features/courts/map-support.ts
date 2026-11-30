@@ -1,17 +1,15 @@
 import { isRunningInExpoGo } from 'expo';
 
 /**
- * Whether this build can draw the real map (react-native-maps).
+ * Whether this build can draw the real map (MapLibre, with OpenFreeMap's
+ * OpenStreetMap tiles; no API key anywhere).
  *
- * - Web: never; react-native-maps has no web build.
- * - iOS: always (Apple Maps needs no key).
- * - Android: Google Maps needs an API key in the build. Expo Go brings its own;
- *   our own builds (the APK) have none and would crash when the map opens. Set
- *   EXPO_PUBLIC_GOOGLE_MAPS=1 when building with `android.config.googleMaps.apiKey`
- *   in app.json (the key itself isn't readable at runtime).
+ * - Web: yes, via maplibre-gl (components/court-map.web.tsx).
+ * - iOS and Android: every build of ours has the native map, except Expo Go,
+ *   which does not ship MapLibre's native module (react-native-maps worked
+ *   there through Expo Go's own Google Maps key). Develop with a dev build
+ *   (`npx expo run:android`, `npx expo run:ios`) to see the map.
  *
- * Without a map, the Map tab shows every spot as a list (components/court-list.tsx).
+ * Without a map (Expo Go), the Map tab shows every spot as a list (components/court-list.tsx).
  */
-export const HAS_MAP =
-  process.env.EXPO_OS === 'ios' ||
-  (process.env.EXPO_OS === 'android' && (isRunningInExpoGo() || process.env.EXPO_PUBLIC_GOOGLE_MAPS === '1'));
+export const HAS_MAP = !isRunningInExpoGo();
