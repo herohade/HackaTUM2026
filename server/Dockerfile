@@ -9,12 +9,17 @@
 #   directly (type stripping, Node >= 22.18), so there is no build step.
 #
 # Data (SQLite database and uploaded photos) lives in /data: mount a volume.
+#
+# The build context is the repository root (docker build -f server/Dockerfile .),
+# because the server shares the app's court-data pipeline: osm.ts (which has no
+# runtime imports) and the two bundled JSONs in mobile/src/data/, used by the
+# GET /courts cache (src/courts-cache.ts).
 
 ARG NODE_VERSION=22
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && mkdir -p /data/photos
 
@@ -27,8 +32,12 @@ ENV NODE_ENV=production \
     PHOTOS_DIR=/data/photos
 COPY --from=deps --chown=nonroot:nonroot /data /data
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json ./
-COPY src ./src
+COPY server/package.json ./package.json
+COPY server/src ./src
+# The court-data files src/courts-cache.ts reads via ../../mobile/… .
+COPY mobile/src/features/courts/osm.ts ./mobile/src/features/courts/osm.ts
+COPY mobile/src/data/city-courts.json ./mobile/src/data/city-courts.json
+COPY mobile/src/data/courts-snapshot.json ./mobile/src/data/courts-snapshot.json
 USER nonroot
 VOLUME ["/data"]
 EXPOSE 8787

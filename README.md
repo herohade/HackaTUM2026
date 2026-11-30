@@ -131,7 +131,7 @@ The workflow runs only while the repository variable `ANDROID_RELEASE_ENABLED` i
 | [OpenStreetMap](https://www.openstreetmap.org) via Overpass | Courts and pitches for all eight sports, including table-tennis tables tagged in several ways | © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright) |
 | [Öffentliche Spielplätze München](https://opendata.muenchen.de/dataset/oeffentliche-spielplaetze-muenchen) (Landeshauptstadt München, Baureferat) | Playgrounds with table tennis | [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0); we filter it to table tennis and merge it with OpenStreetMap |
 
-Both sources are merged by `buildCourts` in `mobile/src/features/courts/osm.ts`; a city playground within 100 m of an OpenStreetMap table counts as the same place. The app loads fresh data from Overpass on start and shows the bundled snapshot (`mobile/src/data/*.json`, a database derived from OpenStreetMap and available under the ODbL) meanwhile. The credits are in `SOURCE_CREDITS` and `MAP_CREDIT` in the same file and are shown wherever court data appears.
+Both sources are merged by `buildCourts` in `mobile/src/features/courts/osm.ts`; a city playground within 100 m of an OpenStreetMap table counts as the same place. The app loads the court list from the backend (`GET /courts`), which caches OpenStreetMap's answer and refreshes it in the background at most once a day; without a backend it asks Overpass directly and shows the bundled snapshot (`mobile/src/data/*.json`, a database derived from OpenStreetMap and available under the ODbL) meanwhile. The credits are in `SOURCE_CREDITS` and `MAP_CREDIT` in the same file and are shown wherever court data appears.
 
 Coverage on 2026-11-28: 517 table-tennis spots in and around Munich (682 counted tables at 462 spots, plus 55 playgrounds with table tennis but no table count). Compared with the crowd-sourced pingpongmap.net, 57.7% of its spots have one of ours within 100 m, up from 51.2% with OpenStreetMap pitches alone. Most of the rest is in no open source we may use.
 
@@ -144,7 +144,6 @@ Coverage on 2026-11-28: 517 table-tennis spots in and around Munich (682 counted
 - Repair reports stay in the app; they are not sent to the city.
 - Push to phones needs an EAS project id (`cd mobile && npx eas-cli init`); Android push needs a development build. In-app notifications work without it.
 - A court's district comes from the nearest hand-placed district centre, not the official boundaries.
-- For real use, the court snapshot should be built once a day in CI and served as a static file instead of every phone querying Overpass (it asks for fewer than about 100 queries a day).
 
 ## Contributing
 

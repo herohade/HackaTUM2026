@@ -11,6 +11,7 @@ import {
   type CourtPoint,
   type OverpassResponse,
 } from '@/features/courts/osm';
+import { apiUrl } from '@/lib/api';
 
 // Both files are written by scripts/fetch-courts.mjs from the same functions.
 const SNAPSHOT = snapshot as Court[];
@@ -20,6 +21,32 @@ const CITY_POINTS = cityPoints as CourtPoint[];
  * 2026-11-28). The bundled snapshot is on screen meanwhile, so waiting is cheap.
  */
 const TIMEOUT_MS = 45000;
+/** The backend answers from its cache, so this only guards a hung connection. */
+const BACKEND_TIMEOUT_MS = 10000;
+
+/**
+ * One cheap call to our backend, which caches the Overpass answer and refreshes
+ * it at most once a day (server/src/courts-cache.ts). Null: no backend (demo
+ * mode), or it can't answer either.
+ */
+async function fetchFromBackend(): Promise<Court[] | null> {
+  if (!apiUrl) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BACKEND_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${apiUrl}/courts`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = (await res.json()) as { courts?: Court[] };
+    if (!Array.isArray(json.courts) || json.courts.length === 0) return null;
+    await whenIdle();
+    return json.courts;
+  } catch (e) {
+    console.warn('Backend /courts failed:', e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function fetchFrom(url: string): Promise<Court[]> {
   const controller = new AbortController();
@@ -59,6 +86,16 @@ function whenIdle(): Promise<void> {
 const IDLE_TIMEOUT_MS = 5000;
 
 async function fetchCourts(): Promise<Court[]> {
+  // With a backend this is one cheap call; only without one (or when it can't
+  // answer either) does the phone ask Overpass itself, which asks an app's users
+  // for under ~100 queries a day.
+  const cached = await fetchFromBackend();
+  if (cached) return cached;
+  return fetchFromOverpass();
+}
+
+/** Direct from Overpass: the demo-mode path, and the fallback when the backend can't answer either. */
+async function fetchFromOverpass(): Promise<Court[]> {
   for (const url of OVERPASS_URLS) {
     try {
       const courts = await fetchFrom(url);

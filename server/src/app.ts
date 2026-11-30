@@ -7,6 +7,8 @@
  * read community data; you can only change your own.
  * Realtime: clients connect to /realtime?token=…; after every write the server
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
+ * Courts: GET /courts (no token) answers from the Overpass cache in
+ * courts-cache.ts and refreshes it in the background at most once a day.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,6 +17,7 @@ import { join } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 import { DUMMY_HASH, hashPassword, normaliseEmail, passwordProblem, verifyPassword } from './accounts.ts';
+import { CourtsCache, type Court } from './courts-cache.ts';
 import { tx, type Db } from './db.ts';
 import { sendPush } from './push.ts';
 
@@ -47,6 +50,10 @@ type Options = {
    * comes through the proxy, or anyone could pick their own IP.
    */
   trustProxy?: boolean;
+  /** How GET /courts gets fresh court data; the tests inject a fast fake. */
+  courtsFetch?: () => Promise<Court[]>;
+  /** For the tests: how old the /courts cache may get before a refresh starts. Default 24 h. */
+  courtsTtlMs?: number;
 };
 
 class HttpError extends Error {
@@ -154,6 +161,7 @@ export function createApp(db: Db, opts: Options) {
   const limitLogins = rateLimit(20, 15 * 60000);
   const limitLoginEmail = rateLimit(10, 15 * 60000);
   const limitPhotos = rateLimit(10, 3600000);
+  const courtsCache = new CourtsCache(db, { fetchCourts: opts.courtsFetch, ttlMs: opts.courtsTtlMs });
   mkdirSync(opts.photosDir, { recursive: true });
   const photoFile = (id: string, mime: string) => join(opts.photosDir, `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`);
 
@@ -811,6 +819,13 @@ export function createApp(db: Db, opts: Options) {
       if (req.method === 'OPTIONS') return send(204, null);
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { ok: true });
+
+      // The court list is public: the map shows courts before (and without) signing in.
+      // The answer comes from the cache instantly; a refresh runs in the background if due.
+      if (req.method === 'GET' && url.pathname === '/courts') {
+        courtsCache.refreshIfNeeded();
+        return send(200, courtsCache.current());
+      }
 
       // Photo files are public by their unguessable id, so <Image> can load them without headers.
       const photoMatch = req.method === 'GET' ? /^\/photos\/([0-9a-f-]{36})$/.exec(url.pathname) : null;

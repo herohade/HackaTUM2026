@@ -28,6 +28,15 @@ create table if not exists courts (
   created_at integer not null
 );
 
+-- The court list behind GET /courts: what the last refresh from OpenStreetMap
+-- answered (see src/courts-cache.ts). One row (id = 1); 'data' is the JSON the
+-- app receives.
+create table if not exists courts_cache (
+  id integer primary key check (id = 1),
+  data text not null,
+  fetched_at integer not null
+);
+
 create table if not exists memberships (
   court_id text not null references courts (id) on delete cascade,
   user_id text not null references users (id) on delete cascade,

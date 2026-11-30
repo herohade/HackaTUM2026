@@ -107,8 +107,9 @@ export const MUNICH_BBOX = [48.061, 11.36, 48.275, 11.723] as const;
 
 /**
  * Public Overpass instances, tried in order. overpass-api.de asks regular users
- * (all of an app's users together) for under ~100 queries a day; a production
- * app should serve a daily snapshot instead (README).
+ * (all of an app's users together) for under ~100 queries a day, which is why
+ * the backend caches the answer (server/src/courts-cache.ts); only phones
+ * without a backend call these directly.
  */
 export const OVERPASS_URLS = [
   'https://overpass-api.de/api/interpreter',

@@ -1,8 +1,12 @@
 {
   "compilerOptions": {
     "target": "es2023",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    // esnext/bundler, not nodenext: src/courts-cache.ts imports the app's
+    // ../mobile osm.ts, and mobile/package.json has no "type": "module", so under
+    // nodenext that file is read as CommonJS and its `export` declarations fail
+    // under verbatimModuleSyntax. The server itself is ESM ("type": "module").
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,

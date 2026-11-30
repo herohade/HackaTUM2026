@@ -1,0 +1,24 @@
+# The image is the server plus the court-data files it shares with the app
+# (server/src/courts-cache.ts). Everything else, especially node_modules, stays
+# out of the build context. The context is the repository root, so the parents
+# of the re-included mobile files are un-ignored one level at a time.
+*
+!server/package.json
+!server/package-lock.json
+!server/src/
+server/src/seed.ts
+server/node_modules
+server/data
+!mobile/
+mobile/*
+!mobile/src/
+mobile/src/*
+!mobile/src/features/
+mobile/src/features/*
+!mobile/src/features/courts/
+mobile/src/features/courts/*
+!mobile/src/features/courts/osm.ts
+!mobile/src/data/
+mobile/src/data/*
+!mobile/src/data/city-courts.json
+!mobile/src/data/courts-snapshot.json
