@@ -144,6 +144,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # The image must boot and serve: the court-cache files live at /mobile in the
+      # image (courts-cache.ts reads ../../mobile from /app/src) — a wrong COPY path
+      # builds fine but crashes on start, so smoke-test GET /courts here.
+      - name: Smoke-test the image (boot + GET /courts)
+        run: |
+          docker run -d --name smoke -p 18787:8787 -v smoke-data:/data scan:${{ github.sha }}
+          trap 'docker rm -f smoke >/dev/null 2>&1; docker volume rm -f smoke-data >/dev/null 2>&1' EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18787/health >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:18787/health | grep -q '"ok":true'
+          courts=$(curl -sf http://127.0.0.1:18787/courts | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(j.courts.length)})")
+          echo "GET /courts answered with $courts courts"
+          test "$courts" -gt 100
+
       - name: Scan for vulnerabilities
         uses: aquasecurity/trivy-action@0.35.0
         with:

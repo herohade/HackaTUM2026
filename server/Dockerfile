@@ -34,10 +34,11 @@ COPY --from=deps --chown=nonroot:nonroot /data /data
 COPY --from=deps /app/node_modules ./node_modules
 COPY server/package.json ./package.json
 COPY server/src ./src
-# The court-data files src/courts-cache.ts reads via ../../mobile/… .
-COPY mobile/src/features/courts/osm.ts ./mobile/src/features/courts/osm.ts
-COPY mobile/src/data/city-courts.json ./mobile/src/data/city-courts.json
-COPY mobile/src/data/courts-snapshot.json ./mobile/src/data/courts-snapshot.json
+# The court-data files src/courts-cache.ts reads via ../../mobile/… : from
+# /app/src that resolves to /mobile, so the copies go to absolute /mobile/… .
+COPY mobile/src/features/courts/osm.ts /mobile/src/features/courts/osm.ts
+COPY mobile/src/data/city-courts.json /mobile/src/data/city-courts.json
+COPY mobile/src/data/courts-snapshot.json /mobile/src/data/courts-snapshot.json
 USER nonroot
 VOLUME ["/data"]
 EXPOSE 8787
