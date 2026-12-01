@@ -10,7 +10,7 @@ import { Text, View } from 'react-native';
 
 import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
-import { Mascot } from '@/components/mascot/mascot';
+import { Mascot, mascotIntroTitle } from '@/components/mascot/mascot';
 import { PopIn } from '@/components/motion';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useOnboardingDraft } from '@/features/auth/onboarding';
@@ -59,7 +59,7 @@ export default function OnboardingMascotScreen() {
             boxShadow: chunky(5, colors.whiteShadow),
           }}
         >
-          <Text style={[type.cta, { color: colors.text }]}>{t('intro.title1')}</Text>
+          <Text style={[type.cta, { color: colors.text }]}>{t(mascotIntroTitle)}</Text>
           <View
             aria-hidden
             style={{
