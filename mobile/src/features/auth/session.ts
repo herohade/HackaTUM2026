@@ -12,8 +12,9 @@
  * ends the session through `endSession` below.
  */
 import { createLocalAccount, logInLocal, type LocalAccount } from '@/features/auth/accounts';
-import { clearOnboarding, signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
+import { accountEmail, clearOnboarding, signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
 import { normalizeEmail } from '@/features/auth/validation';
+import { forgetWardrobe } from '@/features/coins/wardrobe';
 import * as backend from '@/features/community/backend';
 import { startCommunity, stopCommunity } from '@/features/community/store';
 import { isSignedIn } from '@/features/profile/profile';
@@ -179,12 +180,14 @@ export type DeleteAccountResult = { ok: true } | { ok: false; reason: 'wrong-pas
  */
 export async function deleteAccount(password: string): Promise<DeleteAccountResult> {
   if (!backend.backendEnabled) return { ok: false, reason: 'unavailable' };
+  const email = accountEmail();
   try {
     await backend.deleteAccount(password);
   } catch (e) {
     if (e instanceof ApiError && e.status === 403) return { ok: false, reason: 'wrong-password' };
     return unavailable('Deleting the account', e);
   }
+  if (email) forgetWardrobe(email);
   // The session is gone on the server and on this phone; this ends the rest (profile, community data).
   signOut();
   return { ok: true };
