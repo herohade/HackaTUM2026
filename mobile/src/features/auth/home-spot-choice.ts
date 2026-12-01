@@ -32,8 +32,8 @@ export const SPORT_CHOICES: readonly { choice: SportChoice; label: string }[] = 
   },
 ];
 
-/** The design starts with table tennis on. */
-export const DEFAULT_SPORT_CHOICES: ReadonlySet<SportChoice> = new Set<SportChoice>(['table_tennis']);
+/** Starts on "Anything": the app has no favourite sport. (The design started with table tennis on.) */
+export const DEFAULT_SPORT_CHOICES: ReadonlySet<SportChoice> = new Set<SportChoice>(['anything']);
 
 /** Spots shown at first, and how many "Show more spots" adds. */
 export const SPOTS_PAGE = 3;
@@ -46,10 +46,18 @@ export function sportMatches(choices: ReadonlySet<SportChoice>, sport: Sport): b
   return (choices as ReadonlySet<string>).has(sport);
 }
 
+/**
+ * "Anything" and the sports exclude each other: picking a sport turns "Anything" off, picking
+ * "Anything" turns the sports off, and with the last sport off "Anything" is on again. So the
+ * toggles always show what the list is filtered by.
+ */
 export function toggleChoice(choices: ReadonlySet<SportChoice>, choice: SportChoice): Set<SportChoice> {
+  if (choice === 'anything') return new Set<SportChoice>(['anything']);
   const next = new Set(choices);
+  next.delete('anything');
   if (next.has(choice)) next.delete(choice);
   else next.add(choice);
+  if (next.size === 0) next.add('anything');
   return next;
 }
 

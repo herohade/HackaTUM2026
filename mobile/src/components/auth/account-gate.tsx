@@ -19,6 +19,6 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const draft = useOnboardingDraft();
   if (isSignedIn(profile)) return children;
   if (restoring) return null;
-  if (draft) return <Redirect href="/onboarding/kindl" />;
+  if (draft) return <Redirect href="/onboarding/mascot" />;
   return <Redirect href={hasSeenIntro() ? '/welcome' : '/intro'} />;
 }

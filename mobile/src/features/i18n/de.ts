@@ -1051,11 +1051,11 @@ export const de: Dict = {
   'kindl.pose.paddle': 'Kindl hält einen Tischtennisschläger',
   'kindl.pose.basketball': 'Kindl hält einen Basketball',
   // Der Meetball-Ball, das andere Maskottchen (EXPO_PUBLIC_MASCOT=ball)
-  'intro.title1.ball': 'Servus! Willkommen bei Meetball.',
-  'ball.pose.default': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband',
-  'ball.pose.joy': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, springt vor Freude',
-  'ball.pose.think': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, wartet mit müden Augen',
-  'ball.rallyA11y': 'Zwei orange Bälle mit Stirnband spielen Tischtennis, der Ball fliegt übers Netz hin und her',
+  'intro.title1.ball': 'Servus! Ich bin Ball.',
+  'ball.pose.default': 'Ball, ein oranger Ball mit weißem Stirnband',
+  'ball.pose.joy': 'Ball, ein oranger Ball mit weißem Stirnband, springt vor Freude',
+  'ball.pose.think': 'Ball, ein oranger Ball mit weißem Stirnband, wartet mit müden Augen',
+  'ball.rallyA11y': 'Zwei Balls, orange mit Stirnband, spielen Tischtennis, der Ball fliegt übers Netz hin und her',
   // Konto löschen (profile/delete.tsx)
   'delete.title': 'Konto löschen',
   'delete.what': 'Das löscht dein Konto mit allem darin: Name und E-Mail, Check-ins, Communities, Matches, Abstimmungen, Fotos und Spiele.',

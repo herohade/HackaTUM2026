@@ -1117,11 +1117,11 @@ export const en = {
   'kindl.pose.paddle': 'Kindl holding a table tennis paddle',
   'kindl.pose.basketball': 'Kindl holding a basketball',
   // The Meetball ball, the other mascot (EXPO_PUBLIC_MASCOT=ball)
-  'intro.title1.ball': 'Servus! Welcome to Meetball.',
-  'ball.pose.default': 'The Meetball mascot, an orange ball with a white headband',
-  'ball.pose.joy': 'The Meetball mascot, an orange ball with a white headband, jumping for joy',
-  'ball.pose.think': 'The Meetball mascot, an orange ball with a white headband, waiting with sleepy eyes',
-  'ball.rallyA11y': 'Two orange balls with headbands playing table tennis, the ball flying back and forth over the net',
+  'intro.title1.ball': "Servus! I'm Ball.",
+  'ball.pose.default': 'Ball, an orange ball with a white headband',
+  'ball.pose.joy': 'Ball, an orange ball with a white headband, jumping for joy',
+  'ball.pose.think': 'Ball, an orange ball with a white headband, waiting with sleepy eyes',
+  'ball.rallyA11y': 'Two Balls, orange with headbands, playing table tennis, the ball flying back and forth over the net',
   // Delete my account (profile/delete.tsx)
   'delete.title': 'Delete my account',
   'delete.what': 'This deletes your account and everything in it: your name and email, check-ins, communities, matches, votes, photos and games.',

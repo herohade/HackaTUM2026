@@ -3,7 +3,7 @@
  * figure, so the figure can be swapped per build:
  *
  *   EXPO_PUBLIC_MASCOT=kindl   Kindl, after the Münchner Kindl (the default)
- *   EXPO_PUBLIC_MASCOT=ball    the Meetball ball from the app icon
+ *   EXPO_PUBLIC_MASCOT=ball    Ball, the orange ball from the app icon
  *
  * The value is fixed when the app is built (Expo inlines EXPO_PUBLIC_*), e.g.
  * one figure for the web demo and another for a store build. See
