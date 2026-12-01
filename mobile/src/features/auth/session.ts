@@ -17,7 +17,7 @@ import { normalizeEmail } from '@/features/auth/validation';
 import * as backend from '@/features/community/backend';
 import { startCommunity, stopCommunity } from '@/features/community/store';
 import { isSignedIn } from '@/features/profile/profile';
-import { onSignOut, useProfile } from '@/features/profile/store';
+import { getProfile, onSignOut, useProfile } from '@/features/profile/store';
 import { createStore, useStore } from '@/features/store/create-store';
 import { ApiError } from '@/lib/api';
 
@@ -76,12 +76,30 @@ export function restoreSession() {
       const account = await backend.restoreAccount();
       if (account) enterAccount(account);
     } catch (e) {
-      // Offline or the server is down: the token stays, and the next start tries again.
-      console.warn('Could not restore the saved session; a guest until the next start:', e);
+      // Offline or the server is down: the token stays. A guest for now, and signed back in as soon as the server answers.
+      console.warn('Could not restore the saved session yet; trying again:', e);
+      restoreLater(0);
     } finally {
       restoring.set({ restoring: false });
     }
   })();
+}
+
+/**
+ * Keeps trying to restore the saved session after a failed start (5 s, 10 s, 20 s, then every
+ * minute), for as long as nobody signed in on this phone in the meantime.
+ */
+function restoreLater(attempt: number) {
+  setTimeout(async () => {
+    const stillGuest = () => backend.hasSession() && !isSignedIn(getProfile());
+    if (!stillGuest()) return;
+    try {
+      const account = await backend.restoreAccount();
+      if (account && stillGuest()) enterAccount(account);
+    } catch {
+      restoreLater(attempt + 1);
+    }
+  }, Math.min(60000, 5000 * 2 ** attempt));
 }
 
 /** Into the app with a saved session: home if the account has a home spot, else back into onboarding. */

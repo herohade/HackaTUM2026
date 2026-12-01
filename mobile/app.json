@@ -46,7 +46,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Choose a photo of a court to share with its community.",
-          "cameraPermission": "Take a photo of a court to share with its community."
+          "cameraPermission": "Take a photo of a court to share with its community.",
+          "microphonePermission": false
         }
       ],
       [

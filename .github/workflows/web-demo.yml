@@ -38,6 +38,8 @@ jobs:
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
       # kindl (default) or ball; see deploy/PRODUCTION.md, "Mascot".
       EXPO_PUBLIC_MASCOT: ${{ vars.MASCOT_WEB || 'kindl' }}
+      # The published privacy page; sign-up links it. Empty: plain text.
+      EXPO_PUBLIC_PRIVACY_URL: ${{ vars.PRIVACY_URL }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7

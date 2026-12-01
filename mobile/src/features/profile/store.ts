@@ -21,9 +21,26 @@ import { createStore, useStore } from '@/features/store/create-store';
 /** Your id everywhere in the app. TODO(auth): the signed-in account's id. */
 export const ME_ID = 'me';
 
+/** The settings are kept on this phone (SQLite-backed localStorage, like the language). */
+const SETTINGS_KEY = 'munich-sports.settings';
+
+function loadSettings(): Settings {
+  const settings = { ...DEFAULT_SETTINGS };
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(SETTINGS_KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>;
+    for (const key of Object.keys(settings) as (keyof Settings)[]) {
+      const value = saved[key];
+      if (typeof value === 'boolean') settings[key] = value;
+    }
+  } catch {
+    // Unreadable storage: the defaults.
+  }
+  return settings;
+}
+
 const store = createStore<{ profile: Profile; settings: Settings }>({
   profile: { status: 'new' },
-  settings: DEFAULT_SETTINGS,
+  settings: loadSettings(),
 });
 
 // ---------- actions ----------
@@ -68,7 +85,14 @@ export function signOut() {
 }
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
-  store.set({ settings: { ...store.get().settings, [key]: value } });
+  const settings = { ...store.get().settings, [key]: value };
+  store.set({ settings });
+  try {
+    // "Show me at a spot" off must still be off after a restart.
+    globalThis.localStorage?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Not saved; still applies until the app restarts.
+  }
 }
 
 // ---------- reads ----------

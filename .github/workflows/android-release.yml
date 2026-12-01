@@ -50,6 +50,8 @@ jobs:
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
       # kindl (default) or ball; see deploy/PRODUCTION.md, "Mascot".
       EXPO_PUBLIC_MASCOT: ${{ vars.MASCOT_ANDROID || 'kindl' }}
+      # The published privacy page; sign-up links it. Empty: plain text.
+      EXPO_PUBLIC_PRIVACY_URL: ${{ vars.PRIVACY_URL }}
     defaults:
       run:
         working-directory: mobile

@@ -55,6 +55,7 @@ gitignored).
   | `ANDROID_RELEASE_ENABLED` | `true`, to switch the workflow on |
   | `PRIVACY_RESPONSIBLE_NAME` | who is responsible for the app (a person or organisation), shown on the privacy page |
   | `PRIVACY_CONTACT_EMAIL` | where privacy and account-deletion requests go, shown on the privacy page |
+  | `PRIVACY_URL` | optional: the published privacy page, e.g. `https://<owner>.github.io/<repo>/privacy.html`; sign-up links it |
 
   The web demo fills both into `privacy.html` when it deploys; until they are
   set it leaves the page out, and the Android release refuses to build.
