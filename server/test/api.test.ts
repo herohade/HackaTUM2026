@@ -122,6 +122,9 @@ describe('email accounts', () => {
   });
   test('the home spot is saved on the account', async () => {
     const up = await call('POST', '/auth/signup', undefined, { name: 'Tom', email: 'tom@example.com', password: pw });
+    // The app registers the court first; an id the server has never seen is refused.
+    assert.equal((await call('POST', '/me/home', up.body.token, { courtId: 'no-such-court', district: 'maxvorstadt' })).status, 404);
+    await call('POST', '/courts', up.body.token, COURT);
     const home = await call('POST', '/me/home', up.body.token, { courtId: COURT.id, district: 'maxvorstadt' });
     assert.equal(home.body.homeCourtId, COURT.id);
     const login = await call('POST', '/auth/login', undefined, { email: 'tom@example.com', password: pw });
@@ -366,6 +369,7 @@ describe('court photos', () => {
     const res = await fetch(`${base}/photos/${body.id}`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), JPEG);
     assert.equal((await fetch(`${base}/photos/00000000-0000-0000-0000-000000000000`)).status, 404);
     assert.equal((await fetch(`${base}/photos/../../etc/passwd`)).status, 401, 'no path tricks');
