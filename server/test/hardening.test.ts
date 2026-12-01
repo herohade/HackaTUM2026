@@ -216,3 +216,38 @@ describe('anonymous accounts', () => {
     }
   });
 });
+
+describe('sessions', () => {
+  test('end after not being used for the idle time, and using them keeps them alive', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'munich-sports-sessions-'));
+    const srv = createApp(openDb(':memory:'), { photosDir: dir, sessionIdleMs: 400 });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+    const req = async (method: string, path: string, token?: string, body?: unknown) => {
+      const res = await fetch(url + path, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    try {
+      const account = { name: 'Idle', email: 'idle@example.com', password: 'Correct-horse-9' };
+      const { token } = (await req('POST', '/auth/signup', undefined, account)).body;
+      // Used every 150 ms for 750 ms: longer than the idle time, and still signed in.
+      for (let i = 0; i < 5; i++) {
+        await wait(150);
+        assert.equal((await req('GET', '/me', token)).status, 200);
+      }
+      await wait(500);
+      assert.equal((await req('GET', '/me', token)).status, 401);
+      // Logging in again works and gives a new session.
+      const again = await req('POST', '/auth/login', undefined, { email: account.email, password: account.password });
+      assert.equal(again.status, 200);
+      assert.equal((await req('GET', '/me', again.body.token)).status, 200);
+    } finally {
+      srv.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

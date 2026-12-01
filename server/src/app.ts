@@ -50,6 +50,11 @@ type Options = {
   anonymousAccounts?: boolean;
   /** Anonymous sign-ups per IP per hour (default 30); the tests make many accounts from one IP. */
   signupsPerHour?: number;
+  /**
+   * A session ends when it hasn't been used for this long (default 90 days), so a token left on a
+   * lost or sold phone stops working. Using the app keeps it alive. The tests pass a short time.
+   */
+  sessionIdleMs?: number;
   /** All photos together may use this much disk (default 1 GiB); uploads are refused beyond it. */
   maxPhotoBytesTotal?: number;
   /**
@@ -213,6 +218,9 @@ export function createApp(db: Db, opts: Options) {
   /** One "is at your court" push per person and court in half an hour. */
   const limitCheckInPush = rateLimit(1, 30 * 60000);
   const MAX_PUSH_TOKENS_PER_USER = 5;
+  const sessionIdleMs = opts.sessionIdleMs ?? 90 * 86400000;
+  /** How stale "last used" may get before it is written again: a day, or less for a short idle time. */
+  const SESSION_TOUCH_MS = Math.min(86400000, sessionIdleMs / 4);
   const limitDeleteAttempts = rateLimit(5, 15 * 60000);
   const courtsCache = new CourtsCache(db, { fetchCourts: opts.courtsFetch, ttlMs: opts.courtsTtlMs });
   mkdirSync(opts.photosDir, { recursive: true });
@@ -220,7 +228,11 @@ export function createApp(db: Db, opts: Options) {
 
   const q = {
     userByToken: db.prepare('select id, name from users where token_hash = ?'),
-    userBySession: db.prepare('select u.id, u.name from sessions s join users u on u.id = s.user_id where s.token_hash = ?'),
+    userBySession: db.prepare(
+      'select u.id, u.name, coalesce(s.last_used_at, s.created_at) as usedAt from sessions s join users u on u.id = s.user_id where s.token_hash = ?',
+    ),
+    touchSession: db.prepare('update sessions set last_used_at = ? where token_hash = ?'),
+    deleteIdleSessions: db.prepare('delete from sessions where coalesce(last_used_at, created_at) < ?'),
     insertSession: db.prepare('insert into sessions (token_hash, user_id, created_at) values (?, ?, ?)'),
     deleteSession: db.prepare('delete from sessions where token_hash = ?'),
     userByEmail: db.prepare('select id, password_hash from users where email = ?'),
@@ -440,13 +452,25 @@ export function createApp(db: Db, opts: Options) {
     if (!token) return undefined;
     const h = hash(token);
     // Email sessions first; anonymous accounts keep their single token on the user row.
-    return (q.userBySession.get(h) ?? q.userByToken.get(h)) as User | undefined;
+    const session = q.userBySession.get(h) as (User & { usedAt: number }) | undefined;
+    if (!session) return q.userByToken.get(h) as User | undefined;
+    const now = Date.now();
+    if (now - session.usedAt > sessionIdleMs) {
+      q.deleteSession.run(h);
+      return undefined;
+    }
+    // Written at most once per interval, not on every request.
+    if (now - session.usedAt > SESSION_TOUCH_MS) q.touchSession.run(now, h);
+    return { id: session.id, name: session.name };
   };
 
   /** A new session for this phone; returns the token (only its hash is stored). */
   const newSession = (userId: string) => {
     const token = randomBytes(32).toString('hex');
-    q.insertSession.run(hash(token), userId, Date.now());
+    const now = Date.now();
+    // A log-in is a good moment to clear out sessions nobody uses any more.
+    q.deleteIdleSessions.run(now - sessionIdleMs);
+    q.insertSession.run(hash(token), userId, now);
     return token;
   };
 

@@ -159,6 +159,7 @@ create table if not exists game_entries (
  * Columns added to tables that already exist in older database files.
  * users: email accounts (email + scrypt password hash) and the account's home spot,
  * and avatar colour, so they follow the account to another phone. Anonymous accounts leave them null.
+ * sessions: last_used_at, so a session nobody uses any more ends (see sessionIdleMs in app.ts).
  */
 const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: 'users', column: 'email', type: 'text' },
@@ -166,6 +167,8 @@ const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: 'users', column: 'home_court_id', type: 'text' },
   { table: 'users', column: 'district', type: 'text' },
   { table: 'users', column: 'avatar_color', type: 'text' },
+  // When the session was last used (rounded to about a day); null until its first use after this column arrived.
+  { table: 'sessions', column: 'last_used_at', type: 'integer' },
 ];
 
 function migrate(db: DatabaseSync) {
