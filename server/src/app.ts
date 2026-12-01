@@ -4,7 +4,7 @@
  * Auth: POST /auth/signup and /auth/login (email + password) return a session
  * token; POST /auth/anonymous (older clients, tests) still makes a nameless
  * account. Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
- * read community data; you can only change your own.
+ * read community data; you can only change your own. POST /me/delete removes the account.
  * Realtime: clients connect to /realtime?token=…; after every write the server
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
  * Courts: GET /courts (no token) answers from the Overpass cache in
@@ -208,6 +208,7 @@ export function createApp(db: Db, opts: Options) {
   /** One "is at your court" push per person and court in half an hour. */
   const limitCheckInPush = rateLimit(1, 30 * 60000);
   const MAX_PUSH_TOKENS_PER_USER = 5;
+  const limitDeleteAttempts = rateLimit(5, 15 * 60000);
   const courtsCache = new CourtsCache(db, { fetchCourts: opts.courtsFetch, ttlMs: opts.courtsTtlMs });
   mkdirSync(opts.photosDir, { recursive: true });
   const photoFile = (id: string, mime: string) => join(opts.photosDir, `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`);
@@ -218,6 +219,9 @@ export function createApp(db: Db, opts: Options) {
     insertSession: db.prepare('insert into sessions (token_hash, user_id, created_at) values (?, ?, ?)'),
     deleteSession: db.prepare('delete from sessions where token_hash = ?'),
     userByEmail: db.prepare('select id, password_hash from users where email = ?'),
+    passwordHash: db.prepare('select password_hash from users where id = ?'),
+    deleteUser: db.prepare('delete from users where id = ?'),
+    photosByUser: db.prepare('select id, mime from court_photos where user_id = ?'),
     insertEmailUser: db.prepare(
       'insert into users (id, token_hash, name, created_at, email, password_hash) values (?, ?, ?, ?, ?, ?)',
     ),
@@ -494,6 +498,27 @@ export function createApp(db: Db, opts: Options) {
 
   route('POST', '/auth/logout', ({ token }) => {
     q.deleteSession.run(hash(token));
+    return { ok: true };
+  });
+
+  /**
+   * Deletes the account and everything that belongs to it: memberships, check-ins, matches it hosts,
+   * votes, photos, push tokens, sessions, buddy requests, and games (for both players, since a game
+   * names both). Email accounts confirm with their password. Not reversible.
+   */
+  route('POST', '/me/delete', async ({ user, body }) => {
+    const row = q.passwordHash.get(user.id) as { password_hash: string | null } | undefined;
+    if (row?.password_hash) {
+      limitDeleteAttempts(user.id);
+      const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
+      if (!(await verifyPassword(password, row.password_hash))) throw new HttpError(403, 'Password is wrong');
+    }
+    const photos = q.photosByUser.all(user.id) as { id: string; mime: string }[];
+    // The rows of every other table go with the user (on delete cascade).
+    q.deleteUser.run(user.id);
+    for (const photo of photos) rmSync(photoFile(photo.id, photo.mime), { force: true });
+    for (const ws of socketsByUser.get(user.id) ?? []) ws.close(4001, 'account deleted');
+    broadcast(...TABLES);
     return { ok: true };
   });
 

@@ -1,6 +1,6 @@
 // Abuse cases: things a hostile client can send. Run: npm test
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -165,5 +165,39 @@ describe('photos', () => {
       small.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('deleting an account', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+  test('needs the password, then removes the account, its data, its photo files and its sessions', async () => {
+    const account = { name: 'Gone', email: 'gone@example.com', password: 'Correct-horse-9' };
+    const { token, user } = (await call('POST', '/auth/signup', undefined, account)).body;
+    const other = await signUp();
+    await call('POST', '/courts', token, COURT);
+    await call('POST', `/courts/${COURT.id}/members`, token);
+    await call('POST', '/check-ins', token, { courtId: COURT.id, lat: COURT.lat, lon: COURT.lon });
+    const photo = (await call('POST', `/courts/${COURT.id}/photos`, token, { data: PNG.toString('base64') })).body;
+    assert.equal((await fetch(`${base}/photos/${photo.id}`)).status, 200);
+
+    assert.equal((await call('POST', '/me/delete', token, { password: 'wrong' })).status, 403);
+    assert.equal((await call('GET', '/me', token)).status, 200);
+    assert.equal((await call('POST', '/me/delete', token, { password: account.password })).status, 200);
+
+    assert.equal((await call('GET', '/me', token)).status, 401);
+    assert.equal((await call('POST', '/auth/login', undefined, { email: account.email, password: account.password })).status, 401);
+    assert.equal((await fetch(`${base}/photos/${photo.id}`)).status, 404);
+    assert.ok(!readdirSync(photosDir).some((f) => f.startsWith(photo.id)));
+    const state = (await call('GET', '/state', other.token)).body;
+    assert.ok(!JSON.stringify(state).includes(user.id));
+    // The email is free again.
+    assert.equal((await call('POST', '/auth/signup', undefined, account)).status, 201);
+  });
+
+  test('an anonymous account has no password to give', async () => {
+    const { token } = await signUp();
+    assert.equal((await call('POST', '/me/delete', token)).status, 200);
+    assert.equal((await call('GET', '/me', token)).status, 401);
   });
 });

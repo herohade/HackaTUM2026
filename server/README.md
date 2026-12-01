@@ -37,6 +37,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 | `POST /auth/signup` | Email account (`{ name, email, password }`) → `{ user, token }`. Max 30 per IP per hour. |
 | `POST /auth/login` | `{ email, password }` → `{ user, token }`: a new session, other phones stay signed in. Max 20 per IP and 10 per email per 15 minutes. |
 | `POST /auth/logout` | Ends this phone's session |
+| `POST /me/delete` | Deletes your account and everything in it; email accounts send `{ password }` |
 | `POST /auth/anonymous` | New anonymous account → `{ user, token }` (older clients, tests). Max 30 per IP per hour. |
 | `GET /me`, `POST /me/name`, `POST /me/home`, `POST /me/avatar` | Who you are; change your display name, home spot, avatar colour |
 | `GET /state?tables=members,checkIns,matches,votes,photos,buddyRequests,games` | Community data (check-ins, matches, games from the last 30 days; buddy requests only your own) |
