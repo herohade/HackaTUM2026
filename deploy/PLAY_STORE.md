@@ -22,8 +22,10 @@ that, every `app-v*` tag uploads the new version automatically
 - [ ] **Fill in the privacy policy.** `mobile/public/privacy.html` has two
   placeholders: `{{RESPONSIBLE_NAME}}` (the person responsible, e.g. the owner
   of the Play developer account) and `{{CONTACT_EMAIL}}` (an address someone
-  reads; account-deletion requests arrive there). Merge, and check the page
-  is live at the URL above.
+  reads; account-deletion requests arrive there). Set them as the repository
+  variables `PRIVACY_RESPONSIBLE_NAME` and `PRIVACY_CONTACT_EMAIL`
+  (`PRODUCTION.md`); the web demo fills them in when it deploys. Run the
+  *Web demo* workflow and check the page is live at the URL above.
 - [ ] **Decide on the mascot for the store build.** Kindl is inspired by the
   Münchner Kindl; check with the city before a store release shows it, or
   build with the ball mascot instead (repository variable `MASCOT_ANDROID=ball`,
@@ -57,7 +59,7 @@ Play Console → **Create app**:
 | Field | Value |
 |---|---|
 | Name | Review account |
-| Username | `google-play-review@herohade.de` |
+| Username | the review account's email (in the team's password manager, same entry) |
 | Password | from the team's password manager ("Meetball Play review account") |
 | Other information | `Tap "Log in" on the welcome screen and sign in with this account. Location is optional: without it, search for a district (e.g. "Altstadt").` |
 

@@ -1,5 +1,7 @@
 # Come Play design v2: artboard inventory
 
+"Come Play" was the working name; the app is called Meetball now. The mockups keep the old name.
+
 Source: Design artifact `Echo9HdjuAaGTKELc8z2Zv`, version `1795873907-f104`, files under `project/`.
 Downloaded to `design-v2/project/`. Canvas title: "Come Play app screens". `canvas.json` v3.
 

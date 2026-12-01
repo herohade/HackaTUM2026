@@ -178,8 +178,10 @@ need to be opened on the router.
   - Secret scanning and push protection
   - Dependabot alerts (and security updates)
   - CodeQL: *Code scanning → Set up → Default*
-- [ ] Before going public, check the history for secrets once more (e.g.
-  `gitleaks detect`), since it all becomes visible.
+- [x] Check the history for secrets, since it all became visible with the
+  repository going public. Done on 2026-12-01 with a pattern search over every
+  commit (keys, tokens, keystores, `.env` files): nothing found. Run it again
+  after any force-push, e.g. with `gitleaks detect`.
 
 ## Mascot
 

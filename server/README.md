@@ -23,7 +23,7 @@ Munich sports backend running (SQLite: …/server/data/munich-sports.db)
   Phones:        EXPO_PUBLIC_API_URL=http://192.168.1.20:8787
 ```
 
-Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Expo with a clean cache: `cd mobile && npx expo start -c`. The app's You tab should say "Online".
+Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Expo with a clean cache: `cd mobile && npx expo start -c`. The app's Developer settings (Profile, app info) show the backend it talks to.
 
 - Phones must be on the same network as the laptop. Some networks (eduroam) block phone-to-laptop traffic; use a phone hotspot instead.
 - If the laptop's IP changes, update `.env.local` and restart Expo with `-c`.
