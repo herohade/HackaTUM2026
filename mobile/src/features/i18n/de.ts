@@ -240,9 +240,10 @@ export const de: Dict = {
   'profile.signInTeamHint': 'Melde dich an, um einem Viertel-Team beizutreten',
   'profile.delete': 'Konto und Daten löschen',
   'profile.deleteHint': 'Erklärt, wo deine Daten liegen',
+  'profile.deleteOpens': 'Öffnet eine Seite, die zuerst nach deinem Passwort fragt',
   'profile.dataPhone': 'Es gibt noch kein Konto auf einem Server. Alles bleibt auf diesem Handy und ist weg, wenn die App ganz geschlossen wird.',
   'profile.dataServer':
-    'Dein Name, Check-ins, Spiele, Abstimmungen und Fotos liegen auf dem Server unter einem anonymen Konto. Die App kann sie noch nicht löschen. Team und Einstellungen bleiben auf diesem Handy.',
+    'Ein Konto speichert Name, Check-ins, Spiele, Abstimmungen und Fotos auf dem Server. Melde dich an, um dein Konto mit allem zu löschen. Einstellungen bleiben auf diesem Handy.',
   'profile.statGames': { one: 'Spiel', other: 'Spiele' },
   'profile.statSpots': { one: 'Spot', other: 'Spots' },
   'profile.statBuddies': { one: 'Buddy', other: 'Buddys' },
@@ -1055,4 +1056,16 @@ export const de: Dict = {
   'ball.pose.joy': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, springt vor Freude',
   'ball.pose.think': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, wartet mit müden Augen',
   'ball.rallyA11y': 'Zwei orange Bälle mit Stirnband spielen Tischtennis, der Ball fliegt übers Netz hin und her',
+  // Konto löschen (profile/delete.tsx)
+  'delete.title': 'Konto löschen',
+  'delete.what': 'Das löscht dein Konto mit allem darin: Name und E-Mail, Check-ins, Communities, Matches, Abstimmungen, Fotos und Spiele.',
+  'delete.others': 'Spiele verschwinden auch bei den Leuten, mit denen du gespielt hast.',
+  'delete.forGood': 'Das lässt sich nicht rückgängig machen.',
+  'delete.passwordHint': 'Dein Passwort zur Bestätigung',
+  'delete.passwordMissing': 'Gib zur Bestätigung dein Passwort ein.',
+  'delete.confirm': 'Konto endgültig löschen',
+  'delete.deleting': 'Wird gelöscht…',
+  'delete.wrongPassword': 'Das Passwort stimmt nicht. Es wurde nichts gelöscht.',
+  'delete.rateLimited': 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal.',
+  'delete.unavailable': 'Der Server ist nicht erreichbar. Es wurde nichts gelöscht.',
 };

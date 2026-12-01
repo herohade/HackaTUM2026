@@ -8,8 +8,8 @@
  *
  * Not here yet, unlike the design: changing your email (the server has no
  * route for it) and a language picker (English is the only language).
- * "Delete my account and data" stays on the profile, which explains where
- * your data is kept.
+ * "Delete my account and data" stays on the profile and opens its own screen
+ * (profile/delete.tsx).
  */
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';

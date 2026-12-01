@@ -17,7 +17,7 @@ import { normalizeEmail } from '@/features/auth/validation';
 import * as backend from '@/features/community/backend';
 import { startCommunity, stopCommunity } from '@/features/community/store';
 import { isSignedIn } from '@/features/profile/profile';
-import { getProfile, onSignOut, useProfile } from '@/features/profile/store';
+import { getProfile, onSignOut, signOut, useProfile } from '@/features/profile/store';
 import { createStore, useStore } from '@/features/store/create-store';
 import { ApiError } from '@/lib/api';
 
@@ -168,3 +168,24 @@ function endSession() {
 }
 
 onSignOut(endSession);
+
+// ---------- delete the account ----------
+
+export type DeleteAccountResult = { ok: true } | { ok: false; reason: 'wrong-password' } | Unavailable;
+
+/**
+ * Deletes the signed-in account and all its data on the server, then signs out on this phone.
+ * The caller moves to Welcome. Only with the backend: the demo has no account on a server.
+ */
+export async function deleteAccount(password: string): Promise<DeleteAccountResult> {
+  if (!backend.backendEnabled) return { ok: false, reason: 'unavailable' };
+  try {
+    await backend.deleteAccount(password);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403) return { ok: false, reason: 'wrong-password' };
+    return unavailable('Deleting the account', e);
+  }
+  // The session is gone on the server and on this phone; this ends the rest (profile, community data).
+  signOut();
+  return { ok: true };
+}

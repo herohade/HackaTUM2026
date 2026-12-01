@@ -8,6 +8,7 @@ export default function ProfileLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="edit" />
+      <Stack.Screen name="delete" />
     </Stack>
   );
 }
