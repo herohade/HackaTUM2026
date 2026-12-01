@@ -78,8 +78,9 @@ Play Console → **Create app**:
 | Allows purchases of digital goods | No |
 | Unrestricted web access | No |
 
-**Target audience and content:** age groups **18 and over** only. (Younger
-groups bring the Families policy with extra requirements.) *Could your store
+**Target audience and content:** age groups **16-17** and **18 and over**,
+the same as sign-up in the app ("I'm 16 or older"). (Groups under 13 bring the
+Families policy with extra requirements; don't tick those.) *Could your store
 listing unintentionally appeal to children?* No.
 
 **News app:** No. **Government app:** No. **Financial features:** None.

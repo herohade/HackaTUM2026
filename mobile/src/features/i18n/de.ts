@@ -926,7 +926,7 @@ export const de: Dict = {
   'password.show': 'Passwort zeigen',
   'password.hideShort': 'Verbergen',
   'password.showShort': 'Zeigen',
-  'consent.before': 'Ich bin 16 oder älter, oder meine Eltern sind einverstanden. Ich akzeptiere die ',
+  'consent.before': 'Ich bin 16 oder älter. Ich akzeptiere die ',
   'consent.terms': 'Nutzungsbedingungen',
   'consent.middle': ' und den ',
   'consent.privacy': 'Datenschutzhinweis',

@@ -985,7 +985,7 @@ export const en = {
   'password.show': 'Show password',
   'password.hideShort': 'Hide',
   'password.showShort': 'Show',
-  'consent.before': "I'm 16 or older, or a parent said yes. I accept the ",
+  'consent.before': "I'm 16 or older. I accept the ",
   'consent.terms': 'terms',
   'consent.middle': ' and the ',
   'consent.privacy': 'privacy notice',
