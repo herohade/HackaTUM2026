@@ -17,7 +17,7 @@ const photosDir = mkdtempSync(join(tmpdir(), 'munich-sports-hardening-'));
 let server: Server;
 
 before(async () => {
-  server = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 1000 });
+  server = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   port = (server.address() as AddressInfo).port;
   base = `http://127.0.0.1:${port}`;
@@ -144,7 +144,7 @@ describe('photos', () => {
 
   test('uploads stop when the photo storage is full', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'munich-sports-quota-'));
-    const small = createApp(openDb(':memory:'), { photosDir: dir, signupsPerHour: 1000, maxPhotoBytesTotal: PNG.length + 10 });
+    const small = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir: dir, signupsPerHour: 1000, maxPhotoBytesTotal: PNG.length + 10 });
     await new Promise<void>((r) => small.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${(small.address() as AddressInfo).port}`;
     const post = async (path: string, token?: string, body?: unknown) => {
@@ -199,5 +199,20 @@ describe('deleting an account', () => {
     const { token } = await signUp();
     assert.equal((await call('POST', '/me/delete', token)).status, 200);
     assert.equal((await call('GET', '/me', token)).status, 401);
+  });
+});
+
+describe('anonymous accounts', () => {
+  test('are off unless switched on', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'munich-sports-anon-'));
+    const srv = createApp(openDb(':memory:'), { photosDir: dir });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/auth/anonymous`, { method: 'POST' });
+      assert.equal(res.status, 404);
+    } finally {
+      srv.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

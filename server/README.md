@@ -27,7 +27,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 
 - Phones must be on the same network as the laptop. Some networks (eduroam) block phone-to-laptop traffic; use a phone hotspot instead.
 - If the laptop's IP changes, update `.env.local` and restart Expo with `-c`.
-- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`, `PHOTOS_DIR`, `TRUST_PROXY` (`1` or `cloudflare` behind a reverse proxy: rate limits use the forwarded client IP; see `deploy/README.md`), `PHOTOS_MAX_MB` (1024: disk budget for all photos), `EXPO_PUSH_URL` (tests point it at a mock).
+- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`, `PHOTOS_DIR`, `TRUST_PROXY` (`1` or `cloudflare` behind a reverse proxy: rate limits use the forwarded client IP; see `deploy/README.md`), `PHOTOS_MAX_MB` (1024: disk budget for all photos), `ALLOW_ANONYMOUS=1` (switches `POST /auth/anonymous` on), `EXPO_PUSH_URL` (tests point it at a mock).
 - Start from scratch: stop the server and delete `server/data/`. Phones create a new account automatically.
 
 ## What it does
@@ -38,7 +38,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 | `POST /auth/login` | `{ email, password }` → `{ user, token }`: a new session, other phones stay signed in. Max 20 per IP and 10 per email per 15 minutes. |
 | `POST /auth/logout` | Ends this phone's session |
 | `POST /me/delete` | Deletes your account and everything in it; email accounts send `{ password }` |
-| `POST /auth/anonymous` | New anonymous account → `{ user, token }` (older clients, tests). Max 30 per IP per hour. |
+| `POST /auth/anonymous` | New anonymous account → `{ user, token }`. Off unless `ALLOW_ANONYMOUS=1` (the tests switch it on); the app signs up with an email. Max 30 per IP per hour. |
 | `GET /me`, `POST /me/name`, `POST /me/home`, `POST /me/avatar` | Who you are; change your display name, home spot, avatar colour |
 | `GET /state?tables=members,checkIns,matches,votes,photos,buddyRequests,games` | Community data (check-ins, matches, games from the last 30 days; buddy requests only your own) |
 | `GET /courts` | The court list for the map (no token): OpenStreetMap's answer, cached in SQLite and refreshed in the background at most once a day |

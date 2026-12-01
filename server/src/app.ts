@@ -2,8 +2,8 @@
  * HTTP API + realtime WebSocket for the app (mobile/src/features/community/backend.ts).
  *
  * Auth: POST /auth/signup and /auth/login (email + password) return a session
- * token; POST /auth/anonymous (older clients, tests) still makes a nameless
- * account. Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
+ * token; POST /auth/anonymous makes a nameless account, only when switched on
+ * (Options.anonymousAccounts: the tests, old clients). Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
  * read community data; you can only change your own. POST /me/delete removes the account.
  * Realtime: clients connect to /realtime?token=…; after every write the server
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
@@ -43,6 +43,11 @@ type Options = {
   log?: boolean;
   /** Where uploaded court photos are stored. */
   photosDir: string;
+  /**
+   * POST /auth/anonymous: an account without email or password. Off by default: the app signs up
+   * with an email, and a nameless account is the cheapest way to read everyone's check-ins.
+   */
+  anonymousAccounts?: boolean;
   /** Anonymous sign-ups per IP per hour (default 30); the tests make many accounts from one IP. */
   signupsPerHour?: number;
   /** All photos together may use this much disk (default 1 GiB); uploads are refused beyond it. */
@@ -981,6 +986,7 @@ export function createApp(db: Db, opts: Options) {
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/anonymous') {
+        if (!opts.anonymousAccounts) throw new HttpError(404, 'Anonymous accounts are switched off; sign up with an email');
         limitSignups(clientIp(req));
         const token = randomBytes(32).toString('hex');
         const id = randomUUID();

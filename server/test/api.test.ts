@@ -29,7 +29,7 @@ before(async () => {
   await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
   const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
 
-  server = createApp(openDb(':memory:'), { pushUrl, photosDir, signupsPerHour: 1000 });
+  server = createApp(openDb(':memory:'), { anonymousAccounts: true, pushUrl, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -141,7 +141,7 @@ describe('email accounts', () => {
 describe('behind a reverse proxy', () => {
   test('rate limits count each forwarded client separately only when the proxy is trusted', async () => {
     const start = async (trustProxy: boolean | 'cloudflare') => {
-      const srv = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 2, trustProxy });
+      const srv = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir, signupsPerHour: 2, trustProxy });
       await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
       return { srv, url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}` };
     };
