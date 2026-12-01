@@ -135,6 +135,10 @@ Both sources are merged by `buildCourts` in `mobile/src/features/courts/osm.ts`;
 
 Coverage on 2026-11-28: 517 table-tennis spots in and around Munich (682 counted tables at 462 spots, plus 55 playgrounds with table tennis but no table count). Compared with the crowd-sourced pingpongmap.net, 57.7% of its spots have one of ours within 100 m, up from 51.2% with OpenStreetMap pitches alone. Most of the rest is in no open source we may use.
 
+## Licence
+
+The code is under the [MIT licence](LICENSE). The court data in `mobile/src/data/*.json` is not: it keeps the licences in the table above (OpenStreetMap under the ODbL, the City of Munich playgrounds under dl-de/by-2-0). The mascots and the app icon are the team's own artwork and are not covered by the MIT licence.
+
 ## Open work
 
 - The server keeps accounts, check-ins, memberships, matches, votes, photos, buddy requests and games. Community points are scored on the phone. Shop purchases and settings are kept on the phone per account and survive a restart, but don't follow you to another phone; open hours, the spot wall and the notification feed are in memory and reset on restart. Coins are worked out from the shared check-ins and games.

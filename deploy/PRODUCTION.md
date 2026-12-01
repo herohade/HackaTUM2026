@@ -161,11 +161,10 @@ need to be opened on the router.
 
 ## 3. Going public
 
-- [ ] **TODO: add a LICENSE** for the code: the team's choice, MIT (short,
-  permissive) or Apache-2.0 (adds a patent grant). The court data in
-  `mobile/src/data/*.json` keeps its own licences: OpenStreetMap under ODbL,
-  City of Munich playgrounds under dl-de/by-2-0. Say so in the README, next to
-  the licence.
+- [x] A LICENSE for the code: MIT. The court data in
+  `mobile/src/data/*.json` keeps its own licences (OpenStreetMap under ODbL,
+  City of Munich playgrounds under dl-de/by-2-0), and the README says so next
+  to the licence.
 - [ ] **TODO: decide on the mascot** for public releases (see *Mascot* below).
   Kindl is inspired by the Münchner Kindl; check with the city before a store
   release shows it, or build that release with the ball mascot.
