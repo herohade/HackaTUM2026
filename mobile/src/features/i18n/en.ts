@@ -1115,6 +1115,12 @@ export const en = {
   'kindl.pose.think': 'Kindl waiting with sleepy eyes, holding a table tennis paddle',
   'kindl.pose.paddle': 'Kindl holding a table tennis paddle',
   'kindl.pose.basketball': 'Kindl holding a basketball',
+  // The Meetball ball, the other mascot (EXPO_PUBLIC_MASCOT=ball)
+  'intro.title1.ball': 'Servus! Welcome to Meetball.',
+  'ball.pose.default': 'The Meetball mascot, an orange ball with a white headband',
+  'ball.pose.joy': 'The Meetball mascot, an orange ball with a white headband, jumping for joy',
+  'ball.pose.think': 'The Meetball mascot, an orange ball with a white headband, waiting with sleepy eyes',
+  'ball.rallyA11y': 'Two orange balls with headbands playing table tennis, the ball flying back and forth over the net',
 } satisfies Record<string, string | Plural>;
 
 export type Key = keyof typeof en;

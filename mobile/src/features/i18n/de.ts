@@ -1049,4 +1049,10 @@ export const de: Dict = {
   'kindl.pose.think': 'Kindl wartet mit müden Augen und hält einen Tischtennisschläger',
   'kindl.pose.paddle': 'Kindl hält einen Tischtennisschläger',
   'kindl.pose.basketball': 'Kindl hält einen Basketball',
+  // Der Meetball-Ball, das andere Maskottchen (EXPO_PUBLIC_MASCOT=ball)
+  'intro.title1.ball': 'Servus! Willkommen bei Meetball.',
+  'ball.pose.default': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband',
+  'ball.pose.joy': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, springt vor Freude',
+  'ball.pose.think': 'Das Meetball-Maskottchen, ein oranger Ball mit weißem Stirnband, wartet mit müden Augen',
+  'ball.rallyA11y': 'Zwei orange Bälle mit Stirnband spielen Tischtennis, der Ball fliegt übers Netz hin und her',
 };

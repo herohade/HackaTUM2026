@@ -165,10 +165,9 @@ need to be opened on the router.
   `mobile/src/data/*.json` keeps its own licences: OpenStreetMap under ODbL,
   City of Munich playgrounds under dl-de/by-2-0. Say so in the README, next to
   the licence.
-- [ ] **TODO: the Kindl mascot** is based on Munich's coat of arms, which is
-  protected. Ask the city for approval before publishing, or replace it.
-  Idea for later: add a second, neutral mascot that users can switch to, and
-  make it the default.
+- [ ] **TODO: decide on the mascot** for public releases (see *Mascot* below).
+  Kindl is inspired by the Münchner Kindl; check with the city before a store
+  release shows it, or build that release with the ball mascot.
 - [x] Make the repository public.
 - [x] Make the image public: *Packages → hackatum2026-server → Package settings
   → Change visibility → Public*. Then servers no longer need a `docker login`.
@@ -180,3 +179,28 @@ need to be opened on the router.
   - CodeQL: *Code scanning → Set up → Default*
 - [ ] Before going public, check the history for secrets once more (e.g.
   `gitleaks detect`), since it all becomes visible.
+
+## Mascot
+
+The app has two mascots, and each build shows one of them:
+
+| Value | Mascot |
+|---|---|
+| `kindl` (default) | Kindl, a child in a hood, inspired by the Münchner Kindl |
+| `ball` | the orange ball with the headband from the app icon |
+
+The choice is made when the app is built, through `EXPO_PUBLIC_MASCOT`. The
+workflows read one repository variable per target, so the web demo and the
+store build can differ:
+
+| Variable | Build |
+|---|---|
+| `MASCOT_WEB` | the web demo on GitHub Pages (`web-demo.yml`) |
+| `MASCOT_ANDROID` | the APK and AAB (`android-release.yml`) |
+
+Locally, put `EXPO_PUBLIC_MASCOT=ball` into `mobile/.env.local`.
+
+Screens draw the mascot through `mobile/src/components/mascot/mascot.tsx` and
+never import a figure directly; that file also says how to add a third one.
+Two things do not switch with the variable: the store listing texts in
+`PLAY_STORE.md` (one line each mentions Kindl) and the app's README.

@@ -24,9 +24,11 @@ that, every `app-v*` tag uploads the new version automatically
   of the Play developer account) and `{{CONTACT_EMAIL}}` (an address someone
   reads; account-deletion requests arrive there). Merge, and check the page
   is live at the URL above.
-- [ ] **The Kindl mascot** is based on Munich's coat of arms, which is
-  protected. A public store listing makes that visible; ask the city or swap
-  the mascot before going to production (see `PRODUCTION.md`).
+- [ ] **Decide on the mascot for the store build.** Kindl is inspired by the
+  Münchner Kindl; check with the city before a store release shows it, or
+  build with the ball mascot instead (repository variable `MASCOT_ANDROID=ball`,
+  see `PRODUCTION.md`, *Mascot*). The listing texts below mention Kindl in one
+  line each; drop that line for a build without it.
 - [ ] **A first release exists on GitHub** (step 4 needs its `.aab`):
   ```sh
   git fetch origin && git tag app-v1.0.0 origin/master && git push origin app-v1.0.0

@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Kindl } from '@/components/kindl/kindl';
+import { Mascot } from '@/components/mascot/mascot';
 import { Blink, PopIn } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { BackButton, ScreenHeader } from '@/components/screen-header';
@@ -50,7 +50,7 @@ function Joining({ onBack }: { onBack: () => void }) {
     <Screen tone="night">
       <BackButton label={t('common.back')} onPress={onBack} night />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-        <Kindl pose="think" size={KINDL_SIZE} />
+        <Mascot pose="think" size={KINDL_SIZE} />
         <Text
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
@@ -82,7 +82,7 @@ function Gone({ title, text, onHome }: { title: string; text: string; onHome: ()
       <ScreenHeader night backLabel={t('nav.backHome')} onBack={onHome} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }}>
         <PopIn>
-          <Kindl pose="think" size={KINDL_SIZE} />
+          <Mascot pose="think" size={KINDL_SIZE} />
         </PopIn>
         <Text accessibilityRole="header" style={[type.title, { color: colors.inverse, textAlign: 'center' }]}>
           {title}

@@ -10,7 +10,7 @@ import { Text, View } from 'react-native';
 
 import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
-import { Kindl } from '@/components/kindl/kindl';
+import { Mascot } from '@/components/mascot/mascot';
 import { PopIn } from '@/components/motion';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { useOnboardingDraft } from '@/features/auth/onboarding';
@@ -77,7 +77,7 @@ export default function OnboardingKindlScreen() {
       </PopIn>
 
       <View style={{ alignSelf: 'center' }}>
-        <Kindl pose="wave" size={KINDL_SIZE} />
+        <Mascot pose="wave" size={KINDL_SIZE} />
       </View>
 
       <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.inverse, textAlign: 'center' }]}>

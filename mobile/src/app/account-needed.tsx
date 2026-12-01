@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Kindl } from '@/components/kindl/kindl';
+import { Mascot } from '@/components/mascot/mascot';
 import { goBack } from '@/components/screen-header';
 import { SheetCard } from '@/components/sheet-card';
 import { useT } from '@/features/i18n';
@@ -42,7 +42,7 @@ export default function AccountNeededScreen() {
           alignItems: 'center',
         }}
       >
-        <Kindl pose="paddle" size={KINDL_SIZE} groundColor={colors.track} />
+        <Mascot pose="paddle" size={KINDL_SIZE} groundColor={colors.track} />
         <Text accessibilityRole="header" style={[type.title, { color: colors.text, textAlign: 'center' }]}>
           {t('account.title')}
         </Text>

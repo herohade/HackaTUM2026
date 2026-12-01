@@ -1,5 +1,6 @@
 /**
- * Kindl, the Come Play mascot: a child in a navy and gold hood, after the
+ * Kindl, one of the app's mascots (screens use `components/mascot/mascot.tsx`,
+ * which picks the figure per build): a child in a navy and gold hood, after the
  * Münchner Kindl. Drawn from the mascot sheet (design: MascotKindl,
  * OnboardingKindl, MatchKindl); shapes live in `kindl-parts.tsx`.
  *

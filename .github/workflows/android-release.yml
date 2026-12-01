@@ -48,6 +48,8 @@ jobs:
       contents: write
     env:
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # kindl (default) or ball; see deploy/PRODUCTION.md, "Mascot".
+      EXPO_PUBLIC_MASCOT: ${{ vars.MASCOT_ANDROID || 'kindl' }}
     defaults:
       run:
         working-directory: mobile

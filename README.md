@@ -20,7 +20,7 @@ Built at HackaTUM 2026 for the City of Munich challenge "Happy vibes Munich".
 - **Ranks, seasons and quests.** Ranks at three levels: your spot's regulars, the spots in your district, and Munich's 25 districts. Seasons last four weeks, then reset. Weekly quests.
 - **Weekly recap.** A Monday summary for your district and home spot: visits, new buddies, spots held, the busiest spot.
 - **Accounts.** Sign up and log in with email and password. Guests can look at the map without an account.
-- **Kindl**, the mascot, walks you through onboarding and keeps you company during a game.
+- **A mascot** walks you through onboarding and keeps you company during a game: Kindl by default, or the ball from the app icon (a build setting, see `deploy/PRODUCTION.md`).
 
 ### Fair play
 
