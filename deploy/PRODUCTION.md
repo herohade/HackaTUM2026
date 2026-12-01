@@ -53,6 +53,17 @@ gitignored).
   |---|---|
   | `API_URL` | the production backend, e.g. `https://your-domain` (no trailing slash). It is baked into the app as `EXPO_PUBLIC_API_URL`; without it the build fails early. |
   | `ANDROID_RELEASE_ENABLED` | `true`, to switch the workflow on |
+  | `PRIVACY_RESPONSIBLE_NAME` | who is responsible for the app (a person or organisation), shown on the privacy page |
+  | `PRIVACY_CONTACT_EMAIL` | where privacy and account-deletion requests go, shown on the privacy page |
+
+  The web demo fills both into `privacy.html` when it deploys; until they are
+  set it leaves the page out, and the Android release refuses to build.
+
+- [ ] Protect the signing secrets: *Settings*, *Environments*, `release` (the
+  release workflow creates it on its first run). Add required reviewers, limit
+  it to `app-v*` tags, and move the `ANDROID_*` and `PLAY_*` secrets from the
+  repository into the environment. Without this, anyone who can push a tag can
+  read them.
 
 How the signing works: `expo prebuild` generates `android/` (never committed),
 and its release build is signed with the debug key. The config plugin

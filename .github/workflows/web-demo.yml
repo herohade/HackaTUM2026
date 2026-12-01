@@ -5,6 +5,11 @@
 # demo runs on made-up data (demo mode). The map itself works on the web too
 # (maplibre-gl, same OpenFreeMap tiles as the app).
 #
+# The privacy page (mobile/public/privacy.html) names who is responsible and how
+# to reach them. Both come from repository variables, PRIVACY_RESPONSIBLE_NAME and
+# PRIVACY_CONTACT_EMAIL; until they are set the page is left out of the site
+# instead of going out with empty placeholders.
+#
 # One-time setup: Settings -> Pages -> Source: "GitHub Actions".
 name: Web demo
 
@@ -17,9 +22,10 @@ on:
 permissions:
   contents: read
 
+# A deploy that has started finishes; cancelling one half-way can leave Pages stuck.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -31,8 +37,8 @@ jobs:
     env:
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
           cache: npm
@@ -50,9 +56,14 @@ jobs:
             fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
           "
       - run: npx expo export --platform web --output-dir dist
+      - name: Fill in the privacy page
+        env:
+          RESPONSIBLE_NAME: ${{ vars.PRIVACY_RESPONSIBLE_NAME }}
+          CONTACT_EMAIL: ${{ vars.PRIVACY_CONTACT_EMAIL }}
+        run: node scripts/fill-privacy.mjs dist/privacy.html
       # A single-page app: Pages answers unknown paths (deep links, reloads) with 404.html.
       - run: cp dist/index.html dist/404.html
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: mobile/dist
 
@@ -67,4 +78,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
