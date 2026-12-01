@@ -3,7 +3,7 @@
 #
 # - server-test: typecheck and tests, when server/ changed.
 # - mobile-check: typecheck, lint and the rule checks, when mobile/ changed.
-# - server-image: scan, then build for amd64 and arm64; pushed to GHCR only
+# - server-image: scan and smoke-test amd64 and arm64, then build both; pushed to GHCR only
 #   from master (:latest, :master-<sha>) and v* tags (:1.2.3, :1.2, :1).
 #
 # Pull requests run only what they touch; pushes to master and tags run all.
@@ -136,34 +136,69 @@ jobs:
             type=semver,pattern={{major}}
             type=ref,event=pr
 
+      # Lets this amd64 runner start the arm64 image (the Raspberry Pi's architecture) for the smoke test.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
       # Scan before anything is pushed: a fixable critical or high CVE stops the release.
+      # Both architectures, one image each: they get different base-image layers.
       - name: Build for scanning (amd64)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: server/Dockerfile
+          platforms: linux/amd64
           load: true
-          tags: scan:${{ github.sha }}
+          tags: scan:${{ github.sha }}-amd64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build for scanning (arm64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/arm64
+          load: true
+          tags: scan:${{ github.sha }}-arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       # The image must boot and serve: the court-cache files live at /mobile in the
       # image (courts-cache.ts reads ../../mobile from /app/src) — a wrong COPY path
       # builds fine but crashes on start, so smoke-test GET /courts here.
-      - name: Smoke-test the image (boot + GET /courts)
+      - name: Smoke-test the images (boot + GET /courts)
         run: |
-          docker run -d --name smoke -p 18787:8787 -v smoke-data:/data scan:${{ github.sha }}
-          trap 'docker rm -f smoke >/dev/null 2>&1; docker volume rm -f smoke-data >/dev/null 2>&1' EXIT
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18787/health >/dev/null && break; sleep 2; done
-          curl -sf http://127.0.0.1:18787/health | grep -q '"ok":true'
-          courts=$(curl -sf http://127.0.0.1:18787/courts | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(j.courts.length)})")
-          echo "GET /courts answered with $courts courts"
-          test "$courts" -gt 100
+          cleanup() { docker rm -f smoke >/dev/null 2>&1; docker volume rm -f smoke-data >/dev/null 2>&1; }
+          trap cleanup EXIT
+          # arm64 runs emulated here, so it gets more time to start.
+          for arch in amd64 arm64; do
+            cleanup
+            docker run -d --name smoke --platform "linux/$arch" -p 18787:8787 -v smoke-data:/data "scan:${{ github.sha }}-$arch"
+            for i in $(seq 1 60); do curl -sf http://127.0.0.1:18787/health >/dev/null && break; sleep 2; done
+            if ! curl -sf http://127.0.0.1:18787/health | grep -q '"ok":true'; then
+              echo "::error::The $arch image did not answer /health"
+              docker logs smoke || true
+              exit 1
+            fi
+            courts=$(curl -sf http://127.0.0.1:18787/courts | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(j.courts.length)})")
+            echo "$arch: GET /courts answered with $courts courts"
+            test "$courts" -gt 100
+          done
 
-      - name: Scan for vulnerabilities
+      - name: Scan for vulnerabilities (amd64)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
         with:
-          image-ref: scan:${{ github.sha }}
+          image-ref: scan:${{ github.sha }}-amd64
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan for vulnerabilities (arm64)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        with:
+          image-ref: scan:${{ github.sha }}-arm64
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
