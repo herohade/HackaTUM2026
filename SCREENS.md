@@ -1,6 +1,6 @@
 # Screens: design decisions
 
-The screens follow the design canvas (https://claude.ai/artifact/Echo9HdjuAaGTKELc8z2Zv). A copy of every
+The screens follow the team's design canvas. A copy of every
 mockup is in `design/screens/*.dc.html`, described screen by screen in `design/INVENTORY.md` (so coding agents
 can read the design without access to the canvas). How we work with git is in `CLAUDE.md`.
 
