@@ -633,6 +633,8 @@ export function createApp(db: Db, opts: Options) {
       if (reqRow.answer_kind === 'accepted' && reqRow.game_id) {
         return { ok: true, gameId: reqRow.game_id, answerAt: reqRow.answer_at, changed: false };
       }
+      // Only the person who was asked can say yes; otherwise anyone could start a game with anyone.
+      if (reqRow.to_user_id !== user.id) throw new HttpError(403, 'Only the person you asked can accept');
       if (reqRow.answer_kind === 'declined') throw new HttpError(409, 'already-answered');
       if (now >= reqRow.expires_at) throw new HttpError(409, 'expired');
 

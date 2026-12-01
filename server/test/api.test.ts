@@ -485,11 +485,13 @@ describe('buddy requests and 1v1 games', () => {
     assert.equal(reqA.to.id, a.user.id);
     assert.equal(reqA.answer, undefined);
 
-    // Either player accepts; second accept is idempotent.
-    const acc1 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-1' });
+    // Bob asked, so only Alice can accept; Bob trying first is refused.
+    assert.equal((await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-self' })).status, 403);
+    const acc1 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-1' });
     assert.equal(acc1.status, 200);
     assert.equal(acc1.body.gameId, 'game-1');
-    const acc2 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-other' });
+    // A second accept, from either player, is idempotent.
+    const acc2 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-other' });
     assert.equal(acc2.status, 200);
     assert.equal(acc2.body.gameId, 'game-1');
 
@@ -555,7 +557,7 @@ describe('buddy requests and 1v1 games', () => {
     await call('POST', '/buddy-requests', b.token, { id: 'req-dec', courtId: COURT.id, toUserId: a.user.id });
     assert.equal((await call('POST', '/buddy-requests/req-dec/decline', c.token)).status, 403);
     assert.equal((await call('POST', '/buddy-requests/req-dec/decline', a.token)).status, 200);
-    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', b.token)).status, 409);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', a.token)).status, 409);
 
     await call('POST', '/buddy-requests', b.token, { id: 'req-play', courtId: COURT.id, toUserId: a.user.id });
     await call('POST', '/buddy-requests/req-play/accept', a.token, { gameId: 'game-disp' });
