@@ -29,7 +29,7 @@ const STEPS: readonly { text: Key; bg: string; fg: string }[] = [
 
 const toHomeSpot = () => router.push('/onboarding/home-spot');
 
-export default function OnboardingKindlScreen() {
+export default function OnboardingMascotScreen() {
   const t = useT();
   const draft = useOnboardingDraft();
   // Opened without signing in first (a reload, a stray link): Home sends a guest on to Welcome.

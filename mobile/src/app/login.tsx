@@ -62,7 +62,7 @@ function afterLogIn(result: Extract<LogInResult, { ok: true }>) {
     return;
   }
   startEmailOnboarding(account);
-  router.replace('/onboarding/kindl');
+  router.replace('/onboarding/mascot');
 }
 
 export default function LoginScreen() {

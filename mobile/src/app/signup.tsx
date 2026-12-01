@@ -96,7 +96,7 @@ export default function SignUpScreen() {
     }
     startEmailOnboarding(result.account);
     // Replace: going back from Kindl must not land on a form for an account that now exists.
-    router.replace('/onboarding/kindl');
+    router.replace('/onboarding/mascot');
   }
 
   const footer = (
