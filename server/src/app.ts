@@ -48,11 +48,15 @@ type Options = {
   /** All photos together may use this much disk (default 1 GiB); uploads are refused beyond it. */
   maxPhotoBytesTotal?: number;
   /**
-   * Behind a reverse proxy (nginx, cloudflared): take the client's IP for the rate limits from the
-   * proxy's header instead of the socket, which is always the proxy. Only set this when every request
-   * comes through the proxy, or anyone could pick their own IP.
+   * Behind a reverse proxy: take the client's IP for the rate limits from the proxy's header instead
+   * of the socket, which is always the proxy. Only set this when every request comes through the
+   * proxy, or anyone could pick their own IP.
+   *   true         the last entry of X-Forwarded-For, the one the proxy itself added (nginx, Traefik,
+   *                a Cloudflare Tunnel). Earlier entries are whatever the client sent.
+   *   'cloudflare' Cloudflare's CF-Connecting-IP. Only when Cloudflare is the only way in (a tunnel),
+   *                and needed when another proxy sits between Cloudflare and this server.
    */
-  trustProxy?: boolean;
+  trustProxy?: boolean | 'cloudflare';
   /** How GET /courts gets fresh court data; the tests inject a fast fake. */
   courtsFetch?: () => Promise<Court[]>;
   /** For the tests: how old the /courts cache may get before a refresh starts. Default 24 h. */
@@ -169,14 +173,16 @@ function rateLimit(max: number, windowMs: number): Limit {
 // ---------- server ----------
 
 export function createApp(db: Db, opts: Options) {
-  /** Who a request is from, for rate limits. Cloudflare's header first, then the proxy's X-Forwarded-For. */
+  /** Who a request is from, for rate limits (see Options.trustProxy). */
   const clientIp = (req: IncomingMessage): string => {
-    if (opts.trustProxy) {
+    if (opts.trustProxy === 'cloudflare') {
       const cf = req.headers['cf-connecting-ip'];
-      if (typeof cf === 'string' && cf) return cf;
+      if (typeof cf === 'string' && cf.trim()) return cf.trim();
+    } else if (opts.trustProxy) {
       const forwarded = req.headers['x-forwarded-for'];
-      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-      if (first) return first;
+      // The last entry: a proxy appends the address it saw, so everything before it came from the client.
+      const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',').pop()?.trim();
+      if (last) return last;
     }
     return req.socket.remoteAddress ?? '?';
   };

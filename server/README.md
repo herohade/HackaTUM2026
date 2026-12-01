@@ -27,7 +27,7 @@ Put the `EXPO_PUBLIC_API_URL=…` line into `mobile/.env.local`, then restart Ex
 
 - Phones must be on the same network as the laptop. Some networks (eduroam) block phone-to-laptop traffic; use a phone hotspot instead.
 - If the laptop's IP changes, update `.env.local` and restart Expo with `-c`.
-- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`, `PHOTOS_DIR`, `TRUST_PROXY=1` (behind a reverse proxy: rate limits use the forwarded client IP; see `deploy/README.md`), `EXPO_PUSH_URL` (tests point it at a mock).
+- Settings: `PORT` (8787), `HOST` (0.0.0.0), `DB_PATH`, `PHOTOS_DIR`, `TRUST_PROXY` (`1` or `cloudflare` behind a reverse proxy: rate limits use the forwarded client IP; see `deploy/README.md`), `PHOTOS_MAX_MB` (1024: disk budget for all photos), `EXPO_PUSH_URL` (tests point it at a mock).
 - Start from scratch: stop the server and delete `server/data/`. Phones create a new account automatically.
 
 ## What it does

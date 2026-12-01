@@ -140,19 +140,38 @@ describe('email accounts', () => {
 
 describe('behind a reverse proxy', () => {
   test('rate limits count each forwarded client separately only when the proxy is trusted', async () => {
-    const start = async (trustProxy: boolean) => {
+    const start = async (trustProxy: boolean | 'cloudflare') => {
       const srv = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 2, trustProxy });
       await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
       return { srv, url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}` };
     };
-    const signupFrom = (url: string, ip: string) =>
-      fetch(url + '/auth/anonymous', { method: 'POST', headers: { 'X-Forwarded-For': `${ip}, 10.0.0.1` } }).then((r) => r.status);
+    // What nginx sends on: whatever the client claimed, then the address nginx saw.
+    const signupFrom = (url: string, ip: string, claimed = '10.0.0.1') =>
+      fetch(url + '/auth/anonymous', { method: 'POST', headers: { 'X-Forwarded-For': `${claimed}, ${ip}` } }).then((r) => r.status);
 
     const trusted = await start(true);
     // Two each for two different clients: four sign-ups, none limited.
     for (const ip of ['198.51.100.1', '198.51.100.1', '198.51.100.2', '198.51.100.2']) assert.equal(await signupFrom(trusted.url, ip), 201);
     assert.equal(await signupFrom(trusted.url, '198.51.100.1'), 429);
+    // Inventing a different address in front doesn't help: only the proxy's own entry counts.
+    assert.equal(await signupFrom(trusted.url, '198.51.100.1', '192.0.2.99'), 429);
+    assert.equal(
+      await fetch(trusted.url + '/auth/anonymous', {
+        method: 'POST',
+        headers: { 'X-Forwarded-For': '198.51.100.1', 'CF-Connecting-IP': '192.0.2.98' },
+      }).then((r) => r.status),
+      429,
+      'CF-Connecting-IP is ignored unless TRUST_PROXY=cloudflare',
+    );
     trusted.srv.close();
+
+    // Cloudflare mode: its header is the client, X-Forwarded-For is ignored.
+    const cf = await start('cloudflare');
+    const viaCloudflare = (ip: string) =>
+      fetch(cf.url + '/auth/anonymous', { method: 'POST', headers: { 'CF-Connecting-IP': ip, 'X-Forwarded-For': '192.0.2.1' } }).then((r) => r.status);
+    for (const ip of ['198.51.100.7', '198.51.100.7', '198.51.100.8']) assert.equal(await viaCloudflare(ip), 201);
+    assert.equal(await viaCloudflare('198.51.100.7'), 429);
+    cf.srv.close();
 
     // Not trusted: the header is ignored, so a client can't dodge the limit by inventing IPs.
     const plain = await start(false);

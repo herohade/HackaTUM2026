@@ -141,7 +141,8 @@ need to be opened on the router.
 
   cloudflared reaches the backend on the compose network as `server:8787`, so
   `BIND` stays on `127.0.0.1`. `TRUST_PROXY` is already on in the compose file;
-  the server uses Cloudflare's `CF-Connecting-IP` for rate limits.
+  the server takes the client's IP for rate limits from the `X-Forwarded-For`
+  entry Cloudflare adds.
 - [ ] Check `https://your-domain` answers, then set `API_URL` (above) to it.
 - [ ] Back up the `server-data` volume (README.md, *Data and backups*), e.g.
   with a nightly cron job.
