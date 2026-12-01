@@ -14,6 +14,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 
 import { DUMMY_HASH, hashPassword, normaliseEmail, passwordProblem, verifyPassword } from './accounts.ts';
@@ -362,6 +363,9 @@ export function createApp(db: Db, opts: Options) {
 
   // ----- realtime -----
   const sockets = new Set<WebSocket>();
+  /** A phone, a tablet and a browser tab or two: more open sockets than this for one account is abuse. */
+  const MAX_SOCKETS_PER_USER = 5;
+  const socketsByUser = new Map<string, Set<WebSocket>>();
   const broadcast = (...tables: Table[]) => {
     const msg = JSON.stringify({ type: 'changed', tables });
     for (const ws of sockets) if (ws.readyState === ws.OPEN) ws.send(msg);
@@ -811,6 +815,8 @@ export function createApp(db: Db, opts: Options) {
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     const send = (status: number, body: unknown) => {
+      // Part of an answer already went out (a failure mid-response): all that is left is to drop the connection.
+      if (res.headersSent) return void res.destroy();
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(body));
       if (opts.log) console.log(`${req.method} ${req.url?.split('?')[0]} ${status} ${Date.now() - started}ms`);
@@ -880,23 +886,42 @@ export function createApp(db: Db, opts: Options) {
   }
 
   const server: Server = createServer((req, res) => void handle(req, res));
-  const wss = new WebSocketServer({ noServer: true });
+  // The app only listens on this socket, so anything bigger than a small frame is refused.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   /** Sockets that answered the last protocol ping (see the heartbeat below). */
   const alive = new Set<WebSocket>();
+  const refuseUpgrade = (socket: Duplex, status: string) => {
+    // end() flushes the answer before closing; destroy() could cut it off.
+    socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  };
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
-    if (url.pathname !== '/realtime' || !userFor(url.searchParams.get('token') ?? undefined)) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-      socket.destroy();
-      return;
+    // A reset connection must not take the process down.
+    socket.on('error', () => socket.destroy());
+    let user: User | undefined;
+    try {
+      // new URL throws on paths like "//": an uncaught throw here would end the process.
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      if (url.pathname === '/realtime') user = userFor(url.searchParams.get('token') ?? undefined);
+    } catch {
+      // Refused below.
     }
+    if (!user) return refuseUpgrade(socket, '401 Unauthorized');
+    const userId = user.id;
+    if ((socketsByUser.get(userId)?.size ?? 0) >= MAX_SOCKETS_PER_USER) return refuseUpgrade(socket, '429 Too Many Requests');
     wss.handleUpgrade(req, socket, head, (ws) => {
+      const mine = socketsByUser.get(userId) ?? new Set<WebSocket>();
+      mine.add(ws);
+      socketsByUser.set(userId, mine);
       sockets.add(ws);
       alive.add(ws);
+      // ws emits 'error' on a bad or oversized frame; without a listener that is an uncaught exception.
+      ws.on('error', () => ws.terminate());
       ws.on('pong', () => alive.add(ws));
       ws.on('close', () => {
         sockets.delete(ws);
         alive.delete(ws);
+        mine.delete(ws);
+        if (mine.size === 0 && socketsByUser.get(userId) === mine) socketsByUser.delete(userId);
       });
       ws.send(JSON.stringify({ type: 'hello' }));
     });
