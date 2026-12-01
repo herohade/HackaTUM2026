@@ -137,9 +137,9 @@ Coverage on 2026-11-28: 517 table-tennis spots in and around Munich (682 counted
 
 ## Open work
 
-- The server keeps accounts, check-ins, memberships, matches, votes, photos, buddy requests and games. Community points are scored on the phone, and shop purchases, open hours, the spot wall and the notification feed are kept on the phone in memory, so they reset on restart. Coins are worked out from the shared check-ins and games.
+- The server keeps accounts, check-ins, memberships, matches, votes, photos, buddy requests and games. Community points are scored on the phone. Shop purchases and settings are kept on the phone per account and survive a restart, but don't follow you to another phone; open hours, the spot wall and the notification feed are in memory and reset on restart. Coins are worked out from the shared check-ins and games.
 - The weekly recap uses text templates; an AI-written recap and a weekly server job to send it are not built.
-- Password reset sends no email yet, and there is no "delete my account" route on the server.
+- Password reset sends no email yet. "Delete my account and data" on the profile deletes the account on the server (`POST /me/delete`).
 - "Continue with Google" has no OAuth client yet.
 - Repair reports stay in the app; they are not sent to the city.
 - Push to phones needs an EAS project id (`cd mobile && npx eas-cli init`); Android push needs a development build. In-app notifications work without it.
