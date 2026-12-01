@@ -53,6 +53,18 @@ gitignored).
   |---|---|
   | `API_URL` | the production backend, e.g. `https://your-domain` (no trailing slash). It is baked into the app as `EXPO_PUBLIC_API_URL`; without it the build fails early. |
   | `ANDROID_RELEASE_ENABLED` | `true`, to switch the workflow on |
+  | `PRIVACY_RESPONSIBLE_NAME` | who is responsible for the app (a person or organisation), shown on the privacy page |
+  | `PRIVACY_CONTACT_EMAIL` | where privacy and account-deletion requests go, shown on the privacy page |
+  | `PRIVACY_URL` | optional: the published privacy page, e.g. `https://<owner>.github.io/<repo>/privacy.html`; sign-up links it |
+
+  The web demo fills both into `privacy.html` when it deploys; until they are
+  set it leaves the page out, and the Android release refuses to build.
+
+- [ ] Protect the signing secrets: *Settings*, *Environments*, `release` (the
+  release workflow creates it on its first run). Add required reviewers, limit
+  it to `app-v*` tags, and move the `ANDROID_*` and `PLAY_*` secrets from the
+  repository into the environment. Without this, anyone who can push a tag can
+  read them.
 
 How the signing works: `expo prebuild` generates `android/` (never committed),
 and its release build is signed with the debug key. The config plugin
@@ -141,7 +153,8 @@ need to be opened on the router.
 
   cloudflared reaches the backend on the compose network as `server:8787`, so
   `BIND` stays on `127.0.0.1`. `TRUST_PROXY` is already on in the compose file;
-  the server uses Cloudflare's `CF-Connecting-IP` for rate limits.
+  the server takes the client's IP for rate limits from the `X-Forwarded-For`
+  entry Cloudflare adds.
 - [ ] Check `https://your-domain` answers, then set `API_URL` (above) to it.
 - [ ] Back up the `server-data` volume (README.md, *Data and backups*), e.g.
   with a nightly cron job.
@@ -153,10 +166,9 @@ need to be opened on the router.
   `mobile/src/data/*.json` keeps its own licences: OpenStreetMap under ODbL,
   City of Munich playgrounds under dl-de/by-2-0. Say so in the README, next to
   the licence.
-- [ ] **TODO: the Kindl mascot** is based on Munich's coat of arms, which is
-  protected. Ask the city for approval before publishing, or replace it.
-  Idea for later: add a second, neutral mascot that users can switch to, and
-  make it the default.
+- [ ] **TODO: decide on the mascot** for public releases (see *Mascot* below).
+  Kindl is inspired by the Münchner Kindl; check with the city before a store
+  release shows it, or build that release with the ball mascot.
 - [x] Make the repository public.
 - [x] Make the image public: *Packages → hackatum2026-server → Package settings
   → Change visibility → Public*. Then servers no longer need a `docker login`.
@@ -166,5 +178,32 @@ need to be opened on the router.
   - Secret scanning and push protection
   - Dependabot alerts (and security updates)
   - CodeQL: *Code scanning → Set up → Default*
-- [ ] Before going public, check the history for secrets once more (e.g.
-  `gitleaks detect`), since it all becomes visible.
+- [x] Check the history for secrets, since it all became visible with the
+  repository going public. Done on 2026-12-01 with a pattern search over every
+  commit (keys, tokens, keystores, `.env` files): nothing found. Run it again
+  after any force-push, e.g. with `gitleaks detect`.
+
+## Mascot
+
+The app has two mascots, and each build shows one of them:
+
+| Value | Mascot |
+|---|---|
+| `kindl` (default) | Kindl, a child in a hood, inspired by the Münchner Kindl |
+| `ball` | the orange ball with the headband from the app icon |
+
+The choice is made when the app is built, through `EXPO_PUBLIC_MASCOT`. The
+workflows read one repository variable per target, so the web demo and the
+store build can differ:
+
+| Variable | Build |
+|---|---|
+| `MASCOT_WEB` | the web demo on GitHub Pages (`web-demo.yml`) |
+| `MASCOT_ANDROID` | the APK and AAB (`android-release.yml`) |
+
+Locally, put `EXPO_PUBLIC_MASCOT=ball` into `mobile/.env.local`.
+
+Screens draw the mascot through `mobile/src/components/mascot/mascot.tsx` and
+never import a figure directly; that file also says how to add a third one.
+Two things do not switch with the variable: the store listing texts in
+`PLAY_STORE.md` (one line each mentions Kindl) and the app's README.

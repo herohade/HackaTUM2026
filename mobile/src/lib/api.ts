@@ -6,6 +6,7 @@
  * app runs in demo mode: everything stays on the phone, with made-up activity.
  */
 import '@/lib/session-storage';
+import { tokenStorage } from '@/lib/token-storage';
 
 const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || null;
 const TOKEN_KEY = 'munich-sports.token';
@@ -15,23 +16,13 @@ export const apiEnabled = base != null;
 /** The backend's address (no trailing slash); null in demo mode. */
 export const apiUrl = base;
 
-/** Your account's session token survives restarts (localStorage is SQLite-backed on phones). None: a guest. */
+/**
+ * Your account's session token survives restarts: in the phone's secure storage
+ * (Keystore / Keychain), in localStorage in the browser. None: a guest.
+ */
 export const session = {
-  get: (): string | null => {
-    try {
-      return globalThis.localStorage?.getItem(TOKEN_KEY) ?? null;
-    } catch {
-      return null;
-    }
-  },
-  set: (token: string | null) => {
-    try {
-      if (token) globalThis.localStorage?.setItem(TOKEN_KEY, token);
-      else globalThis.localStorage?.removeItem(TOKEN_KEY);
-    } catch {
-      // No persistent storage: the account lasts until the app is closed.
-    }
-  },
+  get: (): string | null => tokenStorage.get(TOKEN_KEY),
+  set: (token: string | null) => tokenStorage.set(TOKEN_KEY, token),
 };
 
 export class ApiError extends Error {

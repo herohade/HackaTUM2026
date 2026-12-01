@@ -96,6 +96,15 @@ export async function logIn(email: string, password: string): Promise<ServerAcco
 }
 
 /** Ends the session on the server. This phone forgets the token even when that fails. */
+/**
+ * Deletes the account and everything in it on the server (see POST /me/delete in server/src/app.ts).
+ * The server checks the password; afterwards this phone forgets the session.
+ */
+export async function deleteAccount(password: string) {
+  await api('POST', '/me/delete', { password });
+  session.set(null);
+}
+
 export async function logOut() {
   const token = session.get();
   if (!token) return;

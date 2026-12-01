@@ -22,11 +22,15 @@ that, every `app-v*` tag uploads the new version automatically
 - [ ] **Fill in the privacy policy.** `mobile/public/privacy.html` has two
   placeholders: `{{RESPONSIBLE_NAME}}` (the person responsible, e.g. the owner
   of the Play developer account) and `{{CONTACT_EMAIL}}` (an address someone
-  reads; account-deletion requests arrive there). Merge, and check the page
-  is live at the URL above.
-- [ ] **The Kindl mascot** is based on Munich's coat of arms, which is
-  protected. A public store listing makes that visible; ask the city or swap
-  the mascot before going to production (see `PRODUCTION.md`).
+  reads; account-deletion requests arrive there). Set them as the repository
+  variables `PRIVACY_RESPONSIBLE_NAME` and `PRIVACY_CONTACT_EMAIL`
+  (`PRODUCTION.md`); the web demo fills them in when it deploys. Run the
+  *Web demo* workflow and check the page is live at the URL above.
+- [ ] **Decide on the mascot for the store build.** Kindl is inspired by the
+  Münchner Kindl; check with the city before a store release shows it, or
+  build with the ball mascot instead (repository variable `MASCOT_ANDROID=ball`,
+  see `PRODUCTION.md`, *Mascot*). The listing texts below mention Kindl in one
+  line each; drop that line for a build without it.
 - [ ] **A first release exists on GitHub** (step 4 needs its `.aab`):
   ```sh
   git fetch origin && git tag app-v1.0.0 origin/master && git push origin app-v1.0.0
@@ -55,7 +59,7 @@ Play Console → **Create app**:
 | Field | Value |
 |---|---|
 | Name | Review account |
-| Username | `google-play-review@herohade.de` |
+| Username | the review account's email (in the team's password manager, same entry) |
 | Password | from the team's password manager ("Meetball Play review account") |
 | Other information | `Tap "Log in" on the welcome screen and sign in with this account. Location is optional: without it, search for a district (e.g. "Altstadt").` |
 
@@ -74,8 +78,9 @@ Play Console → **Create app**:
 | Allows purchases of digital goods | No |
 | Unrestricted web access | No |
 
-**Target audience and content:** age groups **18 and over** only. (Younger
-groups bring the Families policy with extra requirements.) *Could your store
+**Target audience and content:** age groups **16-17** and **18 and over**,
+the same as sign-up in the app ("I'm 16 or older"). (Groups under 13 bring the
+Families policy with extra requirements; don't tick those.) *Could your store
 listing unintentionally appeal to children?* No.
 
 **News app:** No. **Government app:** No. **Financial features:** None.

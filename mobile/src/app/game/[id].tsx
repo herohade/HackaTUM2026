@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { KindlRally } from '@/components/kindl/kindl-rally';
+import { MascotRally } from '@/components/mascot/mascot';
 import { LiveDot } from '@/components/live-dot';
 import { GameMissing } from '@/components/match-result-dispute/game-missing';
 import { OsmCredit } from '@/components/match-result-dispute/osm-credit';
@@ -150,7 +150,7 @@ function Rally() {
         overflow: 'hidden',
       }}
     >
-      <KindlRally width={inner} />
+      <MascotRally width={inner} />
     </View>
   );
 }

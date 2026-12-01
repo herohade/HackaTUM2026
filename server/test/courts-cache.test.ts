@@ -57,12 +57,12 @@ describe('GET /courts', () => {
 
   before(async () => {
     dbA = openDb(':memory:');
-    serverA = createApp(dbA, { photosDir, courtsFetch: fakeFetch(daily) });
+    serverA = createApp(dbA, { anonymousAccounts: true, photosDir, courtsFetch: fakeFetch(daily) });
     await new Promise<void>((r) => serverA.listen(0, '127.0.0.1', r));
     a = `http://127.0.0.1:${(serverA.address() as AddressInfo).port}`;
 
     dbB = openDb(':memory:');
-    serverB = createApp(dbB, { photosDir, courtsFetch: fakeFetch(always), courtsTtlMs: 0 });
+    serverB = createApp(dbB, { anonymousAccounts: true, photosDir, courtsFetch: fakeFetch(always), courtsTtlMs: 0 });
     await new Promise<void>((r) => serverB.listen(0, '127.0.0.1', r));
     b = `http://127.0.0.1:${(serverB.address() as AddressInfo).port}`;
   });

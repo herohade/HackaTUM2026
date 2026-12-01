@@ -261,9 +261,10 @@ export const en = {
   'profile.signInTeamHint': 'Sign in to join a district team',
   'profile.delete': 'Delete my account and data',
   'profile.deleteHint': 'Explains where your data is kept',
+  'profile.deleteOpens': 'Opens a screen that asks for your password first',
   'profile.dataPhone': 'There is no account on a server yet. Everything you do stays on this phone and is gone when the app is fully closed.',
   'profile.dataServer':
-    "Your name, check-ins, matches, votes and photos are kept on the server under an anonymous account. The app can't delete them yet. Your team and settings stay on this phone.",
+    'An account keeps its name, check-ins, games, votes and photos on the server. Log in to delete your account and all of it. Settings stay on this phone.',
   'profile.statGames': { one: 'Game', other: 'Games' },
   'profile.statSpots': { one: 'Spot', other: 'Spots' },
   'profile.statBuddies': { one: 'Buddy', other: 'Buddies' },
@@ -984,7 +985,7 @@ export const en = {
   'password.show': 'Show password',
   'password.hideShort': 'Hide',
   'password.showShort': 'Show',
-  'consent.before': "I'm 16 or older, or a parent said yes. I accept the ",
+  'consent.before': "I'm 16 or older. I accept the ",
   'consent.terms': 'terms',
   'consent.middle': ' and the ',
   'consent.privacy': 'privacy notice',
@@ -1115,6 +1116,24 @@ export const en = {
   'kindl.pose.think': 'Kindl waiting with sleepy eyes, holding a table tennis paddle',
   'kindl.pose.paddle': 'Kindl holding a table tennis paddle',
   'kindl.pose.basketball': 'Kindl holding a basketball',
+  // The Meetball ball, the other mascot (EXPO_PUBLIC_MASCOT=ball)
+  'intro.title1.ball': 'Servus! Welcome to Meetball.',
+  'ball.pose.default': 'The Meetball mascot, an orange ball with a white headband',
+  'ball.pose.joy': 'The Meetball mascot, an orange ball with a white headband, jumping for joy',
+  'ball.pose.think': 'The Meetball mascot, an orange ball with a white headband, waiting with sleepy eyes',
+  'ball.rallyA11y': 'Two orange balls with headbands playing table tennis, the ball flying back and forth over the net',
+  // Delete my account (profile/delete.tsx)
+  'delete.title': 'Delete my account',
+  'delete.what': 'This deletes your account and everything in it: your name and email, check-ins, communities, matches, votes, photos and games.',
+  'delete.others': 'Games you played also disappear for the people you played them with.',
+  'delete.forGood': 'This cannot be undone.',
+  'delete.passwordHint': 'Your password, to confirm',
+  'delete.passwordMissing': 'Enter your password to confirm.',
+  'delete.confirm': 'Delete my account for good',
+  'delete.deleting': 'Deleting…',
+  'delete.wrongPassword': 'That password is not right. Nothing was deleted.',
+  'delete.rateLimited': 'Too many tries. Wait a few minutes and try again.',
+  'delete.unavailable': "Couldn't reach the server. Nothing was deleted.",
 } satisfies Record<string, string | Plural>;
 
 export type Key = keyof typeof en;

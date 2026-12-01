@@ -96,12 +96,15 @@ export class CourtsCache {
   private readonly readRow: StatementSync;
   private readonly writeRow: StatementSync;
   private readonly insertCourtRow: StatementSync;
+  private readonly readFetchedAt: StatementSync;
+  private index: { fetchedAt: number; byId: Map<string, Court> } | null = null;
 
   constructor(db: Db, opts: CourtsCacheOptions = {}) {
     this.db = db;
     this.fetchCourts = opts.fetchCourts ?? fetchFromOverpass;
     this.ttlMs = opts.ttlMs ?? DEFAULT_TTL_MS;
     this.readRow = db.prepare('select data, fetched_at as fetchedAt from courts_cache where id = 1');
+    this.readFetchedAt = db.prepare('select fetched_at as fetchedAt from courts_cache where id = 1');
     this.writeRow = db.prepare(
       'insert into courts_cache (id, data, fetched_at) values (1, ?, ?) ' +
         'on conflict (id) do update set data = excluded.data, fetched_at = excluded.fetched_at',
@@ -116,6 +119,16 @@ export class CourtsCache {
     const row = this.readRow.get() as { data: string; fetchedAt: number } | undefined;
     if (row) return { courts: JSON.parse(row.data) as Court[], fetchedAt: row.fetchedAt };
     return { courts: SNAPSHOT, fetchedAt: 0 };
+  }
+
+  /** A court from the map data, or undefined when the data doesn't have this id. */
+  find(id: string): Court | undefined {
+    const fetchedAt = (this.readFetchedAt.get() as { fetchedAt: number } | undefined)?.fetchedAt ?? 0;
+    // The list by id, rebuilt only when a refresh landed.
+    if (!this.index || this.index.fetchedAt !== fetchedAt) {
+      this.index = { fetchedAt, byId: new Map(this.current().courts.map((c) => [c.id, c])) };
+    }
+    return this.index.byId.get(id);
   }
 
   /**

@@ -138,6 +138,19 @@ export function startCommunity(account: User) {
   const session = generation;
   accountId = account.id;
   if (!nameChosen) ME.name = account.name;
+  connect(session, 0);
+}
+
+/** Between tries after a failed first load: 5 s, 10 s, 20 s, then every minute at most. */
+const RETRY_BASE_MS = 5000;
+const RETRY_MAX_MS = 60000;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * The first load and the realtime connection. A failure (offline, server down) shows as 'error'
+ * and is tried again, or the app would drop every write until a restart or signing out.
+ */
+function connect(session: number, attempt: number) {
   store.set({ backend: 'connecting' });
   (async () => {
     try {
@@ -155,6 +168,10 @@ export function startCommunity(account: User) {
       if (session !== generation) return;
       console.warn('Backend unavailable:', e);
       store.set({ backend: 'error' });
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (session === generation) connect(session, attempt + 1);
+      }, Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** attempt));
     }
   })();
 }
@@ -167,6 +184,8 @@ export function stopCommunity() {
   stopRealtime = null;
   reloadTimers.forEach((timer) => clearTimeout(timer));
   reloadTimers.clear();
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   accountId = null;
   nameChosen = false;
   ME.name = t('common.you');

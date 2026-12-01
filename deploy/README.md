@@ -45,8 +45,18 @@ variable has a default, so no `.env` is needed; to change one, add it under
 ## Reverse proxy
 
 The proxy must pass WebSocket upgrades through for `/realtime` (live updates)
-and allow uploads of a few MB (court photos). `TRUST_PROXY=1` (set in the
-compose file) makes the rate limits use the real client IP from the proxy.
+and allow uploads of a few MB (court photos).
+
+The rate limits need the real client IP, which only the proxy knows.
+`TRUST_PROXY` (in `.env`) says where the server reads it:
+
+| Value | Reads | Use with |
+|---|---|---|
+| `1` (default) | the last entry of `X-Forwarded-For`, the one your proxy added | nginx, Traefik, a Cloudflare Tunnel straight to the server |
+| `cloudflare` | `CF-Connecting-IP` | Cloudflare in front of another proxy (Cloudflare, then nginx, then the server) |
+
+Use `cloudflare` only when Cloudflare is the only way in. Anyone who can reach
+the server or your proxy directly could send that header themselves.
 
 ### nginx
 
@@ -75,10 +85,11 @@ server {
 ### cloudflared
 
 In the tunnel's ingress, point your hostname at `http://localhost:8787`.
-WebSockets work without extra settings, and the server reads Cloudflare's
-`CF-Connecting-IP` header. If cloudflared runs in Docker on the same host, use
-`http://host.docker.internal:8787` or put it on the compose network and use
-`http://server:8787`.
+WebSockets work without extra settings, and Cloudflare adds the client's address
+to `X-Forwarded-For`, which the default `TRUST_PROXY=1` reads. If cloudflared
+runs in Docker on the same host, put it on the compose network and use
+`http://server:8787`: the published port only listens on `127.0.0.1`, which
+another container cannot reach.
 
 ## Data and backups
 

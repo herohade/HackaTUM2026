@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import Svg, { Ellipse } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
-import { Kindl, jumpKeyframes } from '@/components/kindl/kindl';
+import { Mascot, mascotJumpKeyframes } from '@/components/mascot/mascot';
 import { Animate, Blink, PopIn } from '@/components/motion';
 import { t } from '@/features/i18n';
 import { chunky, colors, radius, space, type } from '@/theme/tokens';
@@ -88,9 +88,9 @@ function JumpingKindl() {
         loop
         duration={JUMP_MS}
         style={{ width: KINDL_SIZE, height: KINDL_HEIGHT, transformOrigin: [KINDL_SIZE / 2, KINDL_HEIGHT, 0] }}
-        keyframes={jumpKeyframes(JUMP_LIFT)}
+        keyframes={mascotJumpKeyframes(JUMP_LIFT)}
       >
-        <Kindl pose="joy" size={KINDL_SIZE} />
+        <Mascot pose="joy" size={KINDL_SIZE} />
         <Stars />
       </Animate>
       <JumpShadow />

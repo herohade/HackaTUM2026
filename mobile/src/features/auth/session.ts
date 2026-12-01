@@ -12,12 +12,13 @@
  * ends the session through `endSession` below.
  */
 import { createLocalAccount, logInLocal, type LocalAccount } from '@/features/auth/accounts';
-import { clearOnboarding, signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
+import { accountEmail, clearOnboarding, signInWithAccount, startEmailOnboarding } from '@/features/auth/onboarding';
 import { normalizeEmail } from '@/features/auth/validation';
+import { forgetWardrobe } from '@/features/coins/wardrobe';
 import * as backend from '@/features/community/backend';
 import { startCommunity, stopCommunity } from '@/features/community/store';
 import { isSignedIn } from '@/features/profile/profile';
-import { onSignOut, useProfile } from '@/features/profile/store';
+import { getProfile, onSignOut, signOut, useProfile } from '@/features/profile/store';
 import { createStore, useStore } from '@/features/store/create-store';
 import { ApiError } from '@/lib/api';
 
@@ -76,12 +77,30 @@ export function restoreSession() {
       const account = await backend.restoreAccount();
       if (account) enterAccount(account);
     } catch (e) {
-      // Offline or the server is down: the token stays, and the next start tries again.
-      console.warn('Could not restore the saved session; a guest until the next start:', e);
+      // Offline or the server is down: the token stays. A guest for now, and signed back in as soon as the server answers.
+      console.warn('Could not restore the saved session yet; trying again:', e);
+      restoreLater(0);
     } finally {
       restoring.set({ restoring: false });
     }
   })();
+}
+
+/**
+ * Keeps trying to restore the saved session after a failed start (5 s, 10 s, 20 s, then every
+ * minute), for as long as nobody signed in on this phone in the meantime.
+ */
+function restoreLater(attempt: number) {
+  setTimeout(async () => {
+    const stillGuest = () => backend.hasSession() && !isSignedIn(getProfile());
+    if (!stillGuest()) return;
+    try {
+      const account = await backend.restoreAccount();
+      if (account && stillGuest()) enterAccount(account);
+    } catch {
+      restoreLater(attempt + 1);
+    }
+  }, Math.min(60000, 5000 * 2 ** attempt));
 }
 
 /** Into the app with a saved session: home if the account has a home spot, else back into onboarding. */
@@ -150,3 +169,26 @@ function endSession() {
 }
 
 onSignOut(endSession);
+
+// ---------- delete the account ----------
+
+export type DeleteAccountResult = { ok: true } | { ok: false; reason: 'wrong-password' } | Unavailable;
+
+/**
+ * Deletes the signed-in account and all its data on the server, then signs out on this phone.
+ * The caller moves to Welcome. Only with the backend: the demo has no account on a server.
+ */
+export async function deleteAccount(password: string): Promise<DeleteAccountResult> {
+  if (!backend.backendEnabled) return { ok: false, reason: 'unavailable' };
+  const email = accountEmail();
+  try {
+    await backend.deleteAccount(password);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403) return { ok: false, reason: 'wrong-password' };
+    return unavailable('Deleting the account', e);
+  }
+  if (email) forgetWardrobe(email);
+  // The session is gone on the server and on this phone; this ends the rest (profile, community data).
+  signOut();
+  return { ok: true };
+}

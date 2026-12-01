@@ -1,6 +1,6 @@
 // Abuse cases: things a hostile client can send. Run: npm test
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,7 +17,7 @@ const photosDir = mkdtempSync(join(tmpdir(), 'munich-sports-hardening-'));
 let server: Server;
 
 before(async () => {
-  server = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 1000 });
+  server = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   port = (server.address() as AddressInfo).port;
   base = `http://127.0.0.1:${port}`;
@@ -94,5 +94,125 @@ describe('realtime socket', () => {
     open.forEach((ws) => ws.terminate());
     assert.equal(status, 429);
     await wait(50);
+  });
+});
+
+describe('courts', () => {
+  test('a court from the map data keeps its real place, whatever a client registers', async () => {
+    const snapshot = JSON.parse(readFileSync(new URL('../../mobile/src/data/courts-snapshot.json', import.meta.url), 'utf8'));
+    const real = snapshot[0] as { id: string; sport: string; lat: number; lon: number };
+    const squatter = await signUp();
+    // Registered far away from where it is.
+    await call('POST', '/courts', squatter.token, { id: real.id, sport: real.sport, lat: 10, lon: 10 });
+    const fromHome = await call('POST', '/check-ins', squatter.token, { courtId: real.id, lat: 10, lon: 10 });
+    assert.equal(fromHome.body.verified, false);
+    const visitor = await signUp();
+    const there = await call('POST', '/check-ins', visitor.token, { courtId: real.id, lat: real.lat, lon: real.lon });
+    assert.equal(there.body.verified, true);
+  });
+
+  test('/state reads each table once, however often it is named', async () => {
+    const { token } = await signUp();
+    const r = await call('GET', `/state?tables=${Array(500).fill('members').join(',')}`, token);
+    assert.equal(r.status, 200);
+    assert.deepEqual(Object.keys(r.body), ['members']);
+  });
+});
+
+describe('logins', () => {
+  test('a correct password still works after many correct logins', async () => {
+    const account = { name: 'Ida', email: 'ida@example.com', password: 'Correct-horse-9' };
+    assert.equal((await call('POST', '/auth/signup', undefined, account)).status, 201);
+    for (let i = 0; i < 12; i++) {
+      assert.equal((await call('POST', '/auth/login', undefined, { email: account.email, password: account.password })).status, 200);
+    }
+  });
+});
+
+describe('photos', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+  test('a photo whose file is gone answers 404 and the server stays up', async () => {
+    const a = await signUp();
+    await call('POST', '/courts', a.token, COURT);
+    await call('POST', `/courts/${COURT.id}/members`, a.token);
+    const { body } = await call('POST', `/courts/${COURT.id}/photos`, a.token, { data: PNG.toString('base64') });
+    rmSync(join(photosDir, `${body.id}.png`));
+    assert.equal((await fetch(`${base}/photos/${body.id}`)).status, 404);
+    assert.equal((await call('GET', '/health')).status, 200);
+  });
+
+  test('uploads stop when the photo storage is full', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'munich-sports-quota-'));
+    const small = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir: dir, signupsPerHour: 1000, maxPhotoBytesTotal: PNG.length + 10 });
+    await new Promise<void>((r) => small.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${(small.address() as AddressInfo).port}`;
+    const post = async (path: string, token?: string, body?: unknown) => {
+      const res = await fetch(url + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    try {
+      const { token } = (await post('/auth/anonymous')).body;
+      await post('/courts', token, COURT);
+      await post(`/courts/${COURT.id}/members`, token);
+      assert.equal((await post(`/courts/${COURT.id}/photos`, token, { data: PNG.toString('base64') })).status, 200);
+      assert.equal((await post(`/courts/${COURT.id}/photos`, token, { data: PNG.toString('base64') })).status, 507);
+    } finally {
+      small.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('deleting an account', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+  test('needs the password, then removes the account, its data, its photo files and its sessions', async () => {
+    const account = { name: 'Gone', email: 'gone@example.com', password: 'Correct-horse-9' };
+    const { token, user } = (await call('POST', '/auth/signup', undefined, account)).body;
+    const other = await signUp();
+    await call('POST', '/courts', token, COURT);
+    await call('POST', `/courts/${COURT.id}/members`, token);
+    await call('POST', '/check-ins', token, { courtId: COURT.id, lat: COURT.lat, lon: COURT.lon });
+    const photo = (await call('POST', `/courts/${COURT.id}/photos`, token, { data: PNG.toString('base64') })).body;
+    assert.equal((await fetch(`${base}/photos/${photo.id}`)).status, 200);
+
+    assert.equal((await call('POST', '/me/delete', token, { password: 'wrong' })).status, 403);
+    assert.equal((await call('GET', '/me', token)).status, 200);
+    assert.equal((await call('POST', '/me/delete', token, { password: account.password })).status, 200);
+
+    assert.equal((await call('GET', '/me', token)).status, 401);
+    assert.equal((await call('POST', '/auth/login', undefined, { email: account.email, password: account.password })).status, 401);
+    assert.equal((await fetch(`${base}/photos/${photo.id}`)).status, 404);
+    assert.ok(!readdirSync(photosDir).some((f) => f.startsWith(photo.id)));
+    const state = (await call('GET', '/state', other.token)).body;
+    assert.ok(!JSON.stringify(state).includes(user.id));
+    // The email is free again.
+    assert.equal((await call('POST', '/auth/signup', undefined, account)).status, 201);
+  });
+
+  test('an anonymous account has no password to give', async () => {
+    const { token } = await signUp();
+    assert.equal((await call('POST', '/me/delete', token)).status, 200);
+    assert.equal((await call('GET', '/me', token)).status, 401);
+  });
+});
+
+describe('anonymous accounts', () => {
+  test('are off unless switched on', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'munich-sports-anon-'));
+    const srv = createApp(openDb(':memory:'), { photosDir: dir });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/auth/anonymous`, { method: 'POST' });
+      assert.equal(res.status, 404);
+    } finally {
+      srv.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

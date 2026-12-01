@@ -169,6 +169,8 @@ function AccountActions({ signedIn }: { signedIn: boolean }) {
   const t = useT();
   const [explainDelete, setExplainDelete] = useState(false);
   const { backend } = useCommunity();
+  // With an account on the server the button opens the delete screen.
+  const canDelete = signedIn && backend !== 'off';
   return (
     <View style={{ marginTop: 'auto', gap: space.xs, paddingTop: space.sm }}>
       {signedIn ? (
@@ -189,11 +191,11 @@ function AccountActions({ signedIn }: { signedIn: boolean }) {
         label={t('profile.delete')}
         variant="danger"
         size="sm"
-        accessibilityHint={t('profile.deleteHint')}
-        onPress={() => setExplainDelete((v) => !v)}
+        accessibilityHint={canDelete ? t('profile.deleteOpens') : t('profile.deleteHint')}
+        onPress={() => (canDelete ? router.push('/profile/delete') : setExplainDelete((v) => !v))}
       />
       {explainDelete ? (
-        // TODO(backend): a real "delete my account and data"; server/ has no route for it yet.
+        // A guest and the demo have no account on a server to delete: say where the data is.
         <Text style={[type.caption, { color: colors.body, textAlign: 'center' }]}>
           {backend === 'off' ? t('profile.dataPhone') : t('profile.dataServer')}
         </Text>

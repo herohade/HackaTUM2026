@@ -10,15 +10,16 @@ import { Text, View } from 'react-native';
 
 import { ScreenWithFooter } from '@/components/auth/screen-with-footer';
 import { Button } from '@/components/button';
-import { Kindl, type KindlPose } from '@/components/kindl/kindl';
+import { Mascot, mascotIntroTitle, type MascotPose } from '@/components/mascot/mascot';
 import { BackButton } from '@/components/screen-header';
 import { TextLink } from '@/components/welcome-offline/text-link';
 import { markIntroSeen } from '@/features/auth/intro';
 import { type Key, useT } from '@/features/i18n';
 import { colors, radius, space, type } from '@/theme/tokens';
 
-const SLIDES: readonly { pose: KindlPose; title: Key; text: Key }[] = [
-  { pose: 'hello', title: 'intro.title1', text: 'intro.text1' },
+const SLIDES: readonly { pose: MascotPose; title: Key; text: Key }[] = [
+  // The mascot introduces itself, so the first headline depends on which one this build shows.
+  { pose: 'hello', title: mascotIntroTitle, text: 'intro.text1' },
   { pose: 'point', title: 'intro.title2', text: 'intro.text2' },
   { pose: 'jump', title: 'intro.title3', text: 'intro.text3' },
 ];
@@ -71,7 +72,7 @@ export default function IntroScreen() {
           style={{ position: 'absolute', width: HALO, height: HALO, borderRadius: HALO / 2, backgroundColor: colors.nightRaised }}
         />
         {/* Keyed so each slide's animation starts fresh. */}
-        <Kindl key={slide.pose} pose={slide.pose} size={KINDL_SIZE} />
+        <Mascot key={slide.pose} pose={slide.pose} size={KINDL_SIZE} />
       </View>
 
       <View style={{ gap: space.sm }}>

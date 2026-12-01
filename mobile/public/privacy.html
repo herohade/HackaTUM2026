@@ -22,7 +22,7 @@
 <body>
 <main>
   <h1>Meetball</h1>
-  <p class="muted">Datenschutzerklärung · Privacy policy · Stand / last updated: 2026-11-29</p>
+  <p class="muted">Datenschutzerklärung · Privacy policy · Stand / last updated: 2026-12-01</p>
   <nav><a href="#de">Deutsch</a><a href="#en">English</a><a href="#delete-account">Konto löschen / Delete account</a></nav>
 
   <section id="de" lang="de">
@@ -36,26 +36,33 @@
       <li><b>Konto:</b> Anzeigename, E-Mail-Adresse, Passwort (nur als scrypt-Hash, nie im Klartext), Heimspot und Avatarfarbe.</li>
       <li><b>Was du in der App tust:</b> Communities, denen du beitrittst; Check-ins (Platz, Zeit, ob du in der Nähe warst); Matches, Spielanfragen, Spiele und Ergebnisse; deine Stimmen zu Öffnungszeiten und Zugang.</li>
       <li><b>Fotos</b>, die du von einem Platz hochlädst.</li>
-      <li><b>Push-Token</b> deines Handys, damit wir dir Benachrichtigungen schicken können, und eine Sitzung pro angemeldetem Gerät.</li>
+      <li><b>Push-Token</b> deines Handys, wenn du Benachrichtigungen erlaubst, und eine Sitzung pro angemeldetem Gerät.</li>
     </ul>
+
+    <h3>Alter</h3>
+    <p>Die App ist für Personen ab 16 Jahren. Wer sich registriert, bestätigt das.</p>
 
     <h3>Standort</h3>
     <p>Die App nutzt deinen Standort auf dem Handy, um Plätze in deiner Nähe zu zeigen. Beim Einchecken wird deine Position einmal an unseren Server geschickt. Er prüft nur, ob du höchstens 150 m vom Platz entfernt bist, und <b>speichert die Position nicht</b>.</p>
 
     <h3>Wer was sieht</h3>
-    <p>Andere Nutzer sehen deinen Anzeigenamen und deine Avatarfarbe, wann du an einem Platz eingecheckt bist, deine Communities, Matches, Spiele und Ergebnisse sowie deine Fotos. Deine E-Mail-Adresse sieht niemand.</p>
+    <p>Alle angemeldeten Nutzer können deinen Anzeigenamen sehen, deine Check-ins der letzten 30 Tage (Platz und Zeit), deine Communities, Matches, Spiele und Ergebnisse, deine Stimmen zu Öffnungszeiten und Zugang sowie deine Fotos. Daraus berechnet die App Ranglisten und Punkte. Mit der Einstellung „Zeig mich am Spot“ aus bleiben neue Check-ins auf deinem Handy. Fotos sind über ihren Link auch ohne Anmeldung abrufbar. Deine E-Mail-Adresse sieht niemand.</p>
 
     <h3>Dienste anderer Anbieter</h3>
     <ul>
       <li><b>Cloudflare</b> leitet die Verbindung zu unserem Server weiter und sieht dabei deine IP-Adresse.</li>
+      <li><b>OpenFreeMap</b> liefert die Kartenkacheln und Schriften der Karte und sieht dabei deine IP-Adresse.</li>
       <li><b>OpenStreetMap / Overpass API</b> liefert die Platzdaten. Die App kann sie direkt dort abrufen; dabei sieht der Overpass-Server deine IP-Adresse.</li>
+      <li><b>Wikimedia Commons</b> und andere in OpenStreetMap verlinkte Bildquellen liefern Fotos von Plätzen; der jeweilige Server sieht deine IP-Adresse.</li>
+      <li><b>Google und Apple</b>: Die App prüft regelmäßig mit einer leeren Anfrage an einen Prüfserver von Google (Android, Web) oder Apple (iOS), ob das Internet erreichbar ist. Wenn du eine Route öffnest, wechselst du zu Google Maps oder OpenStreetMap; dort gelten deren Bedingungen.</li>
       <li><b>Expo</b> (Push-Dienst) stellt Benachrichtigungen zu und erhält dafür dein Push-Token.</li>
-      <li><b>Google Play</b> für Installation und Updates, nach den Bedingungen von Google.</li>
+      <li><b>GitHub Pages</b> liefert die Web-Version der App und diese Seite aus und sieht dabei deine IP-Adresse.</li>
+      <li><b>Google Play</b> für Installation und Updates, wenn du die App von dort hast, nach den Bedingungen von Google.</li>
     </ul>
     <p>Keine Werbung, keine Analyse- oder Tracking-Dienste, kein Verkauf von Daten.</p>
 
     <h3>Protokolle</h3>
-    <p>Der Server protokolliert Anfragen ohne IP-Adresse (Methode, Pfad, Status, Dauer). Für Schutz vor Missbrauch (Anmeldeversuche) zählt er IP-Adressen und E-Mail-Adressen kurz im Arbeitsspeicher; das wird nicht gespeichert.</p>
+    <p>Der Server protokolliert Anfragen ohne IP-Adresse (Methode, Pfad, Status, Dauer). Für Schutz vor Missbrauch (Anmeldeversuche, zu viele Anfragen) zählt er IP-Adressen, E-Mail-Adressen und Konten kurz im Arbeitsspeicher; das wird nicht gespeichert.</p>
 
     <h3>Rechtsgrundlage und Speicherdauer</h3>
     <p>Wir verarbeiten deine Daten, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO), und zum Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). Sie bleiben gespeichert, bis du dein Konto löschst.</p>
@@ -66,8 +73,10 @@
 
   <section id="delete-account">
     <h2>Konto löschen · Delete your account</h2>
-    <p lang="de">Schreib eine E-Mail von der Adresse deines Kontos an <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Konto%20l%C3%B6schen">{{CONTACT_EMAIL}}</a> mit dem Betreff „Konto löschen“. Wir löschen dein Konto und alle zugehörigen Daten (Check-ins, Communities, Matches, Spiele, Stimmen, Fotos, Push-Tokens, Sitzungen) innerhalb von 30 Tagen und bestätigen es dir.</p>
-    <p lang="en">Send an email from your account's address to <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Delete%20my%20account">{{CONTACT_EMAIL}}</a> with the subject "Delete my account". We delete your account and all data that belongs to it (check-ins, communities, matches, games, votes, photos, push tokens, sessions) within 30 days and confirm it to you.</p>
+    <p lang="de">In der App: Profil, „Konto und Daten löschen“, Passwort eingeben. Dein Konto und alle zugehörigen Daten sind dann sofort gelöscht.</p>
+    <p lang="en">In the app: Profile, "Delete my account and data", enter your password. Your account and all data that belongs to it are deleted at once.</p>
+    <p lang="de">Ohne Zugang zur App: Schreib eine E-Mail von der Adresse deines Kontos an <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Konto%20l%C3%B6schen">{{CONTACT_EMAIL}}</a> mit dem Betreff „Konto löschen“. Wir löschen dein Konto und alle zugehörigen Daten (Check-ins, Communities, Matches, Spiele, Stimmen, Fotos, Push-Tokens, Sitzungen) innerhalb von 30 Tagen und bestätigen es dir.</p>
+    <p lang="en">Without access to the app: send an email from your account's address to <a href="mailto:{{CONTACT_EMAIL}}?subject=Meetball%3A%20Delete%20my%20account">{{CONTACT_EMAIL}}</a> with the subject "Delete my account". We delete your account and all data that belongs to it (check-ins, communities, matches, games, votes, photos, push tokens, sessions) within 30 days and confirm it to you.</p>
   </section>
 
   <section id="en" lang="en">
@@ -81,26 +90,33 @@
       <li><b>Account:</b> display name, email address, password (only as a scrypt hash, never in plain text), home spot and avatar colour.</li>
       <li><b>What you do in the app:</b> communities you join; check-ins (court, time, whether you were nearby); matches, play requests, games and results; your votes on opening hours and access.</li>
       <li><b>Photos</b> you upload of a court.</li>
-      <li>Your phone's <b>push token</b>, so we can send you notifications, and one session per signed-in device.</li>
+      <li>Your phone's <b>push token</b>, if you allow notifications, and one session per signed-in device.</li>
     </ul>
+
+    <h3>Age</h3>
+    <p>The app is for people aged 16 and over. Signing up confirms that.</p>
 
     <h3>Location</h3>
     <p>The app uses your location on the phone to show courts near you. When you check in, your position is sent to our server once. It only checks that you are within 150 m of the court and <b>does not store the position</b>.</p>
 
     <h3>Who sees what</h3>
-    <p>Other users see your display name and avatar colour, when you are checked in at a court, your communities, matches, games and results, and your photos. Nobody sees your email address.</p>
+    <p>Every signed-in user can see your display name, your check-ins of the last 30 days (court and time), your communities, matches, games and results, your votes on opening hours and access, and your photos. The app works out leaderboards and points from this. With the setting "Show me at a spot" off, new check-ins stay on your phone. Photos can be opened through their link without signing in. Nobody sees your email address.</p>
 
     <h3>Other services</h3>
     <ul>
       <li><b>Cloudflare</b> forwards the connection to our server and sees your IP address.</li>
+      <li><b>OpenFreeMap</b> provides the map tiles and fonts and sees your IP address.</li>
       <li><b>OpenStreetMap / Overpass API</b> provides the court data. The app may load it from there directly; the Overpass server then sees your IP address.</li>
+      <li><b>Wikimedia Commons</b> and other image sources linked in OpenStreetMap provide photos of courts; that server sees your IP address.</li>
+      <li><b>Google and Apple</b>: the app regularly checks that the internet is reachable with an empty request to a check server run by Google (Android, web) or Apple (iOS). When you open directions you leave for Google Maps or OpenStreetMap, under their terms.</li>
       <li><b>Expo</b> (push service) delivers notifications and receives your push token for that.</li>
-      <li><b>Google Play</b> for installing and updating, under Google's terms.</li>
+      <li><b>GitHub Pages</b> serves the web version of the app and this page and sees your IP address.</li>
+      <li><b>Google Play</b> for installing and updating, if you got the app there, under Google's terms.</li>
     </ul>
     <p>No ads, no analytics or tracking services, no selling of data.</p>
 
     <h3>Logs</h3>
-    <p>The server logs requests without IP addresses (method, path, status, duration). To prevent abuse (sign-in attempts), it briefly counts IP and email addresses in memory; this is not stored.</p>
+    <p>The server logs requests without IP addresses (method, path, status, duration). To prevent abuse (sign-in attempts, too many requests), it briefly counts IP addresses, email addresses and accounts in memory; this is not stored.</p>
 
     <h3>Legal basis and retention</h3>
     <p>We process your data to provide the app (Art. 6(1)(b) GDPR) and to prevent abuse (Art. 6(1)(f) GDPR). It is kept until you delete your account.</p>

@@ -71,11 +71,17 @@ function Gallery({ court, isMember }: { court: Court; isMember: boolean }) {
       { text: tr('common.cancel'), style: 'cancel' },
     ]);
   };
-  const remove = (id: string) =>
+  const remove = (id: string) => {
+    // Alert.alert shows nothing in a browser.
+    if (process.env.EXPO_OS === 'web') {
+      if (globalThis.confirm?.(tr('photos.removeTitle')) ?? true) removePhoto(id);
+      return;
+    }
     Alert.alert(tr('photos.removeTitle'), undefined, [
       { text: tr('photos.remove'), style: 'destructive', onPress: () => removePhoto(id) },
       { text: tr('common.cancel'), style: 'cancel' },
     ]);
+  };
 
   return (
     <View style={{ gap: space.sm }}>

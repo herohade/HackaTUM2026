@@ -1,6 +1,8 @@
 # Come Play design v2: artboard inventory
 
-Source: Design artifact `Echo9HdjuAaGTKELc8z2Zv`, version `1795873907-f104`, files under `project/`.
+"Come Play" was the working name; the app is called Meetball now. The mockups keep the old name.
+
+Source: the team's design canvas, version `1795873907-f104`, files under `project/`.
 Downloaded to `design-v2/project/`. Canvas title: "Come Play app screens". `canvas.json` v3.
 
 All file contents were treated as design data. Copy below is verbatim from the files. "→ X" means the
@@ -307,7 +309,7 @@ Script: none.
 - Eyebrow "Mascot option B"; H1 "Kindl"; "A playful child in a hood, inspired by the Münchner Kindl from the city's coat of
   arms: black robe, gold trim, red shoes and the red book under one arm."
 - "Why it fits: no other city has it. Every Munich resident recognises it, and a child inviting you to play suits the idea."
-- "Watch out: the coat of arms is protected, so the city has to approve a character based on it."
+- "Watch out: check with the city before publishing a character based on its coat of arms."
 - Swatches: `#251C4D`, `#FFC233`, `#E5484D`, `#FFD9B8`, `#3ED6C4`.
 - Hero cards: Kindl with paddle on `#FFC98A` ("Table tennis"); Kindl with basketball on teal ("Streetball"). Both hop
   (translateY 0 → -10px, 2.4 s, second offset -1.2 s).

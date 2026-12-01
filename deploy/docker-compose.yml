@@ -14,9 +14,12 @@ services:
     ports:
       - '${BIND:-127.0.0.1:8787}:8787'
     environment:
-      # Rate limits use the client IP from the proxy's X-Forwarded-For / CF-Connecting-IP header.
+      # Rate limits use the client IP the proxy reports: '1' reads the last X-Forwarded-For entry
+      # (nginx, Traefik, a Cloudflare Tunnel), 'cloudflare' reads CF-Connecting-IP (see README.md).
       # Keep BIND on 127.0.0.1 with this on, or clients could fake their IP.
-      TRUST_PROXY: '1'
+      TRUST_PROXY: '${TRUST_PROXY:-1}'
+      # All court photos together, in MB; uploads are refused beyond it.
+      PHOTOS_MAX_MB: '${PHOTOS_MAX_MB:-1024}'
     volumes:
       # The SQLite database and uploaded photos: back this up.
       - server-data:/data

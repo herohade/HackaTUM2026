@@ -2,9 +2,9 @@
  * HTTP API + realtime WebSocket for the app (mobile/src/features/community/backend.ts).
  *
  * Auth: POST /auth/signup and /auth/login (email + password) return a session
- * token; POST /auth/anonymous (older clients, tests) still makes a nameless
- * account. Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
- * read community data; you can only change your own.
+ * token; POST /auth/anonymous makes a nameless account, only when switched on
+ * (Options.anonymousAccounts: the tests, old clients). Every other route needs `Authorization: Bearer <token>`. Everyone signed in can
+ * read community data; you can only change your own. POST /me/delete removes the account.
  * Realtime: clients connect to /realtime?token=…; after every write the server
  * broadcasts {"type":"changed","tables":[…]} and clients reload those tables.
  * Courts: GET /courts (no token) answers from the Overpass cache in
@@ -43,14 +43,25 @@ type Options = {
   log?: boolean;
   /** Where uploaded court photos are stored. */
   photosDir: string;
+  /**
+   * POST /auth/anonymous: an account without email or password. Off by default: the app signs up
+   * with an email, and a nameless account is the cheapest way to read everyone's check-ins.
+   */
+  anonymousAccounts?: boolean;
   /** Anonymous sign-ups per IP per hour (default 30); the tests make many accounts from one IP. */
   signupsPerHour?: number;
+  /** All photos together may use this much disk (default 1 GiB); uploads are refused beyond it. */
+  maxPhotoBytesTotal?: number;
   /**
-   * Behind a reverse proxy (nginx, cloudflared): take the client's IP for the rate limits from the
-   * proxy's header instead of the socket, which is always the proxy. Only set this when every request
-   * comes through the proxy, or anyone could pick their own IP.
+   * Behind a reverse proxy: take the client's IP for the rate limits from the proxy's header instead
+   * of the socket, which is always the proxy. Only set this when every request comes through the
+   * proxy, or anyone could pick their own IP.
+   *   true         the last entry of X-Forwarded-For, the one the proxy itself added (nginx, Traefik,
+   *                a Cloudflare Tunnel). Earlier entries are whatever the client sent.
+   *   'cloudflare' Cloudflare's CF-Connecting-IP. Only when Cloudflare is the only way in (a tunnel),
+   *                and needed when another proxy sits between Cloudflare and this server.
    */
-  trustProxy?: boolean;
+  trustProxy?: boolean | 'cloudflare';
   /** How GET /courts gets fresh court data; the tests inject a fast fake. */
   courtsFetch?: () => Promise<Court[]>;
   /** For the tests: how old the /courts cache may get before a refresh starts. Default 24 h. */
@@ -131,28 +142,52 @@ function isCompleteScore(score: unknown, sport: string, bestOf: 1 | 3): score is
   return DRAW_SPORTS.includes(sport) || a !== b;
 }
 
-/** Simple fixed-window limit per IP, e.g. for creating accounts. */
-function rateLimit(max: number, windowMs: number) {
+/**
+ * Simple fixed-window limit per key (an IP, an account, an email).
+ * limit(key) counts one and throws 429 when over; limit.take(key) counts one and answers whether it
+ * was still allowed; limit.full(key) only looks.
+ */
+type Limit = ((key: string) => void) & { take: (key: string) => boolean; full: (key: string) => boolean };
+function rateLimit(max: number, windowMs: number): Limit {
   const hits = new Map<string, { n: number; reset: number }>();
-  return (key: string) => {
+  let nextSweep = 0;
+  const take = (key: string) => {
     const now = Date.now();
+    // Forget finished windows now and then, or every key ever seen stays in memory.
+    if (now >= nextSweep) {
+      for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+      nextSweep = now + windowMs;
+    }
     const h = hits.get(key);
-    if (!h || h.reset < now) hits.set(key, { n: 1, reset: now + windowMs });
-    else if (++h.n > max) throw new HttpError(429, 'Too many requests, try again later');
+    if (!h || h.reset < now) {
+      hits.set(key, { n: 1, reset: now + windowMs });
+      return max >= 1;
+    }
+    return ++h.n <= max;
   };
+  const full = (key: string) => {
+    const h = hits.get(key);
+    return !!h && h.reset >= Date.now() && h.n >= max;
+  };
+  const limit = (key: string) => {
+    if (!take(key)) throw new HttpError(429, 'Too many requests, try again later');
+  };
+  return Object.assign(limit, { take, full });
 }
 
 // ---------- server ----------
 
 export function createApp(db: Db, opts: Options) {
-  /** Who a request is from, for rate limits. Cloudflare's header first, then the proxy's X-Forwarded-For. */
+  /** Who a request is from, for rate limits (see Options.trustProxy). */
   const clientIp = (req: IncomingMessage): string => {
-    if (opts.trustProxy) {
+    if (opts.trustProxy === 'cloudflare') {
       const cf = req.headers['cf-connecting-ip'];
-      if (typeof cf === 'string' && cf) return cf;
+      if (typeof cf === 'string' && cf.trim()) return cf.trim();
+    } else if (opts.trustProxy) {
       const forwarded = req.headers['x-forwarded-for'];
-      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-      if (first) return first;
+      // The last entry: a proxy appends the address it saw, so everything before it came from the client.
+      const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',').pop()?.trim();
+      if (last) return last;
     }
     return req.socket.remoteAddress ?? '?';
   };
@@ -160,8 +195,25 @@ export function createApp(db: Db, opts: Options) {
   const limitEmailSignups = rateLimit(30, 3600000);
   // Password guessing: per phone/IP and per account.
   const limitLogins = rateLimit(20, 15 * 60000);
-  const limitLoginEmail = rateLimit(10, 15 * 60000);
+  // Only wrong passwords count. Per email and IP, so a stranger's guesses don't lock the owner out;
+  // the per-email total still bounds guessing from many IPs.
+  const failedLoginsFromIp = rateLimit(10, 15 * 60000);
+  const failedLoginsForEmail = rateLimit(100, 15 * 60000);
   const limitPhotos = rateLimit(10, 3600000);
+  // Accounts are free, so the per-account limit alone doesn't bound one sender.
+  const limitPhotosPerIp = rateLimit(30, 3600000);
+  const maxPhotoBytesTotal = opts.maxPhotoBytesTotal ?? 1024 * 1024 * 1024;
+  const MAX_PHOTOS_PER_COURT = 30;
+  // Writes of any kind per account, and the ones other people get to see or be notified about.
+  const limitWrites = rateLimit(300, 5 * 60000);
+  const limitNewCourts = rateLimit(10, 3600000);
+  const limitCheckIns = rateLimit(20, 3600000);
+  const limitMatches = rateLimit(20, 3600000);
+  const limitBuddyRequests = rateLimit(60, 3600000);
+  /** One "is at your court" push per person and court in half an hour. */
+  const limitCheckInPush = rateLimit(1, 30 * 60000);
+  const MAX_PUSH_TOKENS_PER_USER = 5;
+  const limitDeleteAttempts = rateLimit(5, 15 * 60000);
   const courtsCache = new CourtsCache(db, { fetchCourts: opts.courtsFetch, ttlMs: opts.courtsTtlMs });
   mkdirSync(opts.photosDir, { recursive: true });
   const photoFile = (id: string, mime: string) => join(opts.photosDir, `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`);
@@ -172,6 +224,9 @@ export function createApp(db: Db, opts: Options) {
     insertSession: db.prepare('insert into sessions (token_hash, user_id, created_at) values (?, ?, ?)'),
     deleteSession: db.prepare('delete from sessions where token_hash = ?'),
     userByEmail: db.prepare('select id, password_hash from users where email = ?'),
+    passwordHash: db.prepare('select password_hash from users where id = ?'),
+    deleteUser: db.prepare('delete from users where id = ?'),
+    photosByUser: db.prepare('select id, mime from court_photos where user_id = ?'),
     insertEmailUser: db.prepare(
       'insert into users (id, token_hash, name, created_at, email, password_hash) values (?, ?, ?, ?, ?, ?)',
     ),
@@ -183,6 +238,16 @@ export function createApp(db: Db, opts: Options) {
     rename: db.prepare('update users set name = ? where id = ?'),
     court: db.prepare('select * from courts where id = ?'),
     insertCourt: db.prepare('insert or ignore into courts (id, sport, name, lat, lon, created_at) values (?, ?, ?, ?, ?, ?)'),
+    // A court from the map data: its real place replaces whatever a client registered under that id before.
+    upsertKnownCourt: db.prepare(
+      'insert into courts (id, sport, name, lat, lon, created_at) values (?, ?, ?, ?, ?, ?) ' +
+        'on conflict (id) do update set sport = excluded.sport, lat = excluded.lat, lon = excluded.lon',
+    ),
+    trimPushTokens: db.prepare(
+      'delete from push_tokens where user_id = ? and token not in (select token from push_tokens where user_id = ? order by updated_at desc limit ?)',
+    ),
+    photoBytesTotal: db.prepare('select coalesce(sum(bytes), 0) as n from court_photos'),
+    photoCountForCourt: db.prepare('select count(*) as n from court_photos where court_id = ?'),
     join: db.prepare('insert or ignore into memberships (court_id, user_id, joined_at) values (?, ?, ?)'),
     leave: db.prepare('delete from memberships where court_id = ? and user_id = ?'),
     endCheckIns: db.prepare('update check_ins set until = ? where user_id = ? and until > ?'),
@@ -402,14 +467,22 @@ export function createApp(db: Db, opts: Options) {
     return { user: q.profile.get(id), token };
   }
 
-  async function logIn(body: Record<string, unknown>) {
+  async function logIn(body: Record<string, unknown>, ip: string) {
     const email = normaliseEmail(body.email);
-    if (email) limitLoginEmail(email);
+    if (email && (failedLoginsFromIp.full(`${email}|${ip}`) || failedLoginsForEmail.full(email))) {
+      throw new HttpError(429, 'Too many requests, try again later');
+    }
     const row = email ? (q.userByEmail.get(email) as { id: string; password_hash: string | null } | undefined) : undefined;
     const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
     // Always run scrypt, so a wrong email takes as long as a wrong password.
     const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
-    if (!row || !row.password_hash || !ok) throw new HttpError(401, 'Email or password is wrong');
+    if (!row || !row.password_hash || !ok) {
+      if (email) {
+        failedLoginsFromIp.take(`${email}|${ip}`);
+        failedLoginsForEmail.take(email);
+      }
+      throw new HttpError(401, 'Email or password is wrong');
+    }
     return { user: q.profile.get(row.id), token: newSession(row.id) };
   }
 
@@ -420,7 +493,7 @@ export function createApp(db: Db, opts: Options) {
   }
 
   // ----- routes -----
-  type Ctx = { user: User; token: string; body: Record<string, unknown>; params: string[]; url: URL };
+  type Ctx = { user: User; token: string; body: Record<string, unknown>; params: string[]; url: URL; ip: string };
   type Handler = (ctx: Ctx) => unknown;
   const routes: { method: string; pattern: RegExp; handler: Handler; maxBody?: number }[] = [];
   const route = (method: string, path: string, handler: Handler, maxBody?: number) =>
@@ -433,8 +506,29 @@ export function createApp(db: Db, opts: Options) {
     return { ok: true };
   });
 
+  /**
+   * Deletes the account and everything that belongs to it: memberships, check-ins, matches it hosts,
+   * votes, photos, push tokens, sessions, buddy requests, and games (for both players, since a game
+   * names both). Email accounts confirm with their password. Not reversible.
+   */
+  route('POST', '/me/delete', async ({ user, body }) => {
+    const row = q.passwordHash.get(user.id) as { password_hash: string | null } | undefined;
+    if (row?.password_hash) {
+      limitDeleteAttempts(user.id);
+      const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
+      if (!(await verifyPassword(password, row.password_hash))) throw new HttpError(403, 'Password is wrong');
+    }
+    const photos = q.photosByUser.all(user.id) as { id: string; mime: string }[];
+    // The rows of every other table go with the user (on delete cascade).
+    q.deleteUser.run(user.id);
+    for (const photo of photos) rmSync(photoFile(photo.id, photo.mime), { force: true });
+    for (const ws of socketsByUser.get(user.id) ?? []) ws.close(4001, 'account deleted');
+    broadcast(...TABLES);
+    return { ok: true };
+  });
+
   route('POST', '/me/home', ({ user, body }) => {
-    q.setHome.run(str(body.courtId, 'courtId', 80), str(body.district, 'district', 40), user.id);
+    q.setHome.run(needCourt(body.courtId).id, str(body.district, 'district', 40), user.id);
     return q.profile.get(user.id);
   });
 
@@ -454,7 +548,8 @@ export function createApp(db: Db, opts: Options) {
   });
 
   route('GET', '/state', ({ user, url }) => {
-    const wanted = (url.searchParams.get('tables') ?? TABLES.join(',')).split(',');
+    // Each table once, however often the query names it.
+    const wanted = new Set((url.searchParams.get('tables') ?? TABLES.join(',')).split(','));
     const out: Record<string, unknown> = {};
     for (const t of wanted) {
       if (!(TABLES as readonly string[]).includes(t)) throw bad(`Unknown table ${t}`);
@@ -463,11 +558,20 @@ export function createApp(db: Db, opts: Options) {
     return out;
   });
 
-  route('POST', '/courts', ({ body }) => {
+  route('POST', '/courts', ({ user, body }) => {
     const id = str(body.id, 'id', 80);
     if (typeof body.sport !== 'string' || !SPORTS.has(body.sport)) throw bad('Unknown sport');
     if (!isNum(body.lat) || !isNum(body.lon) || Math.abs(body.lat) > 90 || Math.abs(body.lon) > 180) throw bad('lat/lon required');
     const name = typeof body.name === 'string' && body.name.trim() ? str(body.name, 'name', 120) : null;
+    // A court from the map data sits where the map data says, whatever the client sends. Otherwise a
+    // client could register a real court's id somewhere else and nobody could check in there.
+    const known = courtsCache.find(id);
+    if (known && SPORTS.has(known.sport)) {
+      q.upsertKnownCourt.run(id, known.sport, known.name?.slice(0, 120) ?? name, known.lat, known.lon, Date.now());
+      return { ok: true };
+    }
+    if (q.court.get(id)) return { ok: true };
+    limitNewCourts(user.id);
     // First writer wins: later calls can't move an existing court.
     q.insertCourt.run(id, body.sport, name, body.lat, body.lon, Date.now());
     return { ok: true };
@@ -489,8 +593,10 @@ export function createApp(db: Db, opts: Options) {
   route('POST', '/check-ins', ({ user, body }) => {
     const court = needCourt(body.courtId);
     const minutes = Math.min(Math.max(isNum(body.minutes) ? Math.round(body.minutes) : 60, 15), 240);
-    // The position is only used here and never stored.
-    const distance = isNum(body.lat) && isNum(body.lon) ? distanceM(body.lat, body.lon, court.lat, court.lon) : null;
+    limitCheckIns(user.id);
+    // The position is only used here and never stored. The court's place comes from the map data when it has one.
+    const at = courtsCache.find(court.id) ?? court;
+    const distance = isNum(body.lat) && isNum(body.lon) ? distanceM(body.lat, body.lon, at.lat, at.lon) : null;
     const verified = distance != null && distance <= CHECK_IN_RADIUS_M;
     const now = Date.now();
     const id = randomUUID();
@@ -499,7 +605,7 @@ export function createApp(db: Db, opts: Options) {
       q.insertCheckIn.run(id, court.id, user.id, now, now + minutes * 60000, verified ? 1 : 0);
     });
     broadcast('checkIns');
-    if (verified) notifyMembers(court, user);
+    if (verified && limitCheckInPush.take(`${user.id}|${court.id}`)) notifyMembers(court, user);
     return { id, verified, until: now + minutes * 60000 };
   });
 
@@ -517,6 +623,7 @@ export function createApp(db: Db, opts: Options) {
     if (!isNum(body.spots) || body.spots < 2 || body.spots > 22 || !Number.isInteger(body.spots)) throw bad('spots must be 2–22');
     const level = typeof body.level === 'string' && LEVELS.has(body.level) ? body.level : 'casual';
     const note = typeof body.note === 'string' && body.note.trim() ? str(body.note, 'note', 280) : null;
+    limitMatches(user.id);
     const id = randomUUID();
     const now = Date.now();
     tx(db, () => {
@@ -615,6 +722,7 @@ export function createApp(db: Db, opts: Options) {
       if (existing) {
         return { id: existing.id, createdAt: existing.created_at, expiresAt: existing.expires_at, reused: true };
       }
+      limitBuddyRequests(user.id);
       const expiresAt = now + REQUEST_SECONDS * 1000;
       q.insertBuddyRequest.run(id, court.id, court.sport, user.id, toUserId, now, expiresAt);
       return { id, createdAt: now, expiresAt, reused: false };
@@ -633,6 +741,8 @@ export function createApp(db: Db, opts: Options) {
       if (reqRow.answer_kind === 'accepted' && reqRow.game_id) {
         return { ok: true, gameId: reqRow.game_id, answerAt: reqRow.answer_at, changed: false };
       }
+      // Only the person who was asked can say yes; otherwise anyone could start a game with anyone.
+      if (reqRow.to_user_id !== user.id) throw new HttpError(403, 'Only the person you asked can accept');
       if (reqRow.answer_kind === 'declined') throw new HttpError(409, 'already-answered');
       if (now >= reqRow.expires_at) throw new HttpError(409, 'expired');
 
@@ -767,6 +877,8 @@ export function createApp(db: Db, opts: Options) {
     if (!/^Expo(nent)?PushToken\[.+\]$/.test(token)) throw bad('Not an Expo push token');
     // A token moves to the new account after a reinstall.
     q.upsertToken.run(token, user.id, Date.now());
+    // A handful of devices per account; older tokens go.
+    q.trimPushTokens.run(user.id, user.id, MAX_PUSH_TOKENS_PER_USER);
     return { ok: true };
   });
 
@@ -774,7 +886,7 @@ export function createApp(db: Db, opts: Options) {
   route(
     'POST',
     '/courts/:id/photos',
-    ({ user, body, params }) => {
+    ({ user, body, params, ip }) => {
       const court = needCourt(params[0]);
       if (!q.isMember.get(court.id, user.id)) throw new HttpError(403, 'Join this court to add photos');
       if (typeof body.data !== 'string') throw bad('data (base64 image) required');
@@ -782,10 +894,25 @@ export function createApp(db: Db, opts: Options) {
       if (buf.length > MAX_PHOTO_BYTES) throw new HttpError(413, 'Photo too large (max 2 MB)');
       const mime = imageType(buf);
       if (!mime) throw bad('Only JPEG or PNG photos');
+      if ((q.photoCountForCourt.get(court.id) as { n: number }).n >= MAX_PHOTOS_PER_COURT) {
+        throw new HttpError(409, 'This court has enough photos');
+      }
+      // The photos share a disk with the database: stop before it fills up.
+      if ((q.photoBytesTotal.get() as { n: number }).n + buf.length > maxPhotoBytesTotal) {
+        throw new HttpError(507, 'Photo storage is full');
+      }
       limitPhotos(user.id);
+      limitPhotosPerIp(ip);
       const id = randomUUID();
-      writeFileSync(photoFile(id, mime), buf);
-      q.insertPhoto.run(id, court.id, user.id, mime, buf.length, Date.now());
+      const file = photoFile(id, mime);
+      writeFileSync(file, buf);
+      try {
+        q.insertPhoto.run(id, court.id, user.id, mime, buf.length, Date.now());
+      } catch (e) {
+        // No row, no file: nothing would ever delete it.
+        rmSync(file, { force: true });
+        throw e;
+      }
       broadcast('photos');
       return { id };
     },
@@ -838,13 +965,28 @@ export function createApp(db: Db, opts: Options) {
       if (photoMatch) {
         const photo = q.photo.get(photoMatch[1]) as { id: string; mime: string } | undefined;
         if (!photo) throw new HttpError(404, 'Unknown photo');
-        res.writeHead(200, { 'Content-Type': photo.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
-        res.end(readFileSync(photoFile(photo.id, photo.mime)));
+        let data: Buffer;
+        try {
+          // Read before any header goes out, so a missing file is a clean 404.
+          data = readFileSync(photoFile(photo.id, photo.mime));
+        } catch {
+          throw new HttpError(404, 'Unknown photo');
+        }
+        res.writeHead(200, {
+          'Content-Type': photo.mime,
+          // A day, not a year: a removed photo should not live on in caches for long.
+          'Cache-Control': 'public, max-age=86400',
+          // The bytes came from a user: browsers must treat them as this image type and nothing else.
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+        });
+        res.end(data);
         if (opts.log) console.log(`GET /photos/… 200 ${Date.now() - started}ms`);
         return;
       }
 
       if (req.method === 'POST' && url.pathname === '/auth/anonymous') {
+        if (!opts.anonymousAccounts) throw new HttpError(404, 'Anonymous accounts are switched off; sign up with an email');
         limitSignups(clientIp(req));
         const token = randomBytes(32).toString('hex');
         const id = randomUUID();
@@ -859,7 +1001,7 @@ export function createApp(db: Db, opts: Options) {
       }
       if (req.method === 'POST' && url.pathname === '/auth/login') {
         limitLogins(clientIp(req));
-        return send(200, await logIn(await readJson(req, 4096)));
+        return send(200, await logIn(await readJson(req, 4096), clientIp(req)));
       }
 
       const token = req.headers.authorization?.replace(/^Bearer /, '') ?? '';
@@ -874,8 +1016,9 @@ export function createApp(db: Db, opts: Options) {
           throw bad('Malformed URL');
         }
       });
+      if (req.method !== 'GET') limitWrites(user.id);
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readJson(req, r.maxBody);
-      return send(200, await r.handler({ user, token, body, params, url }));
+      return send(200, await r.handler({ user, token, body, params, url, ip: clientIp(req) }));
     } catch (e) {
       if (e instanceof HttpError) return send(e.status, { error: e.message });
       // SQLite CHECK / FK failures are client errors too.

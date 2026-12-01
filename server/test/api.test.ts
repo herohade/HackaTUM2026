@@ -29,7 +29,7 @@ before(async () => {
   await new Promise<void>((r) => pushServer.listen(0, '127.0.0.1', r));
   const pushUrl = `http://127.0.0.1:${(pushServer.address() as AddressInfo).port}/send`;
 
-  server = createApp(openDb(':memory:'), { pushUrl, photosDir, signupsPerHour: 1000 });
+  server = createApp(openDb(':memory:'), { anonymousAccounts: true, pushUrl, photosDir, signupsPerHour: 1000 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -122,6 +122,9 @@ describe('email accounts', () => {
   });
   test('the home spot is saved on the account', async () => {
     const up = await call('POST', '/auth/signup', undefined, { name: 'Tom', email: 'tom@example.com', password: pw });
+    // The app registers the court first; an id the server has never seen is refused.
+    assert.equal((await call('POST', '/me/home', up.body.token, { courtId: 'no-such-court', district: 'maxvorstadt' })).status, 404);
+    await call('POST', '/courts', up.body.token, COURT);
     const home = await call('POST', '/me/home', up.body.token, { courtId: COURT.id, district: 'maxvorstadt' });
     assert.equal(home.body.homeCourtId, COURT.id);
     const login = await call('POST', '/auth/login', undefined, { email: 'tom@example.com', password: pw });
@@ -137,19 +140,38 @@ describe('email accounts', () => {
 
 describe('behind a reverse proxy', () => {
   test('rate limits count each forwarded client separately only when the proxy is trusted', async () => {
-    const start = async (trustProxy: boolean) => {
-      const srv = createApp(openDb(':memory:'), { photosDir, signupsPerHour: 2, trustProxy });
+    const start = async (trustProxy: boolean | 'cloudflare') => {
+      const srv = createApp(openDb(':memory:'), { anonymousAccounts: true, photosDir, signupsPerHour: 2, trustProxy });
       await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
       return { srv, url: `http://127.0.0.1:${(srv.address() as AddressInfo).port}` };
     };
-    const signupFrom = (url: string, ip: string) =>
-      fetch(url + '/auth/anonymous', { method: 'POST', headers: { 'X-Forwarded-For': `${ip}, 10.0.0.1` } }).then((r) => r.status);
+    // What nginx sends on: whatever the client claimed, then the address nginx saw.
+    const signupFrom = (url: string, ip: string, claimed = '10.0.0.1') =>
+      fetch(url + '/auth/anonymous', { method: 'POST', headers: { 'X-Forwarded-For': `${claimed}, ${ip}` } }).then((r) => r.status);
 
     const trusted = await start(true);
     // Two each for two different clients: four sign-ups, none limited.
     for (const ip of ['198.51.100.1', '198.51.100.1', '198.51.100.2', '198.51.100.2']) assert.equal(await signupFrom(trusted.url, ip), 201);
     assert.equal(await signupFrom(trusted.url, '198.51.100.1'), 429);
+    // Inventing a different address in front doesn't help: only the proxy's own entry counts.
+    assert.equal(await signupFrom(trusted.url, '198.51.100.1', '192.0.2.99'), 429);
+    assert.equal(
+      await fetch(trusted.url + '/auth/anonymous', {
+        method: 'POST',
+        headers: { 'X-Forwarded-For': '198.51.100.1', 'CF-Connecting-IP': '192.0.2.98' },
+      }).then((r) => r.status),
+      429,
+      'CF-Connecting-IP is ignored unless TRUST_PROXY=cloudflare',
+    );
     trusted.srv.close();
+
+    // Cloudflare mode: its header is the client, X-Forwarded-For is ignored.
+    const cf = await start('cloudflare');
+    const viaCloudflare = (ip: string) =>
+      fetch(cf.url + '/auth/anonymous', { method: 'POST', headers: { 'CF-Connecting-IP': ip, 'X-Forwarded-For': '192.0.2.1' } }).then((r) => r.status);
+    for (const ip of ['198.51.100.7', '198.51.100.7', '198.51.100.8']) assert.equal(await viaCloudflare(ip), 201);
+    assert.equal(await viaCloudflare('198.51.100.7'), 429);
+    cf.srv.close();
 
     // Not trusted: the header is ignored, so a client can't dodge the limit by inventing IPs.
     const plain = await start(false);
@@ -366,6 +388,7 @@ describe('court photos', () => {
     const res = await fetch(`${base}/photos/${body.id}`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), JPEG);
     assert.equal((await fetch(`${base}/photos/00000000-0000-0000-0000-000000000000`)).status, 404);
     assert.equal((await fetch(`${base}/photos/../../etc/passwd`)).status, 401, 'no path tricks');
@@ -485,11 +508,13 @@ describe('buddy requests and 1v1 games', () => {
     assert.equal(reqA.to.id, a.user.id);
     assert.equal(reqA.answer, undefined);
 
-    // Either player accepts; second accept is idempotent.
-    const acc1 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-1' });
+    // Bob asked, so only Alice can accept; Bob trying first is refused.
+    assert.equal((await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-self' })).status, 403);
+    const acc1 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-1' });
     assert.equal(acc1.status, 200);
     assert.equal(acc1.body.gameId, 'game-1');
-    const acc2 = await call('POST', '/buddy-requests/req-1/accept', a.token, { gameId: 'game-other' });
+    // A second accept, from either player, is idempotent.
+    const acc2 = await call('POST', '/buddy-requests/req-1/accept', b.token, { gameId: 'game-other' });
     assert.equal(acc2.status, 200);
     assert.equal(acc2.body.gameId, 'game-1');
 
@@ -555,7 +580,7 @@ describe('buddy requests and 1v1 games', () => {
     await call('POST', '/buddy-requests', b.token, { id: 'req-dec', courtId: COURT.id, toUserId: a.user.id });
     assert.equal((await call('POST', '/buddy-requests/req-dec/decline', c.token)).status, 403);
     assert.equal((await call('POST', '/buddy-requests/req-dec/decline', a.token)).status, 200);
-    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', b.token)).status, 409);
+    assert.equal((await call('POST', '/buddy-requests/req-dec/accept', a.token)).status, 409);
 
     await call('POST', '/buddy-requests', b.token, { id: 'req-play', courtId: COURT.id, toUserId: a.user.id });
     await call('POST', '/buddy-requests/req-play/accept', a.token, { gameId: 'game-disp' });

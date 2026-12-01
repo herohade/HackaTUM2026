@@ -44,6 +44,26 @@ export function clearOnboarding() {
   store.set({ draft: null, accountEmail: null });
 }
 
+/** The email of the account behind the profile; null for a guest (and for the Google stub). */
+export function accountEmail(): string | null {
+  return store.get().accountEmail;
+}
+
+/**
+ * Calls `listener` now and whenever another account (or none) is behind the profile.
+ * For what this phone keeps per account, like the wardrobe.
+ */
+export function watchAccountEmail(listener: (email: string | null) => void) {
+  let last = store.get().accountEmail;
+  listener(last);
+  store.subscribe(() => {
+    const next = store.get().accountEmail;
+    if (next === last) return;
+    last = next;
+    listener(next);
+  });
+}
+
 export function useOnboardingDraft(): OnboardingDraft | null {
   return useStore(store).draft;
 }

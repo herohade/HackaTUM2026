@@ -1,5 +1,6 @@
-# Weekly update PRs for the image's base images, the workflow's actions and
-# the server's npm packages, so security fixes don't wait for someone to notice.
+# Weekly update PRs for the image's base images, the workflow's actions (pinned
+# by commit; Dependabot moves the pin and the version comment together) and the
+# server's npm packages, so security fixes don't wait for someone to notice.
 version: 2
 updates:
   - package-ecosystem: docker
@@ -18,3 +19,9 @@ updates:
       # Major TypeScript upgrades go together with mobile/, by hand.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+  # The app: security fixes only. Version bumps follow the Expo SDK (npx expo install --fix), by hand.
+  # Needs "Dependabot security updates" switched on in Settings -> Advanced Security.
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0

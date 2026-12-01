@@ -1,8 +1,9 @@
 /**
- * Sign up's age and terms checkbox. TODO(auth): the terms and the privacy
- * notice don't exist yet (the design links them to "#"), so they're bold text, not links.
+ * Sign up's age and terms checkbox. The privacy notice is a link when the build
+ * knows its address (EXPO_PUBLIC_PRIVACY_URL, e.g. the web demo's privacy.html).
+ * TODO(auth): the terms don't exist yet (the design links them to "#"), so they're bold text.
  */
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { tap } from '@/components/tap';
@@ -10,6 +11,13 @@ import { useT } from '@/features/i18n';
 import { colors, fonts, radius, space, touch, type } from '@/theme/tokens';
 
 const BOX = 24;
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || null;
+
+/** Opens the notice without also ticking the box around the link. */
+function openPrivacy(e: GestureResponderEvent) {
+  e.stopPropagation();
+  if (PRIVACY_URL) Linking.openURL(PRIVACY_URL).catch((error) => console.warn(error));
+}
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void; problem?: string };
 
@@ -51,7 +59,17 @@ export function ConsentCheck({ checked, onChange, problem }: Props) {
           {t('consent.before')}
           <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{t('consent.terms')}</Text>
           {t('consent.middle')}
-          <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{t('consent.privacy')}</Text>
+          {PRIVACY_URL ? (
+            <Text
+              accessibilityRole="link"
+              onPress={openPrivacy}
+              style={{ fontFamily: fonts.bodyHeavy, color: colors.text, textDecorationLine: 'underline' }}
+            >
+              {t('consent.privacy')}
+            </Text>
+          ) : (
+            <Text style={{ fontFamily: fonts.bodyHeavy, color: colors.text }}>{t('consent.privacy')}</Text>
+          )}
           {t('consent.after')}
         </Text>
       </Pressable>

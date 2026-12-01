@@ -5,7 +5,10 @@
  *
  * Env: PORT (8787), HOST (0.0.0.0 = reachable from phones on the same network),
  * DB_PATH (server/data/munich-sports.db), PHOTOS_DIR (server/data/photos),
- * TRUST_PROXY (1 behind nginx/cloudflared: rate limits use the forwarded client IP),
+ * PHOTOS_MAX_MB (1024: all photos together; uploads are refused beyond it),
+ * ALLOW_ANONYMOUS (1 switches POST /auth/anonymous on; the app doesn't need it),
+ * TRUST_PROXY (behind a reverse proxy, so rate limits use the real client IP: 1 reads the last
+ * X-Forwarded-For entry, cloudflare reads CF-Connecting-IP; see deploy/README.md),
  * EXPO_PUSH_URL (a stand-in for Expo's push service, e.g. a local mock; the tests pass pushUrl directly).
  */
 import { networkInterfaces } from 'node:os';
@@ -20,8 +23,12 @@ const dbPath = process.env.DB_PATH ?? fileURLToPath(new URL('../data/munich-spor
 
 const db = openDb(dbPath);
 const photosDir = process.env.PHOTOS_DIR ?? fileURLToPath(new URL('../data/photos', import.meta.url));
-const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
-const server = createApp(db, { pushUrl: process.env.EXPO_PUSH_URL, log: true, photosDir, trustProxy });
+const trustProxy =
+  process.env.TRUST_PROXY === 'cloudflare' ? 'cloudflare' : process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+const photosMaxMb = Number(process.env.PHOTOS_MAX_MB);
+const maxPhotoBytesTotal = Number.isFinite(photosMaxMb) && photosMaxMb > 0 ? photosMaxMb * 1024 * 1024 : undefined;
+const anonymousAccounts = process.env.ALLOW_ANONYMOUS === '1';
+const server = createApp(db, { pushUrl: process.env.EXPO_PUSH_URL, log: true, photosDir, trustProxy, maxPhotoBytesTotal, anonymousAccounts });
 
 server.listen(port, host, () => {
   console.log(`Munich sports backend running (SQLite: ${dbPath})`);
