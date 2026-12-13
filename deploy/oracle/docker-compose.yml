@@ -1,0 +1,45 @@
+# Backend + Cloudflare Tunnel on one server (Oracle Cloud Always Free, or any
+# Linux box with Docker). Step by step: deploy/ORACLE.md.
+#
+#   cp .env.example .env   # put the tunnel token in
+#   docker compose up -d
+#
+# No port is opened: cloudflared connects out to Cloudflare, and the tunnel's
+# public hostname points at http://meetball-server:8787 on this compose network.
+services:
+  server:
+    image: ghcr.io/herohade/hackatum2026-server:${IMAGE_TAG:-latest}
+    container_name: meetball-server
+    restart: unless-stopped
+    environment:
+      # The tunnel adds the visitor's IP to X-Forwarded-For; rate limits read it.
+      TRUST_PROXY: '1'
+      PHOTOS_MAX_MB: '${PHOTOS_MAX_MB:-1024}'
+    volumes:
+      # The SQLite database and uploaded photos. backup.sh copies it every night.
+      - server-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+
+  cloudflared:
+    image: cloudflare/cloudflared:${CLOUDFLARED_TAG:-latest}
+    container_name: meetball-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # Cloudflare dashboard: Zero Trust -> Networks -> Tunnels -> your tunnel. Never commit it.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on: [server]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+
+volumes:
+  server-data:

@@ -14,6 +14,8 @@ Tunnel, going public) is in [PRODUCTION.md](PRODUCTION.md).
 | `master-<sha>` | one exact `master` commit |
 | `1.2.3`, `1.2`, `1` | releases: push a git tag `v1.2.3` |
 
+
+**Free hosting:** [ORACLE.md](ORACLE.md) sets it up on an Oracle Cloud Always Free server, with cloudflared, nightly backups and moving the data from another machine.
 ## Start it
 
 ```sh
